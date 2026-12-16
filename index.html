@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tidepool Still Water</title>
+<meta name="claude:search" content="A live prototype of the Still Water visual concept for the Tidepool personal planner. You look straight down into a rocky tide pool shown on a desktop and a phone layout, draw a line for an octopus to follow, pull a sea palm, and change the tide. Dark wet rock, rippling sunlight, and cream paper cards floating on the water. Also a concept art study or interactive mockup.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Doto:wght@700;900&family=Hanken+Grotesk:wght@400;550;650&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./src/styles.css">
+</head>
+<body>
+<main>
+
+<header class="top">
+  <div>
+    <p class="kick">Beth's Tidepool · concept 1 of 4 · live prototype with sample content</p>
+    <h1>Still Water <em>You are looking straight down.</em></h1>
+    <p>The screen is the surface of the pool. Words sit on rock or paper. The water does the moving.</p>
+  </div>
+  <div class="ctl" role="group" aria-label="Prototype controls">
+    <button id="replay" type="button">Replay opening</button>
+    <button id="rue" type="button">Rue walks by</button>
+    <button id="still" type="button" aria-pressed="false">Still frame</button>
+  </div>
+</header>
+
+<ul class="try" aria-label="Things to try">
+  <li><b>Draw a line</b> in the water. The octopus follows and the line turns to ink.</li>
+  <li><b>Pull the sea palm</b> over and let go.</li>
+  <li><b>Lower the tide</b> for a small day.</li>
+</ul>
+
+<div class="stage">
+  <figure>
+    <section class="dev desk" data-layout="desk" data-tide="mid" aria-label="Desktop layout of the Today screen">
+      <canvas class="cr" aria-hidden="true"></canvas><canvas class="gl" role="img" aria-label="A rocky tide pool seen from above, with an octopus, a sea palm, a sea star, an anemone, an abalone and a hermit crab"></canvas>
+      <div class="ui">
+        <div class="rockhead"><p>Wednesday, January 6</p><h2><span class="h-a">One essay, out of your head.</span><em class="h-b">The rest can float today.</em></h2></div>
+        <ol class="week paper" aria-label="This week"><li><small>Mon</small><span>4</span></li><li><small>Tue</small><span>5</span></li><li class="on" aria-current="date"><small>Wed</small><span>6</span></li><li><small>Thu</small><span>7</span></li><li><small>Fri</small><span>8</span></li><li><small>Sat</small><span>9</span></li><li><small>Sun</small><span>10</span></li></ol>
+        <div class="anchor paper float"><p class="lab">This week's anchor</p><p class="atext">Finish the retreat essay draft</p><button class="drop" type="button">Drop anchor</button></div>
+        <div class="stretch paper float" hidden><p class="lab">High tide. One stretch, if you want it</p><p class="atext">Send the draft to one reader</p></div>
+        <fieldset class="tide paper"><legend>Tide: how much day you have</legend><button type="button" data-t="2" aria-pressed="false"><b>High</b><small>+5.4 ft</small></button><button type="button" data-t="1" aria-pressed="true"><b>Mid</b><small>+2.6 ft</small></button><button type="button" data-t="0" aria-pressed="false"><b>Low</b><small>−0.8 ft</small></button></fieldset>
+      </div>
+      <div class="landing" aria-hidden="true"><p class="l1">Beth's Tidepool</p><p class="l2">Inhabit</p></div>
+    </section>
+    <figcaption>Desktop. The headline sits on dry rock. The anchor floats on the surface.</figcaption>
+  </figure>
+  <figure>
+    <section class="dev phone" data-layout="phone" data-tide="mid" aria-label="Phone layout of the Today screen">
+      <canvas class="cr" aria-hidden="true"></canvas><canvas class="gl" role="img" aria-label="The same tide pool, arranged for a phone"></canvas>
+      <div class="ui">
+        <div class="rockhead"><p>Wednesday, January 6</p><h2><span class="h-a">One essay, out of your head.</span><em class="h-b">The rest can float today.</em></h2>
+          <ol class="week" aria-label="This week"><li><small>M</small><span>4</span></li><li><small>T</small><span>5</span></li><li class="on" aria-current="date"><small>W</small><span>6</span></li><li><small>T</small><span>7</span></li><li><small>F</small><span>8</span></li><li><small>S</small><span>9</span></li><li><small>S</small><span>10</span></li></ol></div>
+        <div class="anchor paper float"><p class="lab">This week's anchor</p><p class="atext">Finish the retreat essay draft</p><button class="drop" type="button">Drop anchor</button></div>
+        <div class="stretch paper float" hidden><p class="lab">High tide. One stretch, if you want it</p><p class="atext">Send the draft to one reader</p></div>
+        <fieldset class="tide paper"><legend>Tide: how much day you have</legend><button type="button" data-t="2" aria-pressed="false"><b>High</b><small>+5.4 ft</small></button><button type="button" data-t="1" aria-pressed="true"><b>Mid</b><small>+2.6 ft</small></button><button type="button" data-t="0" aria-pressed="false"><b>Low</b><small>−0.8 ft</small></button></fieldset>
+      </div>
+      <div class="landing" aria-hidden="true"><p class="l1">Beth's Tidepool</p><p class="l2">Inhabit</p></div>
+    </section>
+    <figcaption>Phone. One sentence up top, the anchor at the bottom, the pool between.</figcaption>
+  </figure>
+</div>
+
+<section class="notes">
+  <div><h2>How to judge it</h2>
+    <ol><li>Cover the text. Does it still feel like a place?</li><li>Press Still frame. Would that frame work as a portfolio cover?</li><li>Could any creature pass for a sticker? If so, it fails.</li><li>Can you find today's anchor within two seconds?</li><li>Picture opening it on a bad Wednesday. Does it feel like relief?</li></ol></div>
+  <div><h2>What is real in this build</h2>
+    <ul><li>The octopus (My voice) and sea palm (Strong body) can be tended by gesture or by pressing their tags.</li><li>The sea star, anemone, abalone and hermit crab are present and labeled, but not tendable yet.</li><li>At low tide the water drains to the octopus's den and the others close up, the way they do in real pools.</li><li>Tide heights and all planner text are sample content.</li></ul></div>
+</section>
+</main>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="wv-desk"><feTurbulence type="fractalNoise" baseFrequency=".012 .05" numOctaves="1" seed="4"/><feDisplacementMap in="SourceGraphic" scale="0" xChannelSelector="R" yChannelSelector="G"/></filter><filter id="wv-phone"><feTurbulence type="fractalNoise" baseFrequency=".012 .05" numOctaves="1" seed="9"/><feDisplacementMap in="SourceGraphic" scale="0" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
+
+<script src="./src/tidepool.js"></script>
+
+</body>
+</html>
