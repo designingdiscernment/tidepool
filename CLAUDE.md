@@ -49,24 +49,25 @@ Parchment `#FAF6EC`, card `#FFFDF7`, ink `#23261F`, olive `#5C6B2F`. Fonts: Hank
 
 ## Code map
 
-- `index.html`: page structure. Desktop (`.dev.desk`) and phone (`.dev.phone`) render side by side from the same state.
+- `index.html`: the app is one full-window pool (`#app`). Two `<template>`s hold the wide (`t-desk`) and narrow (`t-phone`) layouts; `mount()` in `tidepool.js` swaps them as the window resizes (phone below 640px wide or when clearly portrait).
 - `src/styles.css`: all styles. Layout per device lives under `.desk` and `.phone`.
 - `src/tidepool.js`: everything that moves.
   - `S`: shared state (tide, anchor, pillar states). `sync()` pushes it to the DOM.
   - `LAY`: per-layout geography: rock basins (`P`: x, y, radius, depth), creature positions, tag positions. Units are fractions of the shorter canvas side.
   - `FS`: the WebGL2 fragment shader. It draws rock height, wet/dry, water depth, caustics, ripples, refraction and Rue's reflection, and composites the 2D creature canvas as a texture so creatures sit under the water.
-  - `View`: one per device. `step()` is simulation, `draw()` paints creatures to a 2D canvas, `render()` runs the shader.
+  - `View`: one at a time, rebuilt when the layout switches. The pool keeps its designed shape (`sx` by `sy`), fitted and centered in the window; bare rock fills the rest. `.frame` is that rectangle in CSS, and all UI is placed against it.
+  - `View` methods: `step()` is simulation, `draw()` paints creatures to a 2D canvas, `render()` runs the shader.
   - Falls back to a plain 2D canvas when WebGL2 is unavailable.
 
 Run it: `npm install && npm run dev`, or open `index.html` directly.
 
 ## What's built and what's next
 
-Built: Today screen on desktop and phone, opening ("Beth's Tidepool / Inhabit"), tide control, Drop anchor, tendable octopus and sea palm, other four residents present and labeled, Rue's reflection, still-frame mode, adaptive resolution.
+Built: full-window responsive app shell, Today screen in wide and narrow layouts, opening ("Beth's Tidepool / Inhabit"), tide control, Drop anchor, all six residents tendable by gesture or tag (octopus line, sea palm pull, sea star hold, anemone brush, abalone slide, hermit crab shell swap), Rue's reflection, still-frame mode, adaptive resolution.
 
 Open questions and next steps, roughly in order:
 
-1. Make the other four residents tendable with their gestures.
+1. Phone tilt for the abalone (needs a permission prompt on iOS). Slide works today.
 2. Raise creature drawing quality. The abalone is weakest; octopus and sea palm are furthest along.
 3. Decide whether Rue's reflection stays.
 4. Night Tide as the evening mode of the same pool (see `docs/visual-concepts.md`).
