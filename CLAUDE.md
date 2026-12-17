@@ -18,6 +18,7 @@ One user, Beth: a product design leader who plans on a MacBook and tends on an i
 - **Play must do a job.** Creatures show which pillars got attention. The waterline sets how much to plan. Cut decoration with no job.
 - **Text holds still.** Words sit on rock or paper, never on moving light. A touch may ripple paper for under half a second.
 - **Three motion layers:** constant drift you barely notice; touch response within 0.1 s; one longer moment per ritual, 3 s max. One lead animal moves at a time.
+- **The octopus is curious, never startled.** One or two arms reach toward a touch first while the body stays put, then the body flows after them slowly. Arm tips drift and probe on their own, curled when guarded and uncurled when reaching. No darting, no all-arms-at-once.
 - **Reduced motion is designed:** a composed still frame, not a broken animation.
 - **Every gesture has a plain button that does the same job.** Every creature state has a text label.
 - **Standalone.** Tidepool owns its data. The weekly-reset Claude skill may hand it a week's plan in one documented file format, but the app must work fully with no AI and no import.
@@ -30,7 +31,7 @@ One user, Beth: a product design leader who plans on a MacBook and tends on an i
 | Strong body | Sea palm (bends under waves, springs back) | Pull it over and let go |
 | My voice | Red octopus | Draw a line; it follows and the line turns to ink |
 | Quiet wealth | Red abalone (crusted outside, pearl inside) | Tilt or slide to catch the shine |
-| Connection and play | Giant green anemone | Brush the tentacles |
+| Connection and play | Giant green anemone and its clownfish (better together; Beth's call, the one resident not from Northern California) | Brush the tentacles; the clownfish comes out |
 | Home and harbor | Hermit crab | Set a shell nearby |
 
 States: **out** (tended today), **settled** (this week), **tucked away** (longer than a week).

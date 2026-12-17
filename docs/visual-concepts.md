@@ -32,7 +32,7 @@ The new cast lives on the Northern California coast, where Beth is moving. Clown
 | **Strong body** | Sea palm, a small kelp | Waves [bend it right over and it bounces back up](https://baynature.org/?p=148225). Strength as spring, not armor. | Pull it down and let go |
 | **My voice** | Red octopus | Ink, curiosity, and skin that changes with what it's thinking | Draw a line. It follows, and the line turns to ink. |
 | **Quiet wealth** | Red abalone | Plain, crusted shell outside. Mother-of-pearl inside. | Tilt or slide to catch the shine |
-| **Connection and play** | Giant green anemone | Its vivid green comes from [a partnership with algae living inside it](https://siliconvalley.hilltromper.com/node/4663). It folds in when the tide leaves it dry and opens when the water returns. | Brush the tentacles. They curl, then reach. |
+| **Connection and play** | Giant green anemone and its clownfish | Its vivid green comes from [a partnership with algae living inside it](https://siliconvalley.hilltromper.com/node/4663). It folds in when the tide leaves it dry and opens when the water returns. | Brush the tentacles. They curl, then reach. |
 | **Home and harbor** | Hermit crab | It carries home with it, and moves when the next shell fits | Set a shell nearby and let it decide |
 
 Every gesture has a plain tap that does the same job.
