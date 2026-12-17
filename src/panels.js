@@ -2,115 +2,52 @@
 // Order (PRD): name and state, 2027 compass, this week, traces (newest first), one small next step, linked items.
 // Words and dates only. Never counts, streaks, scores or percentages.
 
-// Sample content. Phase 4 moves this into src/data.js with saving, export and import.
-export const SAMPLE = {
-  lead: {
-    compass: "Lead the way I'd want to be led: clear, unhurried, generous with credit.",
-    week: 'Asked to run the design review on Tuesday. That was the deliberate move.',
-    traces: [
-      ['2027-01-06', 'Wednesday note', 'On course. The review went well because I prepared the questions, not the answers.'],
-      ['2027-01-04', 'Saved line', 'Said no to the extra steering group. It felt like leading.'],
-      ['2026-12-27', 'Full moon answer', 'Appetite: mentoring the new designers. Proving: the late-night deck.'],
-      ['2026-12-16', 'Wednesday note', "Drifting. Too many meetings I didn't need to be in."],
-      ['2026-12-09', 'Saved line', 'Wrote the team principles draft before anyone asked.'],
-      ['2026-11-29', 'Full moon answer', 'The most energy came from the crit I ran without slides.'],
-    ],
-    next: 'Block an hour Friday to write up the review notes for the team.',
-    linked: { title: 'Moves made this month', items: [['2027-01-05', 'Asked to run the January design review']] },
-  },
-  body: {
-    compass: 'Trust my body more each month. Strength first, and the rest follows.',
-    week: 'Strength on Monday and Thursday. Reformer Pilates on Saturday.',
-    traces: [
-      ['2027-01-04', 'Saved line', 'Heavier deadlifts than December. Slept like a stone.'],
-      ['2026-12-30', 'Wednesday note', 'Holiday week. Ten-minute sessions still counted.'],
-      ['2026-12-27', 'Full moon answer', 'Yes. I carried the tree up the stairs on my own.'],
-      ['2026-12-14', 'Saved line', 'Skin care is just part of the evening now.'],
-      ['2026-11-29', 'Full moon answer', 'More than last month. My back stopped complaining.'],
-    ],
-    next: 'Pack the gym bag on Wednesday night.',
-    linked: { title: "This week's workouts", note: 'From the weekly reset', items: [['2027-01-04', 'Lower body strength'], ['2027-01-07', 'Upper body and carries'], ['2027-01-09', 'Reformer Pilates']] },
-  },
-  voice: {
-    compass: 'Turn Designing Discernment into a body of work people can find.',
-    week: 'Moved the retreat essay from draft to edit.',
-    traces: [
-      ['2027-01-05', 'Ink line', "The essay's real subject is taste as a practice, not a gift."],
-      ['2027-01-03', 'Saved line', 'Fifteen minutes on Designing Discernment before email.'],
-      ['2026-12-27', 'Full moon answer', 'The crit essays are starting to talk to each other.'],
-      ['2026-12-16', 'Wednesday note', 'Stuck on the opening. Wrote it badly on purpose.'],
-      ['2026-12-02', 'Ink line', 'Discernment is choosing what to leave out.'],
-    ],
-    next: 'Send the draft to one reader.',
-    linked: { title: 'Ideas by stage', note: 'From the Notion Content database', stages: [['Retreat essay', 'Edit'], ['Critique as care', 'Draft'], ['Small days still count', 'Seed'], ['Discernment talk outline', 'Seed']] },
-  },
-  wealth: {
-    compass: 'Money that runs quietly, so it never runs my week.',
-    week: 'Money ritual done on Sunday. On course.',
-    traces: [
-      ['2027-01-03', 'Saved line', 'Ritual done with coffee. On course.'],
-      ['2026-12-27', 'Full moon answer', 'It made the trip to see family easy to say yes to.'],
-      ['2026-11-29', 'Saved line', 'Drifting a little. Named it, moved one thing, done.'],
-    ],
-    next: 'Look at the move fund on Sunday, then close the tab.',
-    linked: { title: null, note: 'Nothing else lives here. No balances, ever.' },
-  },
-  play: {
-    compass: 'Play outside and build silly things with people I like.',
-    week: 'Pickleball on Saturday morning. A dinner plan for Friday.',
-    traces: [
-      ['2027-01-02', 'Saved line', 'Built a tiny generative tide pool sketch. Laughed out loud.'],
-      ['2026-12-30', 'Wednesday note', 'Reached out to an old studio friend. Felt lighter all day.'],
-      ['2026-12-27', 'Full moon answer', 'Energy came from the climbing gym and the coding night.'],
-      ['2026-12-12', 'Saved line', 'Said yes to the last-minute hike.'],
-    ],
-    next: 'Book the court for Saturday.',
-    linked: { title: 'Recent outings and builds', items: [['2027-01-02', 'Generative tide pool sketch'], ['2026-12-29', 'Climbing gym'], ['2026-12-19', 'Holiday market walk']] },
-  },
-  home: {
-    compass: 'Live here fully while the Bay Area move takes shape for summer.',
-    week: 'Shortlisted neighborhoods for the move. Hung the prints in the hall.',
-    traces: [
-      ['2027-01-05', 'Saved line', 'The hall finally looks like someone lives here.'],
-      ['2026-12-30', 'Wednesday note', 'On course. Ten-minute tidies are enough.'],
-      ['2026-12-27', 'Full moon answer', 'An ordinary Tuesday there: walk to coffee, light in the kitchen, a desk by a window.'],
-    ],
-    next: 'Ask friends in the Bay Area what they love about their neighborhoods.',
-    linked: { title: 'Move steps, in order', stages: [['Pick the move window', 'Done'], ['Shortlist neighborhoods', 'Now'], ['Visit in March', 'Next'], ['Sort the storage unit', 'Later'], ['Book movers', 'Later']] },
-  },
-};
+// Content comes from the store (data.js) through cb.model(k): what was true on the clock's date.
 
 const TEND = { lead: 'Hold the sea star', body: 'Send a wave', voice: 'Ink a line', wealth: 'Catch the shine', play: 'Brush the anemone', home: 'Offer the spare shell' };
 const STATE = { out: 'out today', settled: 'settled', tucked: 'tucked away' };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const day = iso => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); };
 
-let el = null, cb = null, shown = null, sheet = 'peek';
+let el = null, cb = null, shown = null, sheet = 'peek', editing = false;
 const phone = () => document.body.dataset.layout === 'phone';
 
 function body(k) {
-  const P = SAMPLE[k], L = P.linked;
-  const traces = P.traces.map(([d, kind, t]) => `<li><p class="p-meta"><time datetime="${d}">${day(d)}</time> · ${esc(kind)}</p><p>${esc(t)}</p></li>`).join('');
+  const P = cb.model(k), L = P.linked;
+  const traces = P.traces.length ? `<ol class="p-traces">${P.traces.map(({ d, kind, t }) => `<li><p class="p-meta"><time datetime="${d}">${day(d)}</time> · ${esc(kind)}</p><p>${esc(t)}</p></li>`).join('')}</ol>`
+    : '<p class="p-note">Traces show up here as you tend, write and answer.</p>';
   let linked = '';
-  if (L.items) linked = `<ul class="p-list">${L.items.map(([d, t]) => `<li><time datetime="${d}">${day(d)}</time><span>${esc(t)}</span></li>`).join('')}</ul>`;
-  else if (L.stages) linked = `<ul class="p-list p-stages">${L.stages.map(([t, s]) => `<li><span>${esc(t)}</span><em>${esc(s)}</em></li>`).join('')}</ul>`;
-  return `
-    <section><h3>2027 compass</h3><p class="p-big" data-field="compass">${esc(P.compass)}</p><button type="button" class="p-edit" data-edit="compass">Change</button></section>
+  if (L.items) linked = L.items.length ? `<ul class="p-list">${L.items.map(([d, t]) => `<li><time datetime="${d}">${day(d)}</time><span>${esc(t)}</span></li>`).join('')}</ul>` : `<p class="p-note">${esc(L.none)}</p>`;
+  else if (L.stages) linked = L.stages.length ? `<ul class="p-list p-stages">${L.stages.map(([t, s]) => `<li><span>${esc(t)}</span><em>${esc(s)}</em></li>`).join('')}</ul>` : `<p class="p-note">${esc(L.none)}</p>`;
+  const field = (f, label, text, emptyText) => `<section><h3>${label}</h3>${text ? `<p class="p-big" data-field="${f}">${esc(text)}</p>` : `<p class="p-note" data-field="${f}">${emptyText}</p>`}<button type="button" class="p-edit" data-edit="${f}">${text ? 'Change' : 'Write it'}</button></section>`;
+  return field('compass', '2027 compass', P.compass, 'One sentence for the year. Write it once, change it any time.') + `
     <section><h3>This week</h3><p>${esc(P.week)}</p></section>
-    <section><h3>Traces</h3><ol class="p-traces">${traces}</ol></section>
-    <section><h3>One small next step</h3><p class="p-big" data-field="next">${esc(P.next)}</p><button type="button" class="p-edit" data-edit="next">Change</button></section>
+    <section><h3>Traces</h3><button type="button" class="p-edit p-add" data-edit="line">Add a line</button>${traces}</section>` +
+    field('next', 'One small next step', P.next, 'Not set yet.') + `
     <section>${L.title ? `<h3>${esc(L.title)}</h3>` : ''}${L.note ? `<p class="p-note">${esc(L.note)}</p>` : ''}${linked}</section>`;
 }
 
-/** Edit the compass or next step in place. Saved in memory until Phase 4 adds storage. */
+/** Write in place: the compass, the next step, or a new saved line. The store dates it by the clock. */
 function edit(k, f) {
-  const sec = el.querySelector(`[data-edit="${f}"]`).parentElement, p = sec.querySelector('[data-field]'), b = sec.querySelector('.p-edit');
-  const ta = document.createElement('textarea'); ta.value = SAMPLE[k][f]; ta.rows = 3; ta.className = 'p-ta'; ta.setAttribute('aria-label', f === 'compass' ? '2027 compass' : 'One small next step');
+  const b = el.querySelector(`[data-edit="${f}"]`), sec = b.parentElement, p = sec.querySelector('[data-field]');
+  const ta = document.createElement('textarea'); ta.value = f === 'line' ? '' : (cb.model(k)[f] || ''); ta.rows = 3; ta.className = 'p-ta';
+  ta.setAttribute('aria-label', f === 'compass' ? '2027 compass' : f === 'next' ? 'One small next step' : 'A line for today');
   const row = document.createElement('div'); row.className = 'p-row'; row.innerHTML = '<button type="button" class="p-save">Save</button><button type="button" class="p-cancel">Cancel</button>';
-  p.hidden = b.hidden = true; sec.append(ta, row); ta.focus();
-  const done = save => { if (save && ta.value.trim()) { SAMPLE[k][f] = ta.value.trim(); p.textContent = SAMPLE[k][f]; } ta.remove(); row.remove(); p.hidden = b.hidden = false; b.focus(); };
+  if (p) p.hidden = true; b.hidden = true; b.after(ta, row); ta.focus(); editing = true;
+  const done = save => {
+    editing = false; const v = ta.value.trim();
+    ta.remove(); row.remove(); if (p) p.hidden = false; b.hidden = false;
+    if (save && v) { if (f === 'line') cb.addLine(k, v); else if (v !== cb.model(k)[f]) cb.edit(k, f, v); }
+    refreshPanel(); const nb = el.querySelector(`[data-edit="${f}"]`); nb && nb.focus();
+  };
   row.querySelector('.p-save').onclick = () => done(true); row.querySelector('.p-cancel').onclick = () => done(false);
   ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); done(true); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); done(false); } });
+}
+/** Re-read the open panel (data or clock changed). Leaves it alone while something is being written. */
+export function refreshPanel() {
+  if (!el || el.hidden || !shown || editing) return;
+  const sc = el.querySelector('.p-scroll'), top = sc.scrollTop;
+  el.querySelector('.p-content').innerHTML = body(shown); sc.scrollTop = top;
 }
 
 function setSheet(s) { sheet = s; el.dataset.sheet = s; const g = el.querySelector('.p-grab'); g.setAttribute('aria-expanded', String(s === 'full')); g.setAttribute('aria-label', s === 'full' ? 'Show less' : 'Show more'); el.style.removeProperty('--drag'); }

@@ -1,7 +1,7 @@
 // Pillar focus: the camera move into one pillar and the ways in, across and out.
 // The pool (tidepool.js) asks camAt() for the camera each frame and detail() for how much extra detail to draw.
 // The glass panel beside the creature lives in panels.js.
-import { initPanels, showPanel, panelHeading } from './panels.js';
+import { initPanels, showPanel, panelHeading, refreshPanel } from './panels.js';
 
 export const ORDER = ['lead', 'body', 'voice', 'wealth', 'play', 'home'];
 export const ZOOM = { lead: 2.1, body: 1.8, voice: 1.9, wealth: 2.1, play: 2.1, home: 2.2 };
@@ -66,11 +66,11 @@ export function tap(k) {
   enter(k);
 }
 /** Keep the panel's state line in step with the pool. */
-export function paint() { if (api && focus.key) showPanel(focus.key, api.state(focus.key), api.tips, api.names, false); }
+export function paint() { if (api && focus.key) { showPanel(focus.key, api.state(focus.key), api.tips, api.names, false); refreshPanel(); } }
 
 export function initFocus(a) {
   api = a;
-  initPanels({ step, leave, tend: k => api.tend(k), drift: v => { focus.drift = v; api.dirty(); } });
+  initPanels({ step, leave, tend: k => api.tend(k), drift: v => { focus.drift = v; api.dirty(); }, model: k => api.model(k), edit: (k, f, v) => api.edit(k, f, v), addLine: (k, v) => api.addLine(k, v) });
   addEventListener('keydown', e => {
     if (!focus.key || e.defaultPrevented) return;
     const t = e.target; if (t.closest && (t.closest('.dial') || t.matches('input,textarea,[contenteditable]'))) return;

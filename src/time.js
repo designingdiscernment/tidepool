@@ -9,6 +9,10 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 export const monthName = m => MONTHS[m];
 export const dayName = d => DAYS[d];
 
+// The portfolio demo (?demo) runs on the sample year: its "now" is today's date and time, moved into 2027.
+export const DEMO = new URLSearchParams(location.search).has('demo');
+const realNow = () => { const d = new Date(); if (DEMO) d.setFullYear(YEAR); return d; };
+
 const listeners = new Set();
 const emit = () => { for (const f of listeners) f(clock); };
 
@@ -20,12 +24,12 @@ function clampYear(d) {
 
 export const clock = {
   mode: 'now',          // 'now' | 'preview'
-  date: new Date(),
+  date: realNow(),
   on(f) { listeners.add(f); return () => listeners.delete(f); },
   /** Preview a moment in 2027. Nothing entered in preview is kept. */
   preview(d) { this.mode = 'preview'; this.date = clampYear(new Date(d)); emit(); },
   /** Back to real time. */
-  now() { this.mode = 'now'; this.date = new Date(); emit(); },
+  now() { this.mode = 'now'; this.date = realNow(); emit(); },
   /** Where the dial should start from: the current moment, moved into 2027 if needed. */
   base() { return clampYear(new Date(this.date)); },
 };
@@ -33,7 +37,7 @@ export const clock = {
 // Real time moves the pool once a minute.
 setInterval(() => {
   if (clock.mode !== 'now') return;
-  const d = new Date();
+  const d = realNow();
   if (d.getMinutes() !== clock.date.getMinutes() || d - clock.date > 60000) { clock.date = d; emit(); }
 }, 5000);
 

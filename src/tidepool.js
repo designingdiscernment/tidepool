@@ -1,6 +1,8 @@
 // The Still Water pool. Light, date and ritual windows come from the clock in time.js.
 import {clock,lightAt,weekOf,fmtDay,rituals} from './time.js';
 import {initDial} from './dial.js';
+import {store} from './data.js';
+import {initDataMenu} from './datamenu.js';
 import {focus,camAt,detail,initFocus,enter as focusEnter,tap as focusTap,step as focusStep,leave as focusLeave,paint as focusPaint} from './focus.js';
 const TAU=Math.PI*2,PI=Math.PI,{sin,cos,hypot,atan2,exp,min,max,pow}=Math;
 const lerp=(a,b,t)=>a+(b-a)*t,clamp=(x,a,b)=>max(a,min(b,x)),sm=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
@@ -212,8 +214,8 @@ class View{
     else{sp.hx=sp.x;sp.hy=sp.y;if(hypot(sp.x-h.x,sp.y-h.y)<.17*s&&this.low<.5){if(still)this.moveIn();else{h.seek=true;h.dec=0;}}}this.dirty=true;}
    if(this.mode==='palm'){this.palm.drag=false;if(still){this.palm.ox=-.012*s;this.palm.oy=-.02*s;if(this.palm.peak>=1)tend('body');this.palm.peak=0;}}this.mode=null;this.drawing=false;};
   g.addEventListener('pointerup',up);g.addEventListener('pointercancel',up);g.addEventListener('pointerleave',()=>{this.ptr=null});
-  this.el.querySelectorAll('.tide button').forEach(b=>b.addEventListener('click',()=>{S.tide=+b.dataset.t;sync();}));
-  this.el.querySelector('.drop').addEventListener('click',()=>{S.anchor=true;sync();const A=this.L.palm;this.ripple(A[0],A[1]+.3);});
+  this.el.querySelectorAll('.tide button').forEach(b=>b.addEventListener('click',()=>store.setTide(clock.date,+b.dataset.t)));
+  this.el.querySelector('.drop').addEventListener('click',()=>{if(!S.A){setAnchorUI(this.el);return;}store.drop(clock.date);const A=this.L.palm;this.ripple(A[0],A[1]+.3);});
  }
  addPt(x,y,first){const o=this.oct,s=this.L.cs,l=o.q[o.q.length-1];if(!this.reach(x,y))return;if(!first&&l&&hypot(x-l[0],y-l[1])<.016*s)return;if(o.q.length>70)return;o.q.push([x,y]);if(o.q.length%5===0)this.ripple(x,y);}
  step(dt){const L=this.L,s=L.cs,K=r=>still?1:1-exp(-dt*r),t=this.t;
@@ -395,15 +397,23 @@ class View{
   this.draw();this.render();}
 }
 
-function tend(k){if(S.st[k]!=='out'){S.st[k]='out';sync();}}
+function tend(k){if(S.st[k]!=='out')store.tend(k,clock.date);}
+// The surface reads the store for the clock's date.
+function refreshS(){const T=store.today(clock.date);S.tide=T.tide;S.anchor=!!(T.anchor&&T.anchor.dropped);Object.assign(S.st,T.st);S.A=T.anchor;
+ let last=null;for(const k in NAMES){const m=store.panel(k,clock.date);if(m.next&&S.st[k]!=='tucked'&&(!last||S.st[k]==='out'))last=m.next;}S.stretch=last;}
+// No anchor yet: set one by hand, right on the paper card (the Sunday scene will do this too).
+function setAnchorUI(el){const card=el.querySelector('.anchor'),t=card.querySelector('.atext'),b=card.querySelector('.drop');if(card.querySelector('input'))return;
+ const i=document.createElement('input');i.className='aset';i.placeholder='This week, the one thing';i.setAttribute('aria-label',"This week's anchor");t.hidden=true;b.hidden=true;t.after(i);i.focus();
+ let fin=false;const done=save=>{if(fin)return;fin=true;const v=i.value.trim();i.remove();t.hidden=false;b.hidden=false;if(save&&v)store.setAnchor(clock.date,v);else b.focus();};
+ i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();done(true);}else if(e.key==='Escape'){e.preventDefault();done(false);}});i.addEventListener('blur',()=>done(true));}
 function sync(){for(const v of views){const el=v.el,low=S.tide===0;el.dataset.tide=['low','mid','high'][S.tide];
   el.querySelectorAll('.tide button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.t===S.tide)));
   el.querySelector('.rockhead p').textContent=fmtDay(clock.date);const wk=weekOf(clock.date),ph=v.name==='phone';
   el.querySelector('.week').innerHTML=wk.map(d=>`<li${d.on?' class="on" aria-current="date"':''}><small>${ph?d.letter:d.short}</small><span>${d.num}</span></li>`).join('');
   const rt=rituals(clock.date);el.dataset.rituals=Object.keys(rt).filter(k=>rt[k]).join(' ');el.dataset.phase=LIGHT.phase;el.classList.toggle('dim',LIGHT.paper<.995);el.style.setProperty('--paper-dim',LIGHT.paper.toFixed(3));
-  el.querySelector('.h-a').textContent=low?'Small day.':'One essay, out of your head.';el.querySelector('.h-b').textContent=low?'Still counts.':'The rest can float today.';
-  el.querySelector('.anchor .lab').textContent=low?'Anchor, smallest version':"This week's anchor";el.querySelector('.anchor .atext').textContent=low?'Write one bad sentence':'Finish the retreat essay draft';
-  const b=el.querySelector('.drop');b.textContent=S.anchor?'Dropped it.':'Drop anchor';b.disabled=S.anchor;el.querySelector('.stretch').hidden=S.tide!==2;
+  const A=S.A,hd=low?['Small day.','Still counts.']:A?(A.head||[A.text.replace(/[.!]$/,'')+'.','The rest can float today.']):['Nothing set yet.','The pool can wait.'];el.querySelector('.h-a').textContent=hd[0];el.querySelector('.h-b').textContent=hd[1];
+  el.querySelector('.anchor .lab').textContent=low?'Anchor, smallest version':"This week's anchor";el.querySelector('.anchor .atext').textContent=A?(low?A.small:A.text):'Not set yet.';
+  const b=el.querySelector('.drop');b.textContent=!A?'Set anchor':S.anchor?'Dropped it.':'Drop anchor';b.disabled=S.anchor;el.querySelector('.stretch').hidden=S.tide!==2||!S.stretch;if(S.stretch)el.querySelector('.stretch .atext').textContent=S.stretch;
   el.querySelector('.stillb').setAttribute('aria-pressed',String(still));for(const k in NAMES){v.tg[k].dataset.st=S.st[k];v.tg[k].querySelector('i').textContent=STL[S.st[k]];}v.dirty=true;}focusPaint();}
 function opening(){if(still)return;for(const v of views){v.landT=v.t;v.el.classList.remove('play');void v.el.offsetWidth;v.el.classList.add('play');}}
 
@@ -414,13 +424,14 @@ function mount(name){document.body.dataset.layout=name;for(const v of views)v.di
  try{views.push(new View(app))}catch(e){console.error(e);app.classList.add('nogl')}
  app.querySelector('.stillb').addEventListener('click',()=>setStill(!still));sync();}
 // The clock relights the pool. Preview is a sandbox: what changes there is put back on returning to now.
-let realS=null;
-clock.on(()=>{LIGHT=lightAt(clock.date);if(clock.mode==='preview'&&!realS)realS=JSON.stringify(S);else if(clock.mode==='now'&&realS){Object.assign(S,JSON.parse(realS));realS=null;}sync();});
-if(clock.mode==='preview')realS=JSON.stringify(S);
+store.load();store.sandbox(clock.mode==='preview');refreshS();
+store.on(()=>{refreshS();sync();});
+clock.on(()=>{LIGHT=lightAt(clock.date);store.sandbox(clock.mode==='preview');refreshS();sync();});
 initDial();
-initFocus({names:NAMES,tips:TIPS,state:k=>S.st[k],still:()=>still,fpos:k=>views[0]?views[0].fpos(k):[0,0],tend:k=>{const v=views[0];v&&v.tapTend(k);},
+initDataMenu(store);
+initFocus({model:k=>store.panel(k,clock.date),edit:(k,f,v)=>store.edit(k,f,v,clock.date),addLine:(k,v)=>store.addLine(k,v,clock.date),names:NAMES,tips:TIPS,state:k=>S.st[k],still:()=>still,fpos:k=>views[0]?views[0].fpos(k):[0,0],tend:k=>{const v=views[0];v&&v.tapTend(k);},
  tag:k=>views[0]&&k?views[0].tg[k]:null,dirty:()=>{for(const v of views)v.dirty=true;},cut:()=>{app.classList.remove('cut');void app.offsetWidth;app.classList.add('cut');}});
-window.__tidepool={views,S,clock}; // handle for tests and reference captures
+window.__tidepool={views,S,clock,store}; // handle for tests and reference captures
 mount(pick());addEventListener('resize',()=>{const n=pick();if(n!==cur)mount(n);});if(still)setStill(true);
 const st=document.createElement('style');st.textContent='.is-still .float{animation:none}';document.head.appendChild(st);
 let last=0;function frame(now){const dt=min((now-last)/1000,.05)||0;last=now;if(!document.hidden)for(const v of views)v.tick(dt);requestAnimationFrame(frame);}

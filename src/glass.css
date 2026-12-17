@@ -144,3 +144,23 @@ body[data-layout=phone] .p-grab{display:block;align-self:center;width:64px;heigh
 body[data-layout=phone] .p-grab span{display:block;margin:auto;width:40px;height:5px;border-radius:3px;background:rgba(238,242,234,.4)}
 body[data-layout=phone] .p-head{touch-action:none}
 body[data-layout=phone] .p-acts{margin-top:12px}
+
+/* ---------- Your data ---------- */
+.databtn{left:calc(50% - var(--fw)*.5 + var(--fw)*.922);top:calc(50% - var(--fw)*.3125 + var(--fw)*.04 + 52px);min-width:44px;height:32px;border-radius:99px;padding:0 .9em;font:600 13px/1 var(--sans);display:grid;place-items:center}
+.databtn span{font-size:20px;line-height:0;transform:translateY(-1px)}
+[data-layout=phone] .databtn{left:auto;right:calc(50% - min(100vw,46.2dvh)*.44 + 96px + 8px);top:calc(3.6dvh + 1px);height:32px;min-width:36px;padding:0 .7em}
+[data-layout=phone] .databtn .dl2{display:none}
+body.in-focus #chrome .databtn{opacity:0;pointer-events:none}
+.dmenu{position:fixed;z-index:8;display:grid;gap:8px;padding:16px;border-radius:16px;--glass-tint:rgba(11,19,19,.86)}
+.dmenu[hidden]{display:none}
+.dm-note{margin:0 0 4px;font:italic 15px/1.35 var(--serif);color:var(--glass-quiet)}
+.dmenu>button,.dm-link,.dm-row button{font:600 14px/1 var(--sans);text-align:left;padding:11px 12px;border-radius:10px;background:rgba(238,242,234,.07);border:1px solid rgba(238,242,234,.14);color:var(--glass-text);text-decoration:none;cursor:pointer}
+.dmenu>button:hover,.dm-link:hover{background:rgba(238,242,234,.13)}
+.dmenu .dm-wipe{background:none;border-color:transparent;color:var(--glass-quiet);font-weight:500}
+.dm-confirm p{margin:6px 0 8px;font:400 14px/1.4 var(--sans)}
+.dm-row{display:flex;gap:8px}
+.dm-row .dm-yes{background:#FAF6EC;color:#23261F;border:0}
+.dm-msg{margin:0;font:400 13.5px/1.35 var(--sans);color:var(--glass-quiet);min-height:0}
+.dm-msg:empty{display:none}
+.dmenu :focus-visible,.databtn:focus-visible{outline:2px solid #FAF6EC;outline-offset:2px}
+.p-add{display:block;margin:0 0 8px}

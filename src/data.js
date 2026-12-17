@@ -1,0 +1,97 @@
+// Tidepool's data. The app owns it: one list of dated entries, plus the tide per day and the anchor per week.
+// Private data is saved in this browser (localStorage). The sample year (?demo) lives only in memory.
+// Preview is a sandbox: while the clock previews a moment, changes go to a copy that is dropped on "Now".
+// File format: docs/data-format.md. Words and dates only; nothing here counts.
+import { sampleYear } from './sample-2027.js';
+import { DEMO } from './time.js';
+
+const KEY = 'tidepool.v1';
+export const PILLARS = ['lead', 'body', 'voice', 'wealth', 'play', 'home'];
+export const TRACE = { saved: 'Saved line', ink: 'Ink line', wednesday: 'Wednesday note', fullmoon: 'Full moon answer' };
+const DAYN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+export const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const monday = d => iso(new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7)));
+const ago = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);
+const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+const empty = () => ({ app: 'tidepool', version: 1, entries: [], days: {}, weeks: {} });
+
+function valid(o) { return o && o.app === 'tidepool' && Array.isArray(o.entries) && o.entries.every(e => e && typeof e.d === 'string' && PILLARS.includes(e.p) && typeof e.k === 'string'); }
+function read() {
+  try { const o = JSON.parse(localStorage.getItem(KEY)); if (valid(o)) { o.days = o.days || {}; o.weeks = o.weeks || {}; return o; } } catch (_) { }
+  return empty();
+}
+
+let base = null, data = null, problem = null;
+const subs = new Set();
+const emit = () => { for (const f of subs) f(); };
+function persist() {
+  if (store.mode !== 'private' || data !== base) return;
+  try { localStorage.setItem(KEY, JSON.stringify(base)); problem = null; } catch (e) { problem = 'This browser would not save. Download your data to keep it.'; }
+}
+const at = d => iso(d);
+const mine = (p, kinds, upto) => data.entries.filter(e => e.p === p && kinds.includes(e.k) && e.d <= upto);
+const latest = (p, k, upto) => { let r = null; for (const e of data.entries) if (e.p === p && e.k === k && e.d <= upto) r = e; return r; };
+// latest value per title for staged lists (idea stages, move steps), in the order titles first appeared
+function staged(p, k, upto) { const m = new Map(); for (const e of data.entries) if (e.p === p && e.k === k && e.d <= upto) m.set(e.t, e.x); return [...m]; }
+
+const WEEKLINE = { lead: d => `Leader moments on ${d}.`, body: d => `Strength on ${d}.`, voice: d => `Wrote on ${d}.`, wealth: d => `Money ritual done on ${d}.`, play: d => `Played on ${d}.`, home: d => `Home time on ${d}.` };
+
+export const store = {
+  mode: DEMO ? 'demo' : 'private',
+  get problem() { return problem; },
+  on(f) { subs.add(f); return () => subs.delete(f); },
+  load() { base = DEMO ? sampleYear() : read(); data = base; },
+  /** Preview writes to a copy that is dropped when it ends. */
+  sandbox(on) { const want = on ? (data === base ? JSON.parse(JSON.stringify(base)) : data) : base; if (want !== data) { data = want; emit(); } },
+  get sandboxed() { return data !== base; },
+
+  /** What the surface shows on a given date. */
+  today(date) {
+    const s = at(date), wk = data.weeks[monday(date)] || {}, A = wk.anchor || null, st = {};
+    for (const p of PILLARS) { const l = latest(p, 'tend', s); st[p] = !l ? 'tucked' : l.d === s ? 'out' : ago(l.d, s) <= 6 ? 'settled' : 'tucked'; }
+    return { tide: data.days[s]?.tide ?? 1, st, anchor: A ? { text: A.t, small: A.s || A.t, head: A.h || null, dropped: !!(A.dropped && A.dropped <= s) } : null };
+  },
+  /** One pillar's panel on a given date. */
+  panel(p, date) {
+    const s = at(date), mon = monday(date), wk = data.weeks[mon];
+    let week = wk?.notes?.[p];
+    if (!week) { const ds = []; for (const e of data.entries) if (e.p === p && e.k === 'tend' && e.d >= mon && e.d <= s) { const n = DAYN[parse(e.d).getDay()]; if (!ds.includes(n)) ds.push(n); } week = ds.length ? WEEKLINE[p](list(ds)) : 'Not yet this week.'; }
+    const traces = mine(p, Object.keys(TRACE), s).slice(-80).reverse().map(e => ({ d: e.d, kind: TRACE[e.k], t: e.t }));
+    let linked;
+    if (p === 'lead') linked = { title: 'Moves made this month', items: mine('lead', ['move'], s).filter(e => e.d.slice(0, 7) === s.slice(0, 7)).map(e => [e.d, e.t]), none: 'None logged this month yet.' };
+    else if (p === 'body') { const end = iso(new Date(parse(mon).getTime() + 6 * 864e5)); const w = data.entries.filter(e => e.p === 'body' && e.k === 'workout' && e.d >= mon && e.d <= end); linked = { title: "This week's workouts", note: w.some(e => e.x === 'reset') ? 'From the weekly reset' : null, items: w.map(e => [e.d, e.t]), none: 'No workouts planned this week.' }; }
+    else if (p === 'voice') { const st = staged('voice', 'stage', s); linked = { title: 'Ideas by stage', note: st.length ? 'From the Notion Content database' : null, stages: st, none: 'Idea stages show up here once the Notion link is on.' }; }
+    else if (p === 'wealth') linked = { title: null, note: 'Nothing else lives here. No balances, ever.' };
+    else if (p === 'play') linked = { title: 'Recent outings and builds', items: mine('play', ['outing'], s).slice(-4).reverse().map(e => [e.d, e.t]), none: 'Nothing logged yet.' };
+    else linked = { title: 'Move steps, in order', stages: staged('home', 'step', s), none: 'No move steps yet.' };
+    return { compass: latest(p, 'compass', s)?.t || '', next: latest(p, 'next', s)?.t || '', week, traces, linked };
+  },
+
+  // ---------- writes: dated by the clock, saved unless this is the demo or a preview ----------
+  tend(p, date) { const s = at(date); if (data.entries.some(e => e.p === p && e.k === 'tend' && e.d === s)) return; data.entries.push({ d: s, p, k: 'tend' }); persist(); emit(); },
+  setTide(date, t) { const s = at(date); (data.days[s] = data.days[s] || {}).tide = t; persist(); emit(); },
+  setAnchor(date, text, small) { const w = monday(date), wk = data.weeks[w] = data.weeks[w] || {}; wk.anchor = { ...(wk.anchor || {}), t: text, s: small || text }; delete wk.anchor.h; persist(); emit(); },
+  drop(date) { const wk = data.weeks[monday(date)]; if (!wk?.anchor) return; wk.anchor.dropped = at(date); persist(); emit(); },
+  /** compass or next step: a new dated entry, so the panel can show what was true on any day */
+  edit(p, field, text, date) { data.entries.push({ d: at(date), p, k: field, t: text }); persist(); emit(); },
+  addLine(p, text, date) { data.entries.push({ d: at(date), p, k: 'saved', t: text }); persist(); emit(); },
+
+  // ---------- files ----------
+  exportText() { return JSON.stringify({ ...base, exported: new Date().toISOString() }, null, 1); },
+  /** Read a file's JSON. Returns { kind: 'backup' | 'week-plan', apply(), summary } or throws with a plain message. */
+  inspect(text) {
+    let o; try { o = JSON.parse(text); } catch (_) { throw new Error("That file isn't JSON."); }
+    if (valid(o)) return { kind: 'backup', summary: 'a full Tidepool backup', apply: () => { base = { app: 'tidepool', version: 1, entries: o.entries, days: o.days || {}, weeks: o.weeks || {} }; data = base; persist(); emit(); } };
+    if (o && o.tidepool === 'week-plan' && /^\d{4}-\d{2}-\d{2}$/.test(o.week || '') && Array.isArray(o.workouts)) {
+      return { kind: 'week-plan', summary: 'the week of ' + o.week, apply: () => {
+        let n = 0;
+        for (const w of o.workouts) { if (!w || !/^\d{4}-\d{2}-\d{2}$/.test(w.date) || !w.title) continue; if (data.entries.some(e => e.k === 'workout' && e.d === w.date && e.t === w.title)) continue; data.entries.push({ d: w.date, p: 'body', k: 'workout', t: String(w.title), x: 'reset' }); n++; }
+        data.entries.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0); persist(); emit(); return n > 0;
+      } };
+    }
+    throw new Error("That file isn't a Tidepool backup or a week plan.");
+  },
+  wipe() { base = empty(); data = base; try { localStorage.removeItem(KEY); } catch (_) { } emit(); },
+};
