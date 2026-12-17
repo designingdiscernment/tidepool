@@ -71,6 +71,9 @@ export const store = {
 
   // ---------- writes: dated by the clock, saved unless this is the demo or a preview ----------
   tend(p, date) { const s = at(date); if (data.entries.some(e => e.p === p && e.k === 'tend' && e.d === s)) return; data.entries.push({ d: s, p, k: 'tend' }); persist(); emit(); },
+  /** The day's tide check is done. */
+  checked(date) { return !!data.days[at(date)]?.check; },
+  check(date) { const s = at(date); (data.days[s] = data.days[s] || {}).check = true; persist(); emit(); },
   setTide(date, t) { const s = at(date); (data.days[s] = data.days[s] || {}).tide = t; persist(); emit(); },
   setAnchor(date, text, small) { const w = monday(date), wk = data.weeks[w] = data.weeks[w] || {}; wk.anchor = { ...(wk.anchor || {}), t: text, s: small || text }; delete wk.anchor.h; persist(); emit(); },
   drop(date) { const wk = data.weeks[monday(date)]; if (!wk?.anchor) return; wk.anchor.dropped = at(date); persist(); emit(); },

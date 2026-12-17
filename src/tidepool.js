@@ -3,6 +3,7 @@ import {clock,lightAt,weekOf,fmtDay,rituals} from './time.js';
 import {initDial} from './dial.js';
 import {store} from './data.js';
 import {initDataMenu} from './datamenu.js';
+import {ritual,initRituals,tideSet,tideTap} from './rituals.js';
 import {focus,camAt,detail,initFocus,enter as focusEnter,tap as focusTap,step as focusStep,leave as focusLeave,paint as focusPaint} from './focus.js';
 const TAU=Math.PI*2,PI=Math.PI,{sin,cos,hypot,atan2,exp,min,max,pow}=Math;
 const lerp=(a,b,t)=>a+(b-a)*t,clamp=(x,a,b)=>max(a,min(b,x)),sm=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
@@ -156,7 +157,7 @@ class View{
  }
  mkTags(){const ui=this.el.querySelector('.ui');this.tg={};for(const k in NAMES){const live=true;const e=document.createElement('button');e.type='button';e.title='Go into '+NAMES[k];
   e.className='tag k-'+k;e.innerHTML=`<span class="pip"></span><b>${NAMES[k]}</b><i></i>`;const p=this.L.tags[k];e.style.left=p[0]/(this.name==='desk'?1.6:1)*100+'%';e.style.top=p[1]/(this.name==='desk'?1:2.164)*100+'%';ui.appendChild(e);this.tg[k]=e;
-  if(live)e.addEventListener('click',()=>focusEnter(k));}}
+  if(live)e.addEventListener('click',()=>{if(!tideTap(k))focusEnter(k);});}}
  tapTend(k){const L=this.L,s=L.cs;if(k==='body'){if(still){tend('body');return;}this.palm.vx+=.95*s;this.palm.vy+=.55*s;this.palm.peak=1;}
   else if(k==='voice'){if(still){tend('voice');return;}const o=this.oct,cx=L.den[0]-L.ldir[0]*.07*s,cy=L.den[1]-L.ldir[1]*.07*s;o.cur=o.cur||[];for(let i=0;i<=12;i++){const a=i/12*TAU*1.15+1,x=cx+cos(a)*.06*s*(1+i*.03),y=cy+sin(a)*.045*s;if(this.reach(x,y))o.q.push([x,y]);}
    if(!o.q.length){tend('voice');}this.ripple(cx,cy);}
@@ -189,6 +190,7 @@ class View{
   const st=()=>{const u=(performance.now()-t0)/430;if(u>=1){f.setAttribute('scale',0);this.el.querySelectorAll('.paper').forEach(p=>p.style.filter='');this.wv=false;return;}f.setAttribute('scale',(7*(1-u)*sin(u*9+1.2)).toFixed(2));requestAnimationFrame(st)};st();}
  bind(){const g=this.glc,L=this.L,s=L.cs;
   g.addEventListener('pointerdown',e=>{const[x,y]=this.qp(e);try{g.setPointerCapture(e.pointerId)}catch(_){}
+   if(ritual.active==='tide'){this.rdn={x:e.clientX,y:e.clientY,l:this.level,lv:this.level,drag:false,w:[x,y]};e.preventDefault();return;}
    this.dn={x:e.clientX,y:e.clientY,t:performance.now(),q0:this.oct.q.length,w:[x,y]};
    const p=this.palm,hk=this.hit(x,y);this.done=false;
    if(hk==='palm'){p.drag=true;this.mode='palm';this.gx=x-p.ox;this.gy=y-p.oy;}
@@ -198,7 +200,8 @@ class View{
    else if(hk==='anem'){this.mode='anem';this.lp=[x,y];this.brush=0;this.curl=min(1,this.curl+.3);this.ripple(x,y);}
    else if(this.base(x,y)<this.level-.02){this.ripple(x,y);this.waver();if(!still){this.mode='draw';this.drawing=true;this.oct.cur=this.oct.cur||[];this.addPt(x,y,true);}}
    e.preventDefault();});
-  g.addEventListener('pointermove',e=>{const[x,y]=this.qp(e);this.ptr=[x,y];
+  g.addEventListener('pointermove',e=>{if(ritual.active==='tide'){const r=this.rdn;if(r){const dy=e.clientY-r.y;if(!r.drag&&Math.abs(dy)>8)r.drag=true;if(r.drag){r.lv=clamp(r.l-dy/(this.H*.5)*.7,.14,.9);this.dirty=true;}}else g.style.cursor='ns-resize';return;}
+   const[x,y]=this.qp(e);this.ptr=[x,y];
    if(this.mode==='palm'){const p=this.palm;let ox=x-this.gx,oy=y-this.gy;const d=hypot(ox,oy),m=.15*s;if(d>m){ox*=m/d;oy*=m/d;}p.vx=(ox-p.ox)*30;p.vy=(oy-p.oy)*30;p.ox=ox;p.oy=oy;p.peak=max(p.peak,hypot(ox+.012*s,oy+.02*s)/(.06*s));this.dirty=true;}
    else if(this.mode==='draw')this.addPt(x,y);
    else if(this.mode==='shell'){const sp=this.spare;sp.x=clamp(x-this.gx,.02,this.sx-.02);sp.y=clamp(y-this.gy,.02,this.sy-.02);this.dirty=true;}
@@ -206,7 +209,10 @@ class View{
    else if(this.mode==='anem'){const d=hypot(x-this.lp[0],y-this.lp[1]);this.lp=[x,y];if(hypot(x-L.anem[0],y-L.anem[1])<.11*s){this.brush+=d;this.curl=min(1,this.curl+d/(.05*s));if(!still&&Math.random()<.15)this.ripple(x,y);}
     if(!this.done&&this.brush>.1*s){this.done=true;this.rchArm=true;}}
    else if(!this.mode)g.style.cursor=this.hit(x,y)?'grab':'';});
-  const up=e=>{const dn=this.dn;this.dn=null;
+  const up=e=>{if(ritual.active==='tide'||this.rdn){const r=this.rdn;this.rdn=null;if(!r||!e||e.type!=='pointerup')return;
+    if(r.drag){let t=0,b=9;LEVEL.forEach((v,i)=>{const d=Math.abs(v-r.lv);if(d<b){b=d;t=i;}});this.settleTo(t);}
+    else tideTap(this.fhit(r.w[0],r.w[1]));return;}
+   const dn=this.dn;this.dn=null;
    if(dn&&e&&e.type==='pointerup'){const dx=e.clientX-dn.x,dy=e.clientY-dn.y,dtm=performance.now()-dn.t,gm=this.mode&&this.mode!=='draw',o=this.oct;
     if(hypot(dx,dy)<10&&dtm<450){if(o.q.length>dn.q0)o.q.length=dn.q0;const k=this.fhit(dn.w[0],dn.w[1]);if(this.mode==='palm')this.palm.peak=0;focusTap(k);}
     else if(focus.key&&!gm&&dtm<650&&(Math.abs(dx)>60||dy>70)){if(o.q.length>dn.q0)o.q.length=dn.q0;if(Math.abs(dx)>Math.abs(dy))focusStep(dx<0?1:-1);else if(dy>0)focusLeave();}}
@@ -214,12 +220,16 @@ class View{
     else{sp.hx=sp.x;sp.hy=sp.y;if(hypot(sp.x-h.x,sp.y-h.y)<.17*s&&this.low<.5){if(still)this.moveIn();else{h.seek=true;h.dec=0;}}}this.dirty=true;}
    if(this.mode==='palm'){this.palm.drag=false;if(still){this.palm.ox=-.012*s;this.palm.oy=-.02*s;if(this.palm.peak>=1)tend('body');this.palm.peak=0;}}this.mode=null;this.drawing=false;};
   g.addEventListener('pointerup',up);g.addEventListener('pointercancel',up);g.addEventListener('pointerleave',()=>{this.ptr=null});
-  this.el.querySelectorAll('.tide button').forEach(b=>b.addEventListener('click',()=>store.setTide(clock.date,+b.dataset.t)));
+  this.el.querySelectorAll('.tide button').forEach(b=>b.addEventListener('click',()=>{if(ritual.active==='tide')this.settleTo(+b.dataset.t);else store.setTide(clock.date,+b.dataset.t);}));
   this.el.querySelector('.drop').addEventListener('click',()=>{if(!S.A){setAnchorUI(this.el);return;}store.drop(clock.date);const A=this.L.palm;this.ripple(A[0],A[1]+.3);});
  }
+ // the tide check's one moment: the water settles at her level
+ settleTo(t){this.settle=!still;this.lv=this.lv||0;store.setTide(clock.date,t);tideSet();if(!still){const L=this.L;for(const p of[L.den,L.anem,L.star])this.ripple(p[0],p[1]);}}
  addPt(x,y,first){const o=this.oct,s=this.L.cs,l=o.q[o.q.length-1];if(!this.reach(x,y))return;if(!first&&l&&hypot(x-l[0],y-l[1])<.016*s)return;if(o.q.length>70)return;o.q.push([x,y]);if(o.q.length%5===0)this.ripple(x,y);}
  step(dt){const L=this.L,s=L.cs,K=r=>still?1:1-exp(-dt*r),t=this.t;
-  this.level+=(LEVEL[S.tide]-this.level)*K(1.7);const low=sm(.5,.26,this.level);this.low=low;
+  const rd=this.rdn;if(rd&&rd.drag){this.level+=(rd.lv-this.level)*K(14);this.lv=0;}
+  else if(this.settle&&!still){const a=48*(LEVEL[S.tide]-this.level)-6.5*this.lv;this.lv+=a*dt;this.level+=this.lv*dt;if(Math.abs(LEVEL[S.tide]-this.level)<.002&&Math.abs(this.lv)<.004)this.settle=false;}
+  else this.level+=(LEVEL[S.tide]-this.level)*K(1.7);const low=sm(.5,.26,this.level);this.low=low;
   // sea palm spring
   const p=this.palm,rx=-.012*s,ry=-.02*s;if(!p.drag&&!still){for(let i=0;i<2;i++){const h=dt/2;p.vx+=(-72*(p.ox-rx)-4.2*p.vx)*h;p.vy+=(-72*(p.oy-ry)-4.2*p.vy)*h;p.ox+=p.vx*h;p.oy+=p.vy*h;}
    if(p.peak>=1&&hypot(p.vx,p.vy)<.02&&hypot(p.ox-rx,p.oy-ry)<.01*s){p.peak=0;tend('body');}else if(p.peak<1&&p.peak>0)p.peak=0;}
@@ -429,6 +439,7 @@ store.on(()=>{refreshS();sync();});
 clock.on(()=>{LIGHT=lightAt(clock.date);store.sandbox(clock.mode==='preview');refreshS();sync();});
 initDial();
 initDataMenu(store);
+initRituals({store,low:()=>S.tide===0,names:NAMES,still:()=>still,dirty:()=>{for(const v of views)v.dirty=true;},tend:k=>{store.tend(k,clock.date);const v=views[0];if(v){const p=v.fpos(k);v.ripple(p[0],p[1]);}}});
 initFocus({model:k=>store.panel(k,clock.date),edit:(k,f,v)=>store.edit(k,f,v,clock.date),addLine:(k,v)=>store.addLine(k,v,clock.date),names:NAMES,tips:TIPS,state:k=>S.st[k],still:()=>still,fpos:k=>views[0]?views[0].fpos(k):[0,0],tend:k=>{const v=views[0];v&&v.tapTend(k);},
  tag:k=>views[0]&&k?views[0].tg[k]:null,dirty:()=>{for(const v of views)v.dirty=true;},cut:()=>{app.classList.remove('cut');void app.offsetWidth;app.classList.add('cut');}});
 window.__tidepool={views,S,clock,store}; // handle for tests and reference captures
