@@ -152,7 +152,7 @@ class View{
   this.blades=Array.from({length:34},(_,i)=>({th:i/34*TAU+(r()-.5)*.15,L:.075+r()*.05,sh:r(),b:(r()-.5)*.3}));
   this.grit=Array.from({length:14},()=>{const a=r()*TAU,d=Math.sqrt(r())*.5;return[cos(a)*d,sin(a)*d,r()]});
  }
- mkTags(){const ui=this.el.querySelector('.ui');this.tg={};for(const k in NAMES){const live=true;const e=document.createElement('button');e.type='button';e.title=TIPS[k];
+ mkTags(){const ui=this.el.querySelector('.ui');this.tg={};for(const k in NAMES){const live=true;const e=document.createElement('button');e.type='button';e.title='Go into '+NAMES[k];
   e.className='tag k-'+k;e.innerHTML=`<span class="pip"></span><b>${NAMES[k]}</b><i></i>`;const p=this.L.tags[k];e.style.left=p[0]/(this.name==='desk'?1.6:1)*100+'%';e.style.top=p[1]/(this.name==='desk'?1:2.164)*100+'%';ui.appendChild(e);this.tg[k]=e;
   if(live)e.addEventListener('click',()=>focusEnter(k));}}
  tapTend(k){const L=this.L,s=L.cs;if(k==='body'){if(still){tend('body');return;}this.palm.vx+=.95*s;this.palm.vy+=.55*s;this.palm.peak=1;}
