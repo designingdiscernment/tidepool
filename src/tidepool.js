@@ -1,4 +1,6 @@
-(()=>{
+// The Still Water pool. Light, date and ritual windows come from the clock in time.js.
+import {clock,lightAt,weekOf,fmtDay,rituals} from './time.js';
+import {initDial} from './dial.js';
 const TAU=Math.PI*2,PI=Math.PI,{sin,cos,hypot,atan2,exp,min,max,pow}=Math;
 const lerp=(a,b,t)=>a+(b-a)*t,clamp=(x,a,b)=>max(a,min(b,x)),sm=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 const rgb=c=>`rgb(${c[0]|0},${c[1]|0},${c[2]|0})`,rgba=(c,a)=>`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a})`;
@@ -15,8 +17,9 @@ const STL={out:'out today',settled:'settled',tucked:'tucked away'};
 const TIPS={lead:'Tend Leadership: hold the sea star until its arms take grip',body:'Tend Strong body: a wave bends the sea palm',voice:'Tend My voice: the octopus inks a line',wealth:'Tend Quiet wealth: slide across the abalone to catch the shine',play:'Tend Connection and play: brush the anemone and the clownfish comes out',home:'Tend Home and harbor: set the spare shell by the hermit crab'};
 // shell palettes: light, base, dark, whorl line. Black turban, brown turban, olive, pale.
 const SHP=[[[98,90,110],[44,38,52],[18,16,22],[150,140,164]],[[168,132,92],[104,72,44],[42,28,18],[214,184,140]],[[134,136,104],[74,78,54],[26,30,20],[180,184,150]],[[176,150,140],[112,84,78],[48,34,32],[220,196,184]]];
-let still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let still=matchMedia('(prefers-reduced-motion: reduce)').matches||new URLSearchParams(location.search).has('still');
 const views=[];
+let LIGHT=lightAt(clock.date);
 
 const LAY={
  desk:{cs:1,P:[[1.04,.57,.19,.80],[.66,.66,.16,.48],[.80,.37,.13,.36],[1.30,.35,.15,.38],[1.33,.77,.14,.46],[.86,.58,.16,.30],[1.20,.62,.15,.28],[.30,.57,.12,.16],[.30,.84,.20,.36],[.22,.16,.30,-.34],[.52,.14,.26,-.30]],
@@ -31,7 +34,7 @@ const LAY={
 
 const FS=`#version 300 es
 precision highp float;
-uniform vec2 uRes,uSize,uOff;uniform vec4 uView;uniform float uT,uL,uGlare,uMd;uniform vec4 uP[12];uniform vec4 uBand;uniform vec2 uAmt;uniform vec3 uDen;uniform vec4 uLedge;uniform vec3 uRip[10];uniform vec4 uRue;uniform sampler2D uTex;out vec4 o;
+uniform vec2 uRes,uSize,uOff;uniform vec4 uView;uniform vec3 uLd,uSun,uAmb,uSky,uCaust,uCre,uWater,uSpec,uGlow[6];uniform vec2 uShadow;uniform mat2 uCM;uniform float uNight,uWave,uGlowR;uniform float uT,uL,uGlare,uMd;uniform vec4 uP[12];uniform vec4 uBand;uniform vec2 uAmt;uniform vec3 uDen;uniform vec4 uLedge;uniform vec3 uRip[10];uniform vec4 uRue;uniform sampler2D uTex;out vec4 o;
 #define TX(p) texture(uTex,((p)*uMd+uOff)/uRes)
 float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
@@ -48,12 +51,12 @@ float caust(vec2 p,float t){p+=.55*vec2(vn(p*.8+t*.11),vn(p*.8+9.-t*.09));float 
 void main(){
  vec2 fc=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y);vec2 q=(fc-uOff)/uMd;float t=uT;
  float d0=uL-H(q);float under=smoothstep(0.,.012,d0);
- vec2 wg=vec2(vn(q*8.+vec2(t*.35,t*.1))-.5,vn(q*8.+vec2(31.7-t*.12,t*.31))-.5)+.5*vec2(vn(q*19.-vec2(t*.5,0.))-.5,vn(q*19.+vec2(7.,t*.45))-.5);
+ vec2 wg=vec2(vn(q*8.+vec2(t*.35,t*.1))-.5,vn(q*8.+vec2(31.7-t*.12,t*.31))-.5)+.5*vec2(vn(q*19.-vec2(t*.5,0.))-.5,vn(q*19.+vec2(7.,t*.45))-.5);wg*=uWave;
  vec2 rg=vec2(0.);
  for(int i=0;i<10;i++){vec3 R=uRip[i];float age=t-R.z;if(age<0.||age>4.5)continue;vec2 dv=q-R.xy;float d=length(dv)+1e-4;float fr=age*.2;float w=(d-fr)/(.03+age*.012);rg+=dv/d*sin((d-fr)*140.)*exp(-age*1.15)*exp(-w*w);}
  vec2 q2=q+(wg*.02+rg*.03)*clamp(d0*5.,0.,1.)*under;
  float h=H(q2);float e=.0035;vec2 qr=mat2(.8,-.6,.6,.8)*q2;float mx=(H(q2+vec2(e,0.))-h)/e+(vn(qr*150.)-.5)*1.1+(vn(qr.yx*260.+3.)-.5)*.7,my=(H(q2+vec2(0.,e))-h)/e+(vn(qr*150.+5.)-.5)*1.1+(vn(qr.yx*260.+8.)-.5)*.7;
- vec3 n=normalize(vec3(-mx,-my,2.2));vec3 Ld=normalize(vec3(-.55,-.62,.56));float diff=clamp(dot(n,Ld),0.,1.);
+ vec3 n=normalize(vec3(-mx,-my,2.2));vec3 Ld=normalize(uLd);float diff=clamp(dot(n,Ld),0.,1.);
  float a1=fbm(q2*6.+3.),a2=fbm(q2*11.+20.);
  vec3 alb=mix(vec3(.16,.155,.145),vec3(.31,.29,.25),a1);
  alb=mix(alb,vec3(.44,.38,.22),smoothstep(.84,1.02,h)*smoothstep(.5,.68,a2)*.6);
@@ -63,28 +66,29 @@ void main(){
  alb=mix(alb,vec3(.55,.32,.42),smoothstep(.58,.40,h)*smoothstep(.48,.62,fbm(q2*7.+70.))*.75);
  alb=mix(alb,vec3(.19,.24,.11),smoothstep(.76,.5,h)*smoothstep(.45,.65,fbm(q2*9.+90.))*.6);
  float wet=smoothstep(uL+.09,uL+.005,h);alb*=mix(1.,.6,wet);
- vec3 col=alb*(.28+1.08*diff)*mix(1.,.8,smoothstep(.5,.1,h));
+ vec3 col=alb*(uAmb+uSun*(1.08*diff))*mix(1.,.8,smoothstep(.5,.1,h));
  float s=ledS(q2),lr=ledR(q2);float lm=smoothstep(-.006,.006,s)*lr;col*=1.-.62*(1.-lm)*smoothstep(-.08,0.,s)*lr;
  vec4 c=TX(q2)*(1.-lm);
- vec2 so=vec2(.009,.012)*(1.+under*d0*2.5);float sh=0.;
+ vec2 so=uShadow*(1.+under*d0*2.5);float sh=0.;
  sh+=TX(q2-so+vec2(.004,0.)).a+TX(q2-so-vec2(.004,0.)).a+TX(q2-so+vec2(0.,.004)).a+TX(q2-so-vec2(0.,.004)).a;
  col*=1.-.48*(sh*.25)*(1.-lm);
- col=col*(1.-c.a)+c.rgb;
+ col=col*(1.-c.a)+c.rgb*uCre;
  float dep=max(uL-h,0.)*(1.-.4*c.a);
- vec3 w=col*exp(-dep*vec3(3.4,1.5,1.9))+vec3(.012,.055,.05)*(1.-exp(-dep*3.));
- w+=caust(q2*7.5,t)*vec3(1.,.96,.82)*.4*exp(-dep*2.2)*(.4+.6*diff);
+ vec3 w=col*exp(-dep*vec3(3.4,1.5,1.9))+vec3(.012,.055,.05)*uWater*(1.-exp(-dep*3.));
+ w+=caust(uCM*(q2*7.5),t)*uCaust*exp(-dep*2.2)*(.4+.6*diff);
  vec3 sn=normalize(vec3(-(wg*1.5+rg*5.),1.));
  float gl=pow(max(dot(reflect(-Ld,sn),vec3(0.,0.,1.)),0.),60.);
- w=mix(w,vec3(.78,.85,.82),.025+.09*length(sn.xy))+gl*.5;
+ w=mix(w,uSky,.025+.09*length(sn.xy))+gl*uSpec;
  vec2 rp=(q+wg*.05+rg*.06-uRue.xy)/uRue.w;float rd=length(rp*vec2(1.,.85))-.5;
  for(int i=0;i<2;i++){float ex=i==0?-.36:.36;float ee=abs(rp.x-ex)-.2*(rp.y+.98)/.62;rd=min(rd,max(ee,rp.y+.3));}
  rd=min(rd,length((rp-vec2(0.,.95))*vec2(.72,.6))-.7);
  w=mix(w,w*.4+vec3(.015,.025,.025),smoothstep(.07,-.07,rd)*uRue.z*.62);
- w+=smoothstep(0.,.008,d0)*smoothstep(.03,.008,d0)*.07;
- vec3 dry=col+pow(max(dot(reflect(-Ld,n),vec3(0.,0.,1.)),0.),26.)*wet*.3;dry=mix(dry,vec3(dot(dry,vec3(.3,.6,.1))),.2);
+ w+=smoothstep(0.,.008,d0)*smoothstep(.03,.008,d0)*.07*uSun;
+ vec3 dry=col+pow(max(dot(reflect(-Ld,n),vec3(0.,0.,1.)),0.),26.)*wet*.3*uSun;dry=mix(dry,vec3(dot(dry,vec3(.3,.6,.1))),.2);
  vec3 outc=mix(dry,w,under);
+ float gw=0.;for(int i=0;i<6;i++){vec2 gd=q2-uGlow[i].xy;gw+=uGlow[i].z*exp(-dot(gd,gd)/(uGlowR*uGlowR));}outc+=vec3(.62,.66,.3)*gw*uNight*.22;
  outc=mix(outc,vec3(.82,.87,.84)*(.94+.08*vn(q*3.+t*.2)),uGlare*.94);
- vec2 vq=fc/uRes-.5;outc*=1.-.3*dot(vq,vq);
+ vec2 vq=fc/uRes-.5;outc*=1.-(.3+.25*uNight)*dot(vq,vq);
  o=vec4(outc,1.);}`;
 const VS=`#version 300 es
 in vec2 p;void main(){gl_Position=vec4(p,0.,1.);}`;
@@ -117,7 +121,7 @@ class View{
   try{const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(pr));gl.useProgram(pr);this.pr=pr;}
   catch(e){console.warn(e);this.gl=null;this.el.classList.add('nogl');return;}
   const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);const l=gl.getAttribLocation(this.pr,'p');gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);
-  this.U={};for(const n of['uView','uOff','uMd','uRes','uSize','uT','uL','uGlare','uP','uBand','uAmt','uDen','uLedge','uRip','uRue','uTex'])this.U[n]=gl.getUniformLocation(this.pr,n==='uP'||n==='uRip'?n+'[0]':n);
+  this.U={};for(const n of['uLd','uSun','uAmb','uSky','uCaust','uCre','uWater','uSpec','uGlow','uShadow','uCM','uNight','uWave','uGlowR','uView','uOff','uMd','uRes','uSize','uT','uL','uGlare','uP','uBand','uAmt','uDen','uLedge','uRip','uRue','uTex'])this.U[n]=gl.getUniformLocation(this.pr,n==='uP'||n==='uRip'||n==='uGlow'?n+'[0]':n);
   const tx=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tx);for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
   const L=this.L,P=new Float32Array(48);L.P.forEach((p,i)=>P.set(p,i*4));for(let i=L.P.length;i<12;i++)P.set([-9,-9,.1,0],i*4);
@@ -349,6 +353,11 @@ class View{
   c.fillStyle='rgb(60,54,22)';dot(c,cx,cy,.013*s);c.fillStyle='rgba(170,152,76,.7)';dot(c,cx-.003*s,cy-.004*s,.005*s);}
  render(){const gl=this.gl;if(!gl)return;const t=this.t,U=this.U,L=this.L;gl.uniform1f(U.uT,t);gl.uniform1f(U.uL,this.level);
   gl.uniform1f(U.uGlare,still?0:1-sm(1.1,3.9,t-this.landT));gl.uniform3fv(U.uRip,this.rip);
+  const Lt=LIGHT,lxy=hypot(Lt.ld[0],Lt.ld[1])||1,cx=Lt.ld[0]/lxy,cy=Lt.ld[1]/lxy,k=1-1/Lt.cs,s=L.cs,G=this.glow||(this.glow=new Float32Array(18));
+  for(const n of['uLd','uSun','uAmb','uSky','uCaust','uCre','uWater','uSpec'])gl.uniform3fv(U[n],Lt[n.slice(1).toLowerCase()]);
+  gl.uniform2fv(U.uShadow,Lt.shadow);gl.uniformMatrix2fv(U.uCM,false,[1-k*cx*cx,-k*cx*cy,-k*cx*cy,1-k*cy*cy]);gl.uniform1f(U.uNight,Lt.night);gl.uniform1f(U.uWave,Lt.wave);gl.uniform1f(U.uGlowR,.085*s);
+  // night glow sits where a pillar was tended this week
+  [['lead',L.star],['body',L.palm],['voice',L.den],['wealth',L.abal],['play',L.anem],['home',this.herm.hb]].forEach(([key,pos],i)=>{G[i*3]=pos[0];G[i*3+1]=pos[1];G[i*3+2]=S.st[key]==='out'?1:S.st[key]==='settled'?.55:0;});gl.uniform3fv(U.uGlow,G);
   const ra=t-this.rueT;gl.uniform4f(U.uRue,L.rue[0]+sin(t*.5)*.01,L.rue[1],sm(0,1.3,ra)*(1-sm(4.4,6,ra)),L.rue[2]);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,this.cr);gl.drawArrays(gl.TRIANGLES,0,3);}
  tick(dt){if(!this.vis)return;if(still){if(!this.dirty)return;this.dirty=false;this.step(0);}else{this.t+=dt;this.step(dt);
@@ -359,6 +368,9 @@ class View{
 function tend(k){if(S.st[k]!=='out'){S.st[k]='out';sync();}}
 function sync(){for(const v of views){const el=v.el,low=S.tide===0;el.dataset.tide=['low','mid','high'][S.tide];
   el.querySelectorAll('.tide button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.t===S.tide)));
+  el.querySelector('.rockhead p').textContent=fmtDay(clock.date);const wk=weekOf(clock.date),ph=v.name==='phone';
+  el.querySelector('.week').innerHTML=wk.map(d=>`<li${d.on?' class="on" aria-current="date"':''}><small>${ph?d.letter:d.short}</small><span>${d.num}</span></li>`).join('');
+  const rt=rituals(clock.date);el.dataset.rituals=Object.keys(rt).filter(k=>rt[k]).join(' ');el.dataset.phase=LIGHT.phase;el.classList.toggle('dim',LIGHT.paper<.995);el.style.setProperty('--paper-dim',LIGHT.paper.toFixed(3));
   el.querySelector('.h-a').textContent=low?'Small day.':'One essay, out of your head.';el.querySelector('.h-b').textContent=low?'Still counts.':'The rest can float today.';
   el.querySelector('.anchor .lab').textContent=low?'Anchor, smallest version':"This week's anchor";el.querySelector('.anchor .atext').textContent=low?'Write one bad sentence':'Finish the retreat essay draft';
   const b=el.querySelector('.drop');b.textContent=S.anchor?'Dropped it.':'Drop anchor';b.disabled=S.anchor;el.querySelector('.stretch').hidden=S.tide!==2;
@@ -368,11 +380,16 @@ function opening(){if(still)return;for(const v of views){v.landT=v.t;v.el.classL
 const app=document.getElementById('app');let cur=null;
 const pick=()=>innerWidth<640||innerWidth/innerHeight<.86?'phone':'desk';
 const setStill=on=>{still=on;document.body.classList.toggle('is-still',on);for(const v of views){v.dirty=true;v.el.classList.remove('play');v.landT=-99;}sync();};
-function mount(name){for(const v of views)v.dispose();views.length=0;cur=name;app.className='dev '+name;app.dataset.layout=name;app.replaceChildren(document.getElementById('t-'+name).content.cloneNode(true));
+function mount(name){document.body.dataset.layout=name;for(const v of views)v.dispose();views.length=0;cur=name;app.className='dev '+name;app.dataset.layout=name;app.replaceChildren(document.getElementById('t-'+name).content.cloneNode(true));
  try{views.push(new View(app))}catch(e){console.error(e);app.classList.add('nogl')}
  app.querySelector('.stillb').addEventListener('click',()=>setStill(!still));sync();}
+// The clock relights the pool. Preview is a sandbox: what changes there is put back on returning to now.
+let realS=null;
+clock.on(()=>{LIGHT=lightAt(clock.date);if(clock.mode==='preview'&&!realS)realS=JSON.stringify(S);else if(clock.mode==='now'&&realS){Object.assign(S,JSON.parse(realS));realS=null;}sync();});
+if(clock.mode==='preview')realS=JSON.stringify(S);
+initDial();
+window.__tidepool={views,S,clock}; // handle for tests and reference captures
 mount(pick());addEventListener('resize',()=>{const n=pick();if(n!==cur)mount(n);});if(still)setStill(true);
 const st=document.createElement('style');st.textContent='.is-still .float{animation:none}';document.head.appendChild(st);
 let last=0;function frame(now){const dt=min((now-last)/1000,.05)||0;last=now;if(!document.hidden)for(const v of views)v.tick(dt);requestAnimationFrame(frame);}
 requestAnimationFrame(frame);opening();
-})();

@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Doto:wght@700;900&family=Hanken+Grotesk:wght@400;550;650&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./src/styles.css">
+<link rel="stylesheet" href="./src/glass.css">
 </head>
 <body>
 <h1 class="vh">Beth's Tidepool: today</h1>
@@ -44,6 +45,8 @@
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="wv-desk"><feTurbulence type="fractalNoise" baseFrequency=".012 .05" numOctaves="1" seed="4"/><feDisplacementMap in="SourceGraphic" scale="0" xChannelSelector="R" yChannelSelector="G"/></filter><filter id="wv-phone"><feTurbulence type="fractalNoise" baseFrequency=".012 .05" numOctaves="1" seed="9"/><feDisplacementMap in="SourceGraphic" scale="0" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
 
-<script src="./src/tidepool.js"></script>
+<div id="chrome"></div>
+
+<script type="module" src="./src/tidepool.js"></script>
 </body>
 </html>

@@ -11,7 +11,7 @@ npm install
 npm run dev
 ```
 
-Or open `index.html` in a browser. It needs WebGL2 for the water and falls back to a flat canvas without it.
+No Node? `python3 tools/dev-server.py` serves it at http://127.0.0.1:5173. It needs a server (the code is ES modules) and WebGL2 for the water, and falls back to a flat canvas without it.
 
 ## Try
 
@@ -23,6 +23,7 @@ Or open `index.html` in a browser. It needs WebGL2 for the water and falls back 
 - Drag the spare shell next to the hermit crab and let it decide.
 - Change the tide. Low tide is a small day that still counts.
 - Press **Still** for the reduced-motion view.
+- Open the clock face by the week strip. Drag the hour ring to relight the pool, or tap a marked day to jump to its ritual. **Now** returns.
 - Resize the window. It switches to the phone layout when narrow.
 
 ## Docs

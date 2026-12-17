@@ -12,6 +12,8 @@ One user, Beth: a product design leader who plans on a MacBook and tends on an i
 
 ## Hard rules
 
+- **The Still Water pool is done.** Don't change its palette, rock, creatures, composition or motion at rest. Everything new is layered on top: light, camera, glass, scenes. Reference frames live in `docs/reference/` (midday, mid tide, Wednesday January 6 2027 12:00, desktop 1440×900 and phone 390×844). After every phase, load `?still&at=2027-01-06T12:00` at both sizes and compare the pool canvas with them. If the midday frame changed, undo the change.
+
 - **No streaks, scores, points, percentages, badges or missed-day counts.** Her own records show heavy tracking makes her quit.
 - **Neglect is never sad.** No wilting, frowns or red. Tucked-away animals look cozy and hidden.
 - **Not cute, not flat.** Real animals, real behavior, one light source. If a creature could pass for a sticker or emoji, it fails.
@@ -51,8 +53,12 @@ Parchment `#FAF6EC`, card `#FFFDF7`, ink `#23261F`, olive `#5C6B2F`. Fonts: Hank
 ## Code map
 
 - `index.html`: the app is one full-window pool (`#app`). Two `<template>`s hold the wide (`t-desk`) and narrow (`t-phone`) layouts; `mount()` in `tidepool.js` swaps them as the window resizes (phone below 640px wide or when clearly portrait).
-- `src/styles.css`: all styles. Layout per device lives under `.desk` and `.phone`.
-- `src/tidepool.js`: everything that moves.
+- `src/time.js`: the clock. `clock` is in `now` mode (real local time, ticks each minute) or `preview` mode (a chosen moment in 2027). Also here: `lightAt(date)` (light keyframes through the day plus season), `rituals(date)` and the other ritual-window helpers (the one place windows are worked out), `weekOf`, date wording. `?at=2027-01-31T21:00` opens on a moment.
+- `src/dial.js`: the glass time dial, its folded clock face and the preview banner. Built into `#chrome`, which sits over the pool and survives layout switches. `?dial` opens it on load.
+- `src/glass.css`: the glass material and everything made of it. Paper styles stay in `styles.css`.
+- `tools/dev-server.py`: local preview server (ES modules need one). It also saves reference frames to `docs/reference/`.
+- `src/styles.css`: all paper and layout styles. Layout per device lives under `.desk` and `.phone`.
+- `src/tidepool.js`: the pool, as an ES module. Light reaches the shader as uniforms (`uLd`, `uSun`, `uAmb`, `uSky`, `uCaust`, `uCre`, `uWater`, `uSpec`, `uShadow`, `uCM`, `uWave`, `uNight`, `uGlow`) set each frame from `lightAt(clock.date)`; at the day key they equal the old constants. `sync()` writes the headline date, week strip and `data-rituals` from the clock. Changes made in preview are put back on returning to now. `window.__tidepool` is a handle for tests. `?still` starts in the still frame.
   - `S`: shared state (tide, anchor, pillar states). `sync()` pushes it to the DOM.
   - `LAY`: per-layout geography: rock basins (`P`: x, y, radius, depth), creature positions, tag positions. Units are fractions of the shorter canvas side.
   - `FS`: the WebGL2 fragment shader. It draws rock height, wet/dry, water depth, caustics, ripples, refraction and Rue's reflection, and composites the 2D creature canvas as a texture so creatures sit under the water.
@@ -60,13 +66,19 @@ Parchment `#FAF6EC`, card `#FFFDF7`, ink `#23261F`, olive `#5C6B2F`. Fonts: Hank
   - `View` methods: `step()` is simulation, `draw()` paints creatures to a 2D canvas, `render()` runs the shader.
   - Falls back to a plain 2D canvas when WebGL2 is unavailable.
 
-Run it: `npm install && npm run dev`, or open `index.html` directly.
+Run it: `python3 tools/dev-server.py`, then open http://127.0.0.1:5173. Opening `index.html` as a file no longer works, because the code is ES modules. There is still no build step.
 
 ## What's built and what's next
 
-Built: full-window responsive app shell, Today screen in wide and narrow layouts, opening ("Beth's Tidepool / Inhabit"), tide control, Drop anchor, all six residents tendable by gesture or tag (octopus line, sea palm pull, sea star hold, anemone brush, abalone slide, hermit crab shell swap), Rue's reflection, still-frame mode, adaptive resolution.
+Built: time engine and time dial (depth Phase 1: the pool follows real time, dawn / day / golden hour / night light with season, night glow where pillars were tended, ritual windows, preview of any moment in 2027 with a sandbox), full-window responsive app shell, Today screen in wide and narrow layouts, opening ("Beth's Tidepool / Inhabit"), tide control, Drop anchor, all six residents tendable by gesture or tag (octopus line, sea palm pull, sea star hold, anemone brush, abalone slide, hermit crab shell swap), Rue's reflection, still-frame mode, adaptive resolution.
 
-Open questions and next steps, roughly in order:
+Depth is being added in phases (see the PRD: "Depth: pillar focus", "Time: real and simulated", "How each ritual looks"). One phase at a time; new work goes in its own files (`src/focus.js`, `src/panels.js`, `src/data.js`, `src/rituals.js`).
+
+- Phase 2, next: pillar focus (camera transform in the shader, depth of field, one creature at higher detail).
+- Phase 3: glass panels. Phase 4: sample 2027 and saved data. Phase 5: ritual scenes, one at a time. Phase 6: polish.
+- Not yet checked: frame rate on a real MacBook and iPhone. The dial is folded by default; the demo route that keeps it open comes with the sample data.
+
+Older open questions, roughly in order:
 
 1. Phone tilt for the abalone (needs a permission prompt on iOS). Slide works today.
 2. Raise creature drawing quality. The abalone is weakest; octopus and sea palm are furthest along.

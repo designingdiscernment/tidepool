@@ -8,6 +8,8 @@ Tidepool is a private planner for one person. Its landing page reads "Beth's Tid
 
 The pillars live in an illustrated tide pool. Tend one and its creature comes out. Skip it and the creature tucks in to wait. Nothing dies, nothing scores you, and nothing counts streaks.
 
+**Depth sits one touch below the surface.** Touch a creature and the pool pulls in around that pillar, with a pane of wet glass rising out of the water. It holds that pillar’s 2027 intention, this week, recent traces and one next step. The pool also follows the real time of day, and each ritual has its own scene.
+
 **The problem to solve is quitting, not forgetting.** Beth's own record shows what happens when tracking gets heavy:
 
 - The [2025 habit tracker](https://app.notion.com/p/1ff0fbeacc0f81e988b8c236dd03cd31) had eight daily checkboxes. It holds marks on four days.
@@ -18,7 +20,7 @@ The pillars live in an illustrated tide pool. Tend one and its creature comes ou
 So the planner follows three rules:
 
 1. **Track only what needs help.** Habits that already hold stay off the list.
-2. **Three taps a day, at most.** Words carry the weekly and monthly rituals, not numbers.
+2. **One minute is enough, and depth is always there.** The daily check still takes three taps. Everything deeper is one touch away and never required.
 3. **Intentions work like a compass.** Any pillar can change direction mid-year without counting as failure.
 
 ## What to take from the three planners
@@ -66,6 +68,19 @@ Four rituals run the planner. Each one feeds the next, so nothing is ever writte
 | **Drift check** | Wednesday | 3 min | Answer three prompts by text or voice | One adjustment for Thursday to Saturday |
 | **Full moon** | Last Sunday of the month | 45 min | The "vision date": one sentence per pillar, then keep, shift or let go | A one-page month and next month's theme |
 
+### How each ritual looks
+
+Each ritual is a scene in the same pool, with its own light, water and one longer moment of at most three seconds.
+
+| Ritual | Light and water | What the pool does | Its one moment |
+| --- | --- | --- | --- |
+| **Tide check** | Real morning light | Beth drags the waterline herself. Tapped creatures come out. | The water settles at her level |
+| **Set the anchor** | Sunday morning, low gold sun | The camera visits each pillar in turn while last week’s traces surface on glass | The anchor drops, sinks and settles on the sand |
+| **Drift check** | Wednesday, bright midday | A light current runs through the pool. Whatever is drifting floats slowly out of place. | She steers the drifting piece back, or lets it go |
+| **Full moon** | Night: moonlight and a faint glow wherever she tended this month | The pool turns to Night Tide. The camera walks all six pillars. | One find for the month settles into the pool |
+
+Ritual invitations surface as a glass card in the water during their window and sink again when it closes. They never become notifications, except the single Sunday push.
+
 ### Tide check: energy sets the size of the day
 
 Beth drags the waterline to low, middle or high. The plan resizes to match.
@@ -85,13 +100,88 @@ Beth drags the waterline to low, middle or high. The plan resizes to match.
 
 Beth writes an annual reflective essay every December. The planner gathers twelve full-moon pages, the anchors and the saved lines into one source document, in her words. It does not write the essay.
 
+## Depth: pillar focus
+
+Touching a creature takes Beth into that pillar without leaving the pool. The surface stays a one-minute check. Focus is where the year lives.
+
+### Going in
+
+1. **Touch.** Beth taps a creature, its tag, or selects it by keyboard.
+2. **The pool pulls in.** Over 0.8 seconds the view glides and zooms toward the creature. Rock around it rises slightly into a closer, more detailed shelf. The rest of the pool softens out of focus and dims.
+3. **The creature comes closer.** It is redrawn in more detail: the octopus’s skin texture, the sea star’s tube feet, single anemone tentacles.
+4. **Glass surfaces.** A pane rises out of the water beside the creature. It starts blurred and bent by the water, then sharpens.
+5. **Moving around.** Sideways swipes or arrow keys glide across the pool to the next pillar. Scrolling the panel looks further back in time, and the pool drifts with it.
+6. **Coming out.** Tapping open water, Escape, a swipe down, or “Back to the pool” returns to the surface.
+
+On desktop the creature sits in the left third and the panel takes the right. On the phone the creature sits in the top third and the panel rises from the bottom like a sheet, opening to full height on a pull.
+
+### What each panel holds
+
+Every panel follows the same order:
+
+1. **Pillar name and state**, such as “Strong body, settled”
+2. **The 2027 compass:** one sentence Beth writes once and can change any time
+3. **This week,** in words: “Two sessions, Monday and Thursday,” never “2 of 3”
+4. **Traces,** newest first: saved lines, Wednesday notes, full moon answers
+5. **One small next step,** which she can edit
+6. **Linked items** that are specific to the pillar
+
+| Pillar | This week’s marker | Linked items |
+| --- | --- | --- |
+| Leadership | One deliberate career move | Moves made this month, one line each |
+| Strong body | Two strength sessions, three ideal | This week’s workouts from the weekly-reset import; Pilates days |
+| My voice | One idea moved forward a stage | Idea stages from the Notion Content database; past ink lines |
+| Quiet wealth | Money ritual done: on course or drifting | Nothing else. No balances, ever. |
+| Connection and play | One sporty outing or creative coding session, one plan with someone | Recent outings and builds |
+| Home and harbor | One Bay Area step, one thing that makes here feel lived in | Move steps, in order |
+
+### Two materials
+
+- **Paper is for what Beth commits to:** the anchor, the week strip, the tide control. It floats and stays matte.
+- **Glass is for looking deeper:** pillar panels, ritual invitations and the time dial. It’s wet, dark-tinted glass that bends the water behind it. A thin bright top edge reads like a water line, and faint caustic light drifts through it.
+- **Text on glass never moves or bends.** Only the glass edge and the pool behind it refract.
+- **Glass is tinted enough that text keeps 4.5:1 contrast** over the brightest caustic it can sit on.
+
+## Time: real and simulated
+
+The pool reads the real local date and time. A time dial lets Beth, or anyone viewing the portfolio demo, preview any hour or day of 2027.
+
+### What the clock changes
+
+| Hours | Light | Pool |
+| --- | --- | --- |
+| Dawn, about 5 to 8 AM | Low, cool, pink-gray light with long shadows | Still water, few caustics |
+| Day, 8 AM to 4 PM | High, white sun | Today’s look, unchanged. This is the reference frame. |
+| Golden hour, 4 to 7 PM | Low, warm sun from the west | Long caustics, warm rock |
+| Night, after 7 PM | Moonlight | Night Tide: dark water, a faint glow where she tended this week |
+
+The sun also sits lower in winter and higher in summer, so months look different too.
+
+The clock also sets the headline date, the week strip, and which ritual is open:
+
+- **Tide check:** any time after the calm hour, 7 AM by default
+- **Set the anchor:** Sunday from 9 AM to Monday noon
+- **Drift check:** Wednesday, all day
+- **Full moon:** the last Sunday of the month, from 6 PM
+
+The tide control still measures Beth’s energy, not the real ocean.
+
+### The time dial
+
+- **A round glass dial** with two rings: 24 hours inside, the days of the month outside. Ritual days carry small marks: an anchor on Sundays, a wave on Wednesdays and a moon on the last Sunday.
+- **Scrubbing relights the pool live.** It snaps gently to ritual moments, and arrows in the center step through the months of 2027.
+- **Keyboard:** arrow keys move by hour, and Shift with arrows moves by day.
+- **Preview is clearly marked.** A glass banner reads, for example, “Previewing Sunday, January 31, 9 PM.” “Now” returns in one tap.
+- **Preview never writes real data.** Anything entered goes to a sandbox that is cleared when she returns to now.
+- **In daily use** the dial folds into a small clock face. In the portfolio demo it stays open.
+
 ## Design direction
 
 A calm page with one lively window. Routine Tracker's warm quiet fills the page, BodyOS's voice writes the headline, and Yanny Planner's touch lives inside the pool.
 
 The ocean theme comes from Beth. Her 2025 board used an anchor as its icon. Her prompts already ask what's "drifting." The move is toward the sea.
 
-The mockups below show layout and content only. Their illustration style and cast are being replaced in [Tidepool visual concepts](https://claude.ai/artifact/5fJmCHu2c97uan16xu889b).
+The mockups below show the first layout only. The live build is at \[runthescenario.github.io/tidepool\](https://runthescenario.github.io/tidepool/), and its look comes from [Tidepool visual concepts](https://claude.ai/artifact/5fJmCHu2c97uan16xu889b).
 
 ![Today screen, first flat mockup](mockups/v0-flat-today.png)
 
@@ -141,18 +231,23 @@ Version one is a private, installable web app: plan on the MacBook, tend on the 
 | Priority | Requirement | Done when |
 | --- | --- | --- |
 | P0 | **Today:** headline, anchor, tide control, pool | A tide check takes under a minute on the phone |
-| P0 | **Pool states:** each creature is out, resting or tucked in | Six pillars read at a glance, with text labels as well as art |
-| P0 | **Sunday flow:** read back, anchor, up to three favored pillars | The week is set in 20 minutes |
-| P0 | **Wednesday flow:** three prompts, typed or dictated | Three minutes, autosaved as she goes |
-| P0 | **Full moon flow:** one sentence per pillar, then keep, shift or let go | Produces a one-page month |
+| P0 | **Pool states:** each creature is out, settled or tucked away | Six pillars read at a glance, with text labels as well as art |
+| P0 | **Time engine:** the real date and time set the light, week strip and open ritual | At 9 PM the pool is at night, and on Sunday morning the anchor invitation is waiting |
+| P0 | **Time dial:** preview any hour or day of 2027 | Any ritual is two moves away, and “Now” returns in one |
+| P0 | **Pillar focus:** touch a creature and the pool pulls in around it | The move takes under a second and works by tap, tag and keyboard |
+| P0 | **Glass panels:** compass, this week, traces and next step for each pillar | Every panel shows words and dates, never counts |
+| P0 | **Sunday scene:** read back, anchor, up to three favored pillars | The week is set in 20 minutes |
+| P0 | **Wednesday scene:** three prompts, typed or dictated | Three minutes, autosaved as she goes |
+| P0 | **Full moon scene:** one sentence per pillar, then keep, shift or let go | Produces a one-page month |
+| P0 | **Sample 2027:** a full year of example entries | Panels and rituals look lived in during the demo, and preview never touches real entries |
 | P0 | **Synced storage behind a login, plus offline use** | Phone and laptop match, and clearing the browser loses nothing |
 | P0 | **Coming back:** seven quiet days opens the return prompt | One tap gets to today, with no missed-day count |
+| P0 | **Reduced motion for every scene** | Focus, dial and rituals all work as composed stills with fades |
 | P1 | **Notion link:** read idea stages from the [Content database](https://app.notion.com/p/3b20fbeacc0f80faadfdeff1e0bb9301) | Moving a draft in Notion brings the octopus out |
 | P1 | **Weekly Reset import:** accept the week's plan from the skill | No workout is entered twice, and the app still works with the skill switched off |
 | P1 | **Calendar:** add by typing a phrase, see the week strip | "Pilates Wed 5:30" lands on the right day |
 | P1 | **One Sunday push at 9 AM** | It is the only push the app ever sends |
 | P1 | **Essay pack:** export the year to Notion | Twelve months arrive on one page |
-| P2 | Night theme | Meets the same contrast targets |
 | P2 | Seasonal pools matched to Shelf to Self's quarters | Art changes each quarter, layout does not |
 | P2 | Home Screen widget showing the pool | Tending works without opening the app |
 
@@ -185,8 +280,8 @@ Meet WCAG 2.2 AA. Every creature state has a text label, the tide control works 
 
 | Release | Target | Contents |
 | --- | --- | --- |
-| First anchor | Jan 3, 2027 | Today, pool and Sunday flow |
-| First full moon | Jan 31, 2027 | Wednesday, full moon and return flows |
+| First anchor | Jan 3, 2027 | Today, time of day, time dial, pillar focus with glass panels, Sunday scene |
+| First full moon | Jan 31, 2027 | Wednesday and full moon scenes, return flow, saved data |
 | Connected | Feb 28, 2027 | P1, only if January held |
 
 Dates assume a few hours a week. If time runs short, cut creature animation before cutting a ritual.
@@ -211,9 +306,11 @@ The planner works if Beth is still using it in April. The 2025 monthly ritual la
 | Risk | Response |
 | --- | --- |
 | Building the planner replaces doing the things in it | Freeze features after each release for a full month of use |
-| The pool gets old once the novelty fades | Full moon adds one small find to the pool each month, tied to that month's theme |
+| Depth brings back the heavy tracking that made her quit | Panels hold words, dates and traces, never counts. The surface works without ever opening one. |
+| Glass and focus effects slow the phone down | Measure on an iPhone first. If live blur drops frames, draw the glass inside the water shader at lower resolution. |
+| The pool gets old once the novelty fades | Each full moon adds one small find to the pool, tied to that month's theme, and the light changes with the hour and season |
 | A fourth personal app splits attention with Shelf to Self and the health app | Make this the front door, and retire any screen it repeats |
-| Private reflections leak | One account, encrypted storage, no analytics, full export and delete |
+| Private reflections leak | One account, encrypted storage, no analytics, full export and delete. The demo runs only on sample data. |
 
 ### Decisions, December 16
 
@@ -222,3 +319,4 @@ The planner works if Beth is still using it in April. The 2025 monthly ritual la
 - **Weekly Reset:** Tidepool replaces the app shell. The skill can fill it, and the app stands alone.
 - **Strength:** two sessions is the weekly marker, and three is ideal.
 - **Name:** Tidepool, with "Beth's Tidepool" on the landing page. Check it against existing apps before any public launch.
+- **Depth:** the surface stays a one-minute check. Pillar focus and glass panels hold the depth, every ritual gets its own scene, and the pool follows real time with a dial to preview any moment. The Still Water pool itself is not to change.
