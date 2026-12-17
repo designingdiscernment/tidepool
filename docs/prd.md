@@ -181,7 +181,7 @@ A calm page with one lively window. Routine Tracker's warm quiet fills the page,
 
 The ocean theme comes from Beth. Her 2025 board used an anchor as its icon. Her prompts already ask what's "drifting." The move is toward the sea.
 
-The mockups below show the first layout only. The live build is at \[runthescenario.github.io/tidepool\](https://runthescenario.github.io/tidepool/), and its look comes from [Tidepool visual concepts](https://claude.ai/artifact/5fJmCHu2c97uan16xu889b).
+The mockups below show the first layout only. The live build is at [designingdiscernment.github.io/tidepool](https://designingdiscernment.github.io/tidepool/), and its look comes from [Tidepool visual concepts](https://claude.ai/artifact/5fJmCHu2c97uan16xu889b).
 
 ![Today screen, first flat mockup](mockups/v0-flat-today.png)
 
