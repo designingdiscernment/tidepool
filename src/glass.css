@@ -73,3 +73,31 @@
 .dim .paper,.dim .tag{filter:brightness(var(--paper-dim,1))}
 .hbtn{display:flex;gap:.3em;margin-top:.15em}
 .hfold{background:none;border:1px solid rgba(232,244,238,.35);border-radius:99px;font-size:12px;min-height:24px;padding:.15em .8em}
+
+/* ---------- Pillar focus ---------- */
+/* The paper and the tags belong to the surface: they step aside while a pillar is in focus. */
+.dev .frame .ui{transition:opacity .45s ease, visibility 0s linear 0s}
+body.in-focus .dev .frame .ui{opacity:0;visibility:hidden;transition:opacity .35s ease, visibility 0s linear .35s}
+body.in-focus #chrome .clockface{opacity:0;pointer-events:none}
+/* Reduced motion: focus is a cut with a short fade, not a glide. */
+.dev.cut .gl{animation:fcut .45s ease-out}
+@keyframes fcut{from{opacity:.15}to{opacity:1}}
+
+/* The card beside the creature. Phase 3 grows it into the full pillar panel. */
+.fcard{position:fixed;z-index:6;display:grid;gap:12px;padding:18px 18px 16px;border-radius:18px;color:#eef2ea;
+  width:min(320px,calc(100vw - 32px));right:max(24px,4vw);top:50%;transform:translateY(-50%);
+  animation:fcin .5s ease-out .3s both}
+.is-still .fcard{animation:fcin .3s ease-out both}
+@keyframes fcin{from{opacity:0}to{opacity:1}}
+.fcard[hidden]{display:none}
+.fc-top{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px}
+.fc-name{text-align:center}
+.fc-name h2{margin:0;font:700 20px/1.15 "Hanken Grotesk",system-ui,sans-serif;outline:none}
+.fc-name h2:focus-visible{text-decoration:underline;text-underline-offset:4px}
+.fc-st{margin:3px 0 0;font:italic 16px/1.2 Newsreader,Georgia,serif;color:#cfd8cc}
+.fcard .fc-prev,.fcard .fc-next{width:36px;height:36px;border-radius:50%;font-size:20px;line-height:1;background:transparent;color:#eef2ea;border:1px solid rgba(238,242,234,.35);cursor:pointer}
+.fc-tend,.fc-back{font:600 15px/1 "Hanken Grotesk",system-ui,sans-serif;border-radius:999px;padding:12px 16px;cursor:pointer}
+.fcard .fc-tend{background:#FAF6EC;color:#23261F;border:0}
+.fcard .fc-back{background:transparent;color:#eef2ea;border:1px solid rgba(238,242,234,.35)}
+.fc-tend:focus-visible,.fc-back:focus-visible,.fcard .fc-prev:focus-visible,.fcard .fc-next:focus-visible{outline:2px solid #FAF6EC;outline-offset:2px}
+body[data-layout="phone"] .fcard{left:50%;right:auto;top:auto;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(360px,calc(100vw - 24px))}
