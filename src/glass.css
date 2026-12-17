@@ -83,21 +83,64 @@ body.in-focus #chrome .clockface{opacity:0;pointer-events:none}
 .dev.cut .gl{animation:fcut .45s ease-out}
 @keyframes fcut{from{opacity:.15}to{opacity:1}}
 
-/* The card beside the creature. Phase 3 grows it into the full pillar panel. */
-.fcard{position:fixed;z-index:6;display:grid;gap:12px;padding:18px 18px 16px;border-radius:18px;color:#eef2ea;
-  width:min(320px,calc(100vw - 32px));right:max(24px,4vw);top:50%;transform:translateY(-50%);
-  animation:fcin .5s ease-out .3s both}
-.is-still .fcard{animation:fcin .3s ease-out both}
-@keyframes fcin{from{opacity:0}to{opacity:1}}
-.fcard[hidden]{display:none}
-.fc-top{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px}
-.fc-name{text-align:center}
-.fc-name h2{margin:0;font:700 20px/1.15 "Hanken Grotesk",system-ui,sans-serif;outline:none}
-.fc-name h2:focus-visible{text-decoration:underline;text-underline-offset:4px}
-.fc-st{margin:3px 0 0;font:italic 16px/1.2 Newsreader,Georgia,serif;color:#cfd8cc}
-.fcard .fc-prev,.fcard .fc-next{width:36px;height:36px;border-radius:50%;font-size:20px;line-height:1;background:transparent;color:#eef2ea;border:1px solid rgba(238,242,234,.35);cursor:pointer}
-.fc-tend,.fc-back{font:600 15px/1 "Hanken Grotesk",system-ui,sans-serif;border-radius:999px;padding:12px 16px;cursor:pointer}
-.fcard .fc-tend{background:#FAF6EC;color:#23261F;border:0}
-.fcard .fc-back{background:transparent;color:#eef2ea;border:1px solid rgba(238,242,234,.35)}
-.fc-tend:focus-visible,.fc-back:focus-visible,.fcard .fc-prev:focus-visible,.fcard .fc-next:focus-visible{outline:2px solid #FAF6EC;outline-offset:2px}
-body[data-layout="phone"] .fcard{left:50%;right:auto;top:auto;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(360px,calc(100vw - 24px))}
+/* The pillar panel: desktop takes the right side, the phone gets a bottom sheet.
+   The glass layer (.p-glass) rises out of the water and sharpens; the text only fades in and never moves with it.
+   Panel glass is tinted darker than the dial so quiet text keeps 4.5:1 over the brightest caustic. */
+body.in-focus .stillb{visibility:hidden}
+.panel{position:fixed;z-index:6;color:var(--glass-text);--pt:rgba(11,19,19,.8);
+  top:16px;bottom:16px;right:16px;width:min(440px,38vw);min-width:320px}
+.panel[hidden]{display:none}
+.panel .p-glass{position:absolute;inset:0;border-radius:22px;background:var(--pt);transform-origin:50% 100%}
+.panel .p-body{position:absolute;inset:0;display:flex;flex-direction:column;padding:20px 22px 0;transition:opacity .18s ease}
+.panel.rise .p-glass{animation:prise .75s cubic-bezier(.2,.7,.2,1) .25s both}
+.panel.rise .p-body{animation:pfade .4s ease .7s both}
+.is-still .panel.rise .p-glass,.is-still .panel.rise .p-body{animation:pfade .3s ease both}
+@keyframes prise{0%{opacity:0;transform:translateY(46px) scaleY(.9);filter:blur(10px)}55%{opacity:1;filter:blur(3px)}100%{opacity:1;transform:none;filter:none}}
+@keyframes pfade{from{opacity:0}to{opacity:1}}
+.panel.swap .p-body{opacity:0}
+.panel.leaving{opacity:0;transition:opacity .25s ease}
+.p-grab{display:none}
+.p-head{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px}
+.p-name{text-align:center}
+.p-name h2{margin:0;font:700 22px/1.15 var(--sans);outline:none}
+.p-name h2:focus-visible{text-decoration:underline;text-underline-offset:4px}
+.p-state{margin:2px 0 0;font:italic 17px/1.2 var(--serif);color:var(--glass-quiet)}
+.panel .p-prev,.panel .p-next{width:38px;height:38px;border-radius:50%;font:400 21px/1 var(--sans);background:transparent;color:var(--glass-text);border:1px solid rgba(238,242,234,.32);cursor:pointer}
+.p-acts{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 6px}
+.p-acts button{flex:1 1 auto;white-space:nowrap}
+/* desktop: the preview banner moves over the pool side while the panel is open */
+body.in-focus:not([data-layout=phone]) #chrome .banner{left:calc((100vw - max(320px,min(440px,38vw)) - 32px)/2)}
+.panel .p-tend,.panel .p-back,.panel .p-save,.panel .p-cancel{font:600 14.5px/1 var(--sans);border-radius:999px;padding:11px 16px;cursor:pointer;min-height:40px}
+.panel .p-tend,.panel .p-save{background:#FAF6EC;color:#23261F;border:0}
+.panel .p-back,.panel .p-cancel{background:transparent;color:var(--glass-text);border:1px solid rgba(238,242,234,.32)}
+.p-scroll{flex:1;overflow:auto;overscroll-behavior:contain;margin:0 -22px;padding:4px 22px 28px;scrollbar-width:thin;scrollbar-color:rgba(238,242,234,.25) transparent;
+  -webkit-mask-image:linear-gradient(transparent,#000 14px,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(transparent,#000 14px,#000 calc(100% - 22px),transparent)}
+.p-content section{padding:14px 0;border-top:1px solid rgba(238,242,234,.12)}
+.p-content section:first-child{border-top:0}
+.p-content h3{margin:0 0 6px;font:600 12px/1.2 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--glass-quiet)}
+.p-content p{margin:0;font:400 15.5px/1.45 var(--sans)}
+.p-content .p-big{font:400 19px/1.35 var(--serif)}
+.p-content .p-note{font:italic 15px/1.4 var(--serif);color:var(--glass-quiet)}
+.p-edit{margin-top:6px;background:none;border:0;padding:4px 0;color:var(--glass-quiet);font:600 13px/1 var(--sans);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.p-ta{width:100%;box-sizing:border-box;background:rgba(0,0,0,.28);color:var(--glass-text);border:1px solid rgba(238,242,234,.3);border-radius:10px;padding:10px;font:400 17px/1.35 var(--serif);resize:vertical}
+.p-row{display:flex;gap:8px;margin-top:8px}
+.p-traces{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.p-traces .p-meta{font:600 12.5px/1.3 var(--sans);color:var(--glass-quiet);margin-bottom:2px}
+.p-list{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:8px;font:400 15px/1.35 var(--sans)}
+.p-list li{display:grid;grid-template-columns:7.2em 1fr;gap:10px}
+.p-list time{color:var(--glass-quiet);font-size:13.5px}
+.p-stages li{grid-template-columns:1fr auto}
+.p-stages em{font:italic 15px/1.35 var(--serif);color:var(--glass-quiet)}
+.panel :focus-visible{outline:2px solid #FAF6EC;outline-offset:2px}
+/* phone: bottom sheet, resting at half height */
+body[data-layout=phone] .panel{top:6dvh;bottom:0;left:0;right:0;width:auto;min-width:0;--peek:calc(44dvh - 6dvh);transform:translateY(calc(var(--peek) + var(--drag,0px)));transition:transform .35s cubic-bezier(.2,.7,.2,1)}
+body[data-layout=phone] .panel[data-sheet=full]{transform:translateY(max(0px,var(--drag,0px)))}
+body[data-layout=phone] .panel.dragging{transition:none}
+body[data-layout=phone] .panel .p-glass{border-radius:22px 22px 0 0}
+body[data-layout=phone] .panel .p-body{padding:4px 18px 0}
+body[data-layout=phone] .p-scroll{margin:0 -18px;padding:4px 18px calc(28px + 44dvh - 6dvh + env(safe-area-inset-bottom))}
+body[data-layout=phone] .panel[data-sheet=full] .p-scroll{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
+body[data-layout=phone] .p-grab{display:block;align-self:center;width:64px;height:24px;background:none;border:0;cursor:grab;padding:0;touch-action:none}
+body[data-layout=phone] .p-grab span{display:block;margin:auto;width:40px;height:5px;border-radius:3px;background:rgba(238,242,234,.4)}
+body[data-layout=phone] .p-head{touch-action:none}
+body[data-layout=phone] .p-acts{margin-top:12px}

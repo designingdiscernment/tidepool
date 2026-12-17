@@ -176,7 +176,7 @@ class View{
  qp(e){const r=this.glc.getBoundingClientRect(),x=(e.clientX-r.left-this.cox)/this.cssMd,y=(e.clientY-r.top-this.coy)/this.cssMd,z=this.cz||1,T=this.T||[0,0];return[x/z+T[0],y/z+T[1]];}
  // focus camera: the pillar point F sits at screen spot A (left third on desktop, top third on the phone), zoomed by z
  fpos(k){const L=this.L;return k==='lead'?[L.star[0],L.star[1]]:k==='body'?[L.palm[0],L.palm[1]]:k==='voice'?[L.den[0],L.den[1]]:k==='wealth'?[L.abal[0],L.abal[1]]:k==='play'?[L.anem[0],L.anem[1]]:[this.herm.hb[0],this.herm.hb[1]];}
- camera(){const c=camAt(performance.now(),k=>this.fpos(k)),e=c.e,z=1+(c.Z-1)*e,ph=this.name==='phone',ax=((ph?.5:.3)*this.W-this.cox)/this.cssMd,ay=((ph?.25:.5)*this.H-this.coy)/this.cssMd,Sx=c.F[0]+(ax-c.F[0])*e,Sy=c.F[1]+(ay-c.F[1])*e;
+ camera(){const c=camAt(performance.now(),k=>this.fpos(k)),e=c.e,z=(1+(c.Z-1)*e)*(1-.05*c.d*e),ph=this.name==='phone',ax=((ph?.5:.3)*this.W-this.cox)/this.cssMd,ay=((ph?.25:.5)*this.H-this.coy)/this.cssMd,Sx=c.F[0]+(ax-c.F[0])*e,Sy=c.F[1]+(ay-c.F[1])*e-.07*c.d*e;
   this.cz=z;this.T=[c.F[0]-Sx/z,c.F[1]-Sy/z];this.ce=e;this.cF=c.F;}
  // what a plain tap lands on, at any tide
  fhit(x,y){const L=this.L,s=L.cs,h=this.herm,o=this.oct,p=this.palm,d=(a,b)=>hypot(x-a,y-b);

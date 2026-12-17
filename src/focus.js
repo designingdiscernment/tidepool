@@ -1,21 +1,25 @@
-// Pillar focus: the camera move into one pillar, the glass card beside it, and the ways in, across and out.
+// Pillar focus: the camera move into one pillar and the ways in, across and out.
 // The pool (tidepool.js) asks camAt() for the camera each frame and detail() for how much extra detail to draw.
+// The glass panel beside the creature lives in panels.js.
+import { initPanels, showPanel, panelHeading } from './panels.js';
+
 export const ORDER = ['lead', 'body', 'voice', 'wealth', 'play', 'home'];
 export const ZOOM = { lead: 2.1, body: 1.8, voice: 1.9, wealth: 2.1, play: 2.1, home: 2.2 };
 const DUR = 800;
-const TEND = { lead: 'Hold the sea star', body: 'Send a wave', voice: 'Ink a line', wealth: 'Catch the shine', play: 'Brush the anemone', home: 'Offer the spare shell' };
-const STATE = { out: 'Out today', settled: 'Settled', tucked: 'Tucked away' };
 const ease = u => u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
 
 // key: the pillar in focus, or null at the surface (also while easing back out).
-export const focus = { key: null, prev: null, t0: 0, dur: DUR, from: { e: 0, F: [0, 0], Z: 1 }, to: { e: 0, key: null }, cur: { e: 0, F: [0, 0], Z: 1, u: 1 } };
-let api = null, card = null, opener = null;
+// drift: how far the panel is scrolled back in time (0..1); the pool drifts with it.
+export const focus = { key: null, prev: null, t0: 0, dur: DUR, drift: 0, from: { e: 0, F: [0, 0], Z: 1 }, to: { e: 0, key: null }, cur: { e: 0, F: [0, 0], Z: 1, u: 1, d: 0, tl: 0 } };
+let api = null, opener = null;
 
-/** The camera now: e is how far in (0 surface, 1 focused), F the point looked at, Z the zoom at full focus. */
+/** The camera now: e is how far in (0 surface, 1 focused), F the point looked at, Z the zoom at full focus, d the scroll drift. */
 export function camAt(now, fpos) {
   const p = focus.dur ? Math.min(1, (now - focus.t0) / focus.dur) : 1, u = ease(p), f = focus.from, k = focus.to.key, c = focus.cur;
   const Ft = k ? fpos(k) : f.F, Zt = k ? ZOOM[k] : f.Z;
   c.e = f.e + (focus.to.e - f.e) * u; c.F = [f.F[0] + (Ft[0] - f.F[0]) * u, f.F[1] + (Ft[1] - f.F[1]) * u]; c.Z = f.Z + (Zt - f.Z) * u; c.u = u;
+  const dt = Math.min(.1, Math.max(0, (now - (c.tl || now)) / 1000)); c.tl = now;
+  c.d = api && api.still() ? focus.drift : c.d + (focus.drift - c.d) * (1 - Math.exp(-dt * 5));
   return c;
 }
 /** How much extra detail to draw on a creature, 0..1. */
@@ -29,19 +33,20 @@ export function detail(k) {
 
 function go(key, e) {
   const now = performance.now(), c = focus.cur, still = api.still();
-  if (c.e === 0 && key) { const F = api.fpos(key); c.F = F; c.Z = ZOOM[key]; }
+  if (c.e === 0 && key) { c.F = api.fpos(key); c.Z = ZOOM[key]; }
   focus.from = { e: c.e, F: c.F.slice(), Z: c.Z };
   focus.prev = focus.to.key; focus.to = { e, key: key || focus.to.key }; focus.t0 = now; focus.dur = still ? 0 : DUR;
-  focus.key = e ? focus.to.key : null;
+  const wasIn = !!focus.key; focus.key = e ? focus.to.key : null;
   if (still) api.cut();
-  api.dirty(); paint();
+  api.dirty();
+  showPanel(focus.key, focus.key && api.state(focus.key), api.tips, api.names, !wasIn && !still);
 }
 export function enter(k) {
   if (!k || focus.key === k) return;
   if (!focus.key) opener = k;
   go(k, 1);
   document.body.classList.add('in-focus');
-  requestAnimationFrame(() => card.querySelector('h2').focus({ preventScroll: true }));
+  requestAnimationFrame(() => { const h = panelHeading(); h && h.focus({ preventScroll: true }); });
 }
 export function leave() {
   if (!focus.key) return;
@@ -60,33 +65,12 @@ export function tap(k) {
   if (k === focus.key) { if (api.still()) api.tend(k); return; }
   enter(k);
 }
-
-export function paint() {
-  if (!card) return;
-  const k = focus.key || focus.to.key;
-  card.hidden = !focus.key;
-  if (!k) return;
-  card.setAttribute('aria-label', api.names[k]);
-  card.querySelector('h2').textContent = api.names[k];
-  card.querySelector('.fc-st').textContent = STATE[api.state(k)];
-  const b = card.querySelector('.fc-tend'); b.textContent = TEND[k]; b.title = api.tips[k];
-}
+/** Keep the panel's state line in step with the pool. */
+export function paint() { if (api && focus.key) showPanel(focus.key, api.state(focus.key), api.tips, api.names, false); }
 
 export function initFocus(a) {
   api = a;
-  const root = document.getElementById('chrome');
-  card = document.createElement('section');
-  card.className = 'fcard glass'; card.hidden = true;
-  card.innerHTML = `<div class="fc-top"><button type="button" class="fc-prev" aria-label="Previous pillar">‹</button>
-    <div class="fc-name"><h2 tabindex="-1"></h2><p class="fc-st"></p></div>
-    <button type="button" class="fc-next" aria-label="Next pillar">›</button></div>
-    <button type="button" class="fc-tend"></button>
-    <button type="button" class="fc-back">Back to the pool</button>`;
-  root.appendChild(card);
-  card.querySelector('.fc-prev').onclick = () => step(-1);
-  card.querySelector('.fc-next').onclick = () => step(1);
-  card.querySelector('.fc-back').onclick = leave;
-  card.querySelector('.fc-tend').onclick = () => focus.key && api.tend(focus.key);
+  initPanels({ step, leave, tend: k => api.tend(k), drift: v => { focus.drift = v; api.dirty(); } });
   addEventListener('keydown', e => {
     if (!focus.key || e.defaultPrevented) return;
     const t = e.target; if (t.closest && (t.closest('.dial') || t.matches('input,textarea,[contenteditable]'))) return;
