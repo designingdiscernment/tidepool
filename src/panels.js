@@ -105,7 +105,7 @@ export function showPanel(k, state, tips, names, rise) {
   } else paintState(k, state, tips);
 }
 function paintState(k, state, tips) {
-  el.querySelector('.p-state').textContent = STATE[state];
+  el.querySelector('.p-state').textContent = state;
   const b = el.querySelector('.p-tend'); b.textContent = TEND[k]; b.title = tips[k];
 }
 export const panelHeading = () => el && el.querySelector('h2');

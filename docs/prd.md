@@ -342,3 +342,7 @@ The planner works if Beth is still using it in April. The 2025 monthly ritual la
 - **Strength:** two sessions is the weekly marker, and three is ideal.
 - **Name:** Tidepool, with "Beth's Tidepool" on the landing page. Check it against existing apps before any public launch.
 - **Depth:** the surface stays a one-minute check. Pillar focus and glass panels hold the depth, every ritual gets its own scene, and the pool follows real time with a dial to preview any moment. The Still Water pool itself is not to change.
+
+## Built December 18: activities and vitality (redesign phase 2)
+
+Care is the only thing that moves the water. Each pillar's hidden vitality rises with a logged activity or a tending gesture and fades by half in about eight days, to a floor. Four looks: thriving, steady (the designed pool), resting, dormant. One activity from the floor reaches steady, and the creature gets its water and color back in about three seconds. Small day replaces the tide control. The check-in asks "Did any of these happen today?" and does the sorting. No number is shown anywhere.

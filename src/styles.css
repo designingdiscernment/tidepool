@@ -57,7 +57,6 @@ button.a-go:hover .atext{text-decoration:underline;text-decoration-thickness:1px
 button.tag{pointer-events:auto;box-shadow:0 .2em .6em rgba(0,0,0,.4),inset 0 0 0 1.5px var(--olive)}
 .pip{width:.62em;height:.62em;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--olive);flex:none}
 [data-st=out] .pip{background:var(--olive)}[data-st=settled] .pip{background:linear-gradient(90deg,var(--olive) 50%,transparent 50%)}
-[data-tide=low] .tag:not(.k-voice){opacity:0;visibility:hidden}
 .landing{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:.2em;background:linear-gradient(160deg,#dfe6e0,#bfcdc6);color:#1c2520;opacity:0;pointer-events:none}
 .landing p{margin:0}.landing .l1{font:500 1em/1.05 var(--serif);letter-spacing:-.015em}.landing .l2{font:italic 400 .5em var(--serif);color:#44523f}
 .play .landing{animation:land 3.6s ease both}.play .ui{animation:uiin 3.6s ease both}
@@ -71,9 +70,6 @@ button.tag{pointer-events:auto;box-shadow:0 .2em .6em rgba(0,0,0,.4),inset 0 0 0
 .desk .rockhead h2{font-size:clamp(19px,3.25cqw,46px)}
 .desk .anchor{width:max(72%,270px);padding:.9em 1.15em 1em;--r:-.6deg}
 .desk .atext{font-size:clamp(15px,1.5cqw,21px)}
-/* The tide strip sits under the nav bar until Small day replaces it. */
-.desk .tide{right:1.15%;top:8.6%;font-size:.92em}
-.desk .tide button{min-height:34px;padding:.2em .8em}
 .desk .landing{font-size:clamp(30px,6cqw,84px)}
 
 .phone .ui{font-size:clamp(10.5px,3.3cqw,13px)}
@@ -85,10 +81,6 @@ button.tag{pointer-events:auto;box-shadow:0 .2em .6em rgba(0,0,0,.4),inset 0 0 0
 .phone .atext{font-size:clamp(15px,4.7cqw,18px)}
 .phone .alist{gap:.55em}.phone .a-item+.a-item{padding-top:.55em}
 .phone .tag i{display:none}.phone .tag{padding:.2em .65em .2em .45em}
-/* The tide strip sits in the title zone until Small day replaces it. */
-.phone .tide{left:6%;top:23.6%;font-size:.95em}
-.phone .tide button{flex-direction:row;gap:.45em;min-height:30px;padding:.15em .8em}
-.phone .tide button small{display:none}
 .phone .landing{font-size:clamp(28px,11.5cqw,44px)}
 
 .anchor .aset{display:block;width:100%;box-sizing:border-box;margin:.35em 0 .5em;font:400 1.1em/1.3 var(--serif);color:inherit;background:rgba(35,38,31,.06);border:1px solid rgba(35,38,31,.25);border-radius:6px;padding:.4em .5em}
@@ -98,3 +90,8 @@ button.tag{pointer-events:auto;box-shadow:0 .2em .6em rgba(0,0,0,.4),inset 0 0 0
 .desk .anchor.tight .atext{font-size:clamp(14px,1.3cqw,18px)}
 .desk .anchor.tight .alist{gap:.5em}.desk .anchor.tight .a-item+.a-item{padding-top:.5em}
 .desk .anchor.tight .a-item .drop{min-height:26px;padding:.2em .8em}
+/* Small day: how Beth says she has less to give. On the rock, in the title zone. */
+.smallb{pointer-events:auto;margin-top:.9em;background:rgba(18,20,18,.5);color:#e6e2d2;border:1px solid rgba(236,231,216,.34);border-radius:99px;padding:.3em 1em;min-height:32px;font-weight:550;text-shadow:none}
+.smallb[aria-pressed=true]{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+.smallb[aria-pressed=true]::before{content:"✓ "}
+[data-st=tucked] .pip{background:none}

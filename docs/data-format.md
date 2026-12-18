@@ -66,3 +66,10 @@ The one door for a guest. "Load from a file" adds the workouts to Strong body an
 ## The sample year
 
 `?demo` runs on a generated 2027 (`src/sample-2027.js`) held in memory only. It never reads or writes `tidepool.v1`. Previewing a moment with the time dial works on a copy that is dropped on "Now", in both modes.
+
+## Activities, care and Small day (redesign phase 2)
+
+- `activities` (optional): `[{ "id": "strength", "name": "Strength session", "feeds": ["body"] }]`. When absent the app uses its sample defaults. `feeds` lists one or two pillars.
+- A logged activity is one entry per pillar it feeds: `{ "d": "2027-01-06", "p": "body", "k": "act", "a": "strength", "t": "Strength session" }`.
+- `days["2027-01-06"].small: true` marks a Small day: nothing fades that day.
+- `born`: the date the pool started. Vitality is worked out from entries of kind `tend` and `act` from that date on; it is never stored.
