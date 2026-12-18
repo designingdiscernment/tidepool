@@ -142,7 +142,7 @@ class View{
   for(const c of[this.cr,this.glc]){c.width=w;c.height=h;}this.cw=w;this.ch=h;
   // the pool keeps its shape: it is fitted inside the window and centered, and bare rock fills the rest
   this.W=r.width;this.H=r.height;const cm=this.cssMd=min(r.width/this.sx,r.height/this.sy);this.cox=(r.width-this.sx*cm)/2;this.coy=(r.height-this.sy*cm)/2;this.md=cm*w/r.width;this.ox=this.cox*w/r.width;this.oy=this.coy*h/r.height;
-  this.vb=[-this.cox/cm,-this.coy/cm,this.sx+this.cox/cm,this.sy+this.coy/cm];const f=this.frame.style;f.left=this.cox+'px';f.top=this.coy+'px';f.width=this.sx*cm+'px';f.height=this.sy*cm+'px';
+  this.vb=[-this.cox/cm,-this.coy/cm,this.sx+this.cox/cm,this.sy+this.coy/cm];const f=this.frame.style;f.left=this.cox+'px';f.top=this.coy+'px';f.setProperty('--fx',this.cox+'px');f.setProperty('--fy',this.coy+'px');f.width=this.sx*cm+'px';f.height=this.sy*cm+'px';
   if(this.gl){const gl=this.gl,U=this.U;gl.viewport(0,0,w,h);gl.uniform2f(U.uRes,w,h);gl.uniform2f(U.uSize,this.sx,this.sy);gl.uniform2f(U.uOff,this.ox,this.oy);gl.uniform4fv(U.uView,this.vb);gl.uniform1f(U.uMd,this.md);}this.dirty=true;}
  scatter(){const L=this.L,s=L.cs,r=RNG(this.name==='desk'?7:19);this.sx=this.name==='desk'?1.6:1;this.sy=this.name==='desk'?1:2.164;this.vb=[0,0,this.sx,this.sy];
   const pick=(n,lo,hi,sep,out)=>{let g=0;while(out.length<n&&g++<4000){const x=.05+r()*(this.sx-.1),y=.05+r()*(this.sy-.1),b=this.base(x,y);if(b<lo||b>hi)continue;if(hypot(x-L.palm[0],y-L.palm[1])<.12*s)continue;if(out.some(o=>hypot(o.x-x,o.y-y)<sep))continue;out.push({x,y,a:r()*TAU,ph:r()*9,k:r()});}return out};
@@ -423,7 +423,10 @@ function setAnchorUI(el){const card=el.querySelector('.anchor');if(card.querySel
  let fin=false;const done=save=>{if(fin)return;fin=true;const v=i.value.trim();i.remove();b.hidden=false;if(save&&v)store.setAnchor(clock.date,v);else{sync();}};
  i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();done(true);}else if(e.key==='Escape'){e.preventDefault();done(false);}});i.addEventListener('blur',()=>done(true));}
 // Where the left column sits, for the panel and the ritual strip (measured at the surface, not while the page is scrolled).
-function measure(){const v=views[0];if(!v||scrollY>0)return;const h=v.el.querySelector('.rockhead').getBoundingClientRect(),R=document.documentElement.style,pw=max(320,min(440,innerWidth*.36));
+function measure(){const v=views[0];if(!v||scrollY>0)return;
+ // the anchor card must stay clear of the creature labels: tighten it if it reaches one
+ const card=v.el.querySelector('.anchor');if(v.name==='desk'){card.classList.remove('tight');const c=card.getBoundingClientRect();for(const k in v.tg){const t=v.tg[k].getBoundingClientRect();if(c.bottom>t.top-10&&c.right>t.left-6&&c.top<t.bottom){card.classList.add('tight');break;}}}
+ const h=v.el.querySelector('.rockhead').getBoundingClientRect(),R=document.documentElement.style,pw=max(320,min(440,innerWidth*.36));
  R.setProperty('--colx',h.left+'px');R.setProperty('--coly',h.bottom+'px');R.setProperty('--pw',pw+'px');focus.x0=h.left+pw;}
 function sync(){for(const v of views){const el=v.el,low=S.tide===0;el.dataset.tide=['low','mid','high'][S.tide];
   el.querySelectorAll('.tide button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.t===S.tide)));
