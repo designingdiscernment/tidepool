@@ -19,7 +19,7 @@ What "Download my data" writes, and what "Load from a file" accepts to replace e
   ],
   "days": { "2027-01-06": { "tide": 1 } },
   "weeks": {
-    "2027-01-04": { "anchor": { "t": "Finish the retreat essay draft", "s": "Write one bad sentence", "dropped": "2027-01-08" } }
+    "2027-01-04": { "anchors": [ { "t": "Finish the retreat essay draft", "s": "Write one bad sentence", "p": "voice", "log": [["2027-01-05", "Drafted Tuesday. Edit and publish left."]], "dropped": "2027-01-09" } ] }
   }
 }
 ```
@@ -44,7 +44,7 @@ What "Download my data" writes, and what "Load from a file" accepts to replace e
 | `stage` | My voice: an idea moved to a stage | the idea | `Seed`, `Draft`, `Edit` or `Out` |
 | `step` | Home and harbor: a move step changed status | the step | `Later`, `Next`, `Now` or `Done` |
 
-`days` holds the tide per day (0 low, 1 mid, 2 high) and `check: true` once that day's tide check is done. `weeks` is keyed by the Monday. A week's `anchor` has `t` (the anchor), `s` (its smallest version, for low tide), an optional `h` (the two headline lines) and `dropped` (the day it was dropped). `notes` can hold a "This week" line per pillar; without one, the panel puts the week's tending into words.
+`days` holds the tide per day (0 low, 1 mid, 2 high) and `check: true` once that day's tide check is done. `weeks` is keyed by the Monday. A week's `anchors` holds one or two, each with `t` (the anchor), `s` (its smallest version), an optional `p` (its pillar), `log` (dated lines saying where it stands) and `dropped` (the day it was dropped). `h` can hold the two headline lines, `set` the moment the week was set at the Sunday refresh, and `notes` a "This week" line per pillar. Older files with a single `anchor` still load.
 
 ## Week plan (from the weekly-reset skill)
 

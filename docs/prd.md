@@ -23,6 +23,28 @@ So the planner follows three rules:
 2. **One minute is enough, and depth is always there.** The daily check still takes three taps. Everything deeper is one touch away and never required.
 3. **Intentions work like a compass.** Any pillar can change direction mid-year without counting as failure.
 
+## Direction, December 18: the environment moves, the app does the sorting
+
+Beth tested the build and changed direction. Where this section and a later one disagree, this one wins.
+
+**What was wrong.** Floating pieces competed for space and nothing had a home. Prompts made her sort her own life into pillars. Nothing showed how an action tends a creature.
+
+**Layout: three states.**
+
+- **Home.** Title zone top left (the day's headline). One nav bar top right holds everything that floats: time, the ritual entry point, the data menu and the time dial. The pool sits centered. Nothing floats over the pool. The dial opens from the nav bar as a popover and closes once a time is chosen.
+- **The anchor card** has a fixed place under the title zone and holds the one or two big things for the week. Before the Sunday refresh it invites her in ("Set this week's anchor") with last week's anchors faintly beneath, marked done or carried over. After, each anchor names its pillar with that creature's mark, opens that pillar's focus on a tap, and says where it stands in words ("Drafted Tuesday. Edit and publish left."). Working on an anchor counts as an activity for its pillar. A finished anchor drops: it sinks and settles on the sand, and the card keeps a quiet "Dropped Thursday" until the next refresh. Unfinished anchors come back on Sunday with three choices: carry over, shrink, or let go. Never "overdue." On a Small day the card shows smallest versions. In focus it folds to a slim strip.
+- **Pillar focus, wide.** The pool pans right, partly off the edge; the chosen creature stays in view. The panel takes the left column under the title zone and runs past the bottom. The page scrolls and the pool stays put.
+- **Pillar focus, narrow.** The pool pans up, partly off the top. Panels stack below in a grid, two columns at tablet widths and one on phones. The page scrolls.
+- Focus is a camera move, not a modal. Reduced motion gets a crossfade.
+
+**Pillar panels answer, in order:** Today (one concrete action, one tap to mark it done), This week (the marker, what has happened, and the pillar's anchor in full), Toward (the 2027 compass), History (traces, drifts shown gently, seeds not started yet), and How this tends the pool (one plain line linking actions to the creature). That last line is the most important part.
+
+**The app does the sorting.** Each pillar has a short list of named activities, set once. Check-ins ask "Did any of these happen today?" and route each activity to its pillar; one activity can feed two. Free text gets a suggested pillar by keyword, confirmed in one tap. Ritual prompts name the creature and offer real choices. Every answer tends the pool on the spot.
+
+**Tending is a cozy caretaker game.** Each pillar has a hidden vitality that rises with activities and fades by about half over 7 to 10 days, with a floor. Four looks: thriving, steady (today's look), resting, dormant. The water level is care across all six pillars, smoothed over days. One activity revives a creature in two or three seconds. No numbers anywhere. The manual tide control retires; a "Small day" toggle in the title zone shrinks the day and pauses decay.
+
+**Build order:** 1 layout and nav bar (built), 2 activities and vitality, 3 pillar panels, 4 guided rituals rewritten.
+
 ## What to take from the three planners
 
 Each planner does one thing very well: Yanny Planner has touch, Routine Tracker has calm, and BodyOS has a point of view. All three also lean on scores or streaks, which Beth has ruled out.
@@ -164,7 +186,7 @@ The clock also sets the headline date, the week strip, and which ritual is open:
 - **Drift check:** Wednesday, all day
 - **Full moon:** the last Sunday of the month, from 6 PM
 
-The tide control still measures Beth’s energy, not the real ocean.
+The water level is care across all six pillars, not the real ocean. Small day is how Beth says she has less to give.
 
 ### The time dial
 
@@ -173,7 +195,7 @@ The tide control still measures Beth’s energy, not the real ocean.
 - **Keyboard:** arrow keys move by hour, and Shift with arrows moves by day.
 - **Preview is clearly marked.** A glass banner reads, for example, “Previewing Sunday, January 31, 9 PM.” “Now” returns in one tap.
 - **Preview never writes real data.** Anything entered goes to a sandbox that is cleared when she returns to now.
-- **In daily use** the dial folds into a small clock face. In the portfolio demo it stays open.
+- The dial lives in the nav bar and opens as a popover. It closes once a time is chosen.
 
 ## Design direction
 
@@ -196,7 +218,7 @@ The mockups below show the first layout only. The live build is at [designingdis
 1. **One dark, colorful thing per screen.** Everything around it stays paper and ink.
 2. **Play must do a job.** Creatures show which pillars have had attention. The waterline sets how much to plan. Decoration with no job gets cut.
 3. **Read first, then look.** Every screen opens with a plain sentence about the day, followed by an italic aside.
-4. **Neglect is never sad.** Tucked-in creatures look cozy. No wilting, frowns or red.
+4. **Decline is visible but gentle:** resting, closed, pale, on dry rock. Never dead, wilted, red or labeled with a count. Coming back is always faster than drifting away.
 5. **One surprise at a time.** Rue trots along the shore now and then, with no tap target and no meaning.
 
 ### Visual language

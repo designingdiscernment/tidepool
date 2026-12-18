@@ -62,6 +62,18 @@ const ANCHORS = [
   ['Quiet week, holiday light', 'Walk outside', 'Quiet week.'],
   ['Close the year gently', 'Write one line about it', 'Close the year gently.'],
 ];
+// Which pillar each week's anchor belongs to, in order: v voice, l lead, h home, b body, p play, w wealth.
+const ANCHOR_P = 'vvlhvblphvwpvhvlphvlhvblhvvhhhbhpvlvwplvhbvplplbvhpv';
+const PKEY = { v: 'voice', l: 'lead', h: 'home', b: 'body', p: 'play', w: 'wealth' };
+// Some weeks carry a second anchor: week index -> [anchor, smallest version, pillar]
+const SECOND = {
+  0: ['Revise the leadership case study', 'Fix the opening page', 'lead'], 3: ['Three strength sessions', 'One session', 'body'],
+  6: ['Send the essay to the newsletter list', 'Write the intro line', 'voice'], 9: ['Walk a new trail with Rue', 'Pick the trail', 'play'],
+  15: ['Money ritual, first Sunday', 'Open the page', 'wealth'], 19: ['Draft the talk abstract', 'One paragraph', 'voice'],
+  24: ['Sort the bookshelves', 'One shelf', 'home'], 33: ['Find a Pilates studio nearby', 'Look one up', 'body'],
+  38: ['Invite two people for coffee', 'Send one message', 'play'], 42: ['Run the portfolio review day', 'Write the brief', 'lead'],
+};
+const WDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const HEAD_B = ['The rest can float today.', 'Everything else can wait.', 'Small moves count.', 'Keep the rest light.', 'Leave room for the tide.', 'The rest is optional.', 'Go gently.', 'Nothing else has to happen.'];
 
 const SAVED = {
@@ -173,9 +185,22 @@ export function sampleYear() {
   // weeks: anchors and headlines from Monday, January 4
   for (let w = 0; w < 52; w++) {
     const mon = new Date(2027, 0, 4 + w * 7), A = ANCHORS[w];
-    const wk = weeks[iso(mon)] = { anchor: { t: A[0], s: A[1], h: [A[2], HEAD_B[w % HEAD_B.length]] } };
-    if (w === 0) wk.notes = { ...WEEK1 };
-    else if (r() < .72) wk.anchor.dropped = iso(new Date(2027, 0, 4 + w * 7 + 2 + Math.floor(r() * 4)));
+    const day = n => new Date(2027, 0, 4 + w * 7 + n), first = { t: A[0], s: A[1], p: PKEY[ANCHOR_P[w]] };
+    // each week is set at the Sunday refresh before it
+    const wk = weeks[iso(mon)] = { h: [A[2], HEAD_B[w % HEAD_B.length]], set: iso(day(-1)) + 'T09:40', anchors: [first] };
+    if (w === 0) {
+      wk.notes = { ...WEEK1 };
+      first.log = [['2027-01-05', 'Drafted Tuesday. Edit and publish left.'], ['2027-01-08', 'Edited Friday. One read-through left.']]; first.dropped = '2027-01-09';
+    } else {
+      if (r() < .72) first.dropped = iso(day(2 + Math.floor(r() * 4)));
+      const a = w % 2, b = 2 + (w % 2); first.log = [[iso(day(a)), `Started ${WDAY[day(a).getDay()]}. More to do.`]];
+      if (!first.dropped || first.dropped > iso(day(b))) first.log.push([iso(day(b)), `Most of it done ${WDAY[day(b).getDay()]}. One push left.`]);
+    }
+    if (SECOND[w]) {
+      const [t, s, p2] = SECOND[w], second = { t, s, p: p2 }; wk.anchors.push(second);
+      if (w === 0) second.log = [['2027-01-07', 'Outline redone Thursday. Examples next.']];
+      else { second.log = [[iso(day(2)), `Started ${WDAY[day(2).getDay()]}. More to do.`]]; if (w % 3) second.dropped = iso(day(4 + (w % 2))); }
+    }
   }
   const idx = { saved: {}, wed: {}, next: {} }, pick = (pool, key, p) => { const i = idx[key][p] = (idx[key][p] ?? Math.floor(r() * pool.length)) + 1; return pool[i % pool.length]; };
   const travel = d => d >= '2027-03-15' && d <= '2027-03-28', moving = d => d >= '2027-07-26' && d <= '2027-08-08', quiet = d => d >= '2027-10-11' && d <= '2027-10-17';

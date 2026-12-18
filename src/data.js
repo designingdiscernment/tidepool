@@ -15,6 +15,12 @@ const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date
 const monday = d => iso(new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7)));
 const ago = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);
 const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+// A week's anchors: one or two, each { t, s (smallest version), p (pillar), log: [[date, where it stands]], dropped }.
+// Older files hold a single `anchor`; both read the same way.
+const anchorsOf = wk => !wk ? [] : wk.anchors ? wk.anchors : wk.anchor ? [wk.anchor] : [];
+const stamp = d => `${iso(d)}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+// From Sunday 9 AM (the refresh) the card looks at the week ahead.
+const cardWeek = d => d.getDay() === 0 && d.getHours() >= 9 ? iso(new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) : monday(d);
 const empty = () => ({ app: 'tidepool', version: 1, entries: [], days: {}, weeks: {} });
 
 function valid(o) { return o && o.app === 'tidepool' && Array.isArray(o.entries) && o.entries.every(e => e && typeof e.d === 'string' && PILLARS.includes(e.p) && typeof e.k === 'string'); }
@@ -49,9 +55,21 @@ export const store = {
 
   /** What the surface shows on a given date. */
   today(date) {
-    const s = at(date), wk = data.weeks[monday(date)] || {}, A = wk.anchor || null, st = {};
+    const s = at(date), wk = data.weeks[monday(date)] || {}, A = anchorsOf(wk)[0] || null, st = {};
     for (const p of PILLARS) { const l = latest(p, 'tend', s); st[p] = !l ? 'tucked' : l.d === s ? 'out' : ago(l.d, s) <= 6 ? 'settled' : 'tucked'; }
-    return { tide: data.days[s]?.tide ?? 1, st, anchor: A ? { text: A.t, small: A.s || A.t, head: A.h || null, dropped: !!(A.dropped && A.dropped <= s) } : null };
+    return { tide: data.days[s]?.tide ?? 1, st, anchor: A ? { text: A.t, small: A.s || A.t, head: wk.h || A.h || null, dropped: !!(A.dropped && A.dropped <= s) } : null };
+  },
+  /** The anchor card on a given date: the week's anchors ('set'), or the invitation with last week's beneath ('invite'). */
+  anchors(date) {
+    const s = at(date), tw = cardWeek(date), ahead = tw > s, W = data.weeks[tw];
+    const shown = W && (!W.set || W.set <= stamp(date)) ? anchorsOf(W) : [];
+    if (shown.length) return { state: 'set', ahead, last: [], items: shown.map((A, i) => {
+      const dr = A.dropped && A.dropped <= s ? DAYN[parse(A.dropped).getDay()] : null; let where = '';
+      for (const [d, t] of A.log || []) if (d <= s) where = t;
+      return { i, text: A.t, small: A.s || A.t, p: A.p || null, dropped: dr, where: dr ? '' : where || (ahead ? 'Starts Monday.' : 'Not started yet.') };
+    }) };
+    const prev = ahead ? monday(date) : iso(new Date(parse(tw).getTime() - 7 * 864e5 + 36e5));
+    return { state: 'invite', ahead, items: [], last: anchorsOf(data.weeks[prev]).map(A => ({ text: A.t, p: A.p || null, done: !!(A.dropped && A.dropped <= s) })) };
   },
   /** One pillar's panel on a given date. */
   panel(p, date) {
@@ -75,8 +93,12 @@ export const store = {
   checked(date) { return !!data.days[at(date)]?.check; },
   check(date) { const s = at(date); (data.days[s] = data.days[s] || {}).check = true; persist(); emit(); },
   setTide(date, t) { const s = at(date); (data.days[s] = data.days[s] || {}).tide = t; persist(); emit(); },
-  setAnchor(date, text, small) { const w = monday(date), wk = data.weeks[w] = data.weeks[w] || {}; wk.anchor = { ...(wk.anchor || {}), t: text, s: small || text }; delete wk.anchor.h; persist(); emit(); },
-  drop(date) { const wk = data.weeks[monday(date)]; if (!wk?.anchor) return; wk.anchor.dropped = at(date); persist(); emit(); },
+  /** Add an anchor to the card's week (two at most). */
+  setAnchor(date, text, small, pillar) {
+    const w = cardWeek(date), wk = data.weeks[w] = data.weeks[w] || {}, L = anchorsOf(wk).slice(); if (L.length >= 2) return;
+    L.push({ t: text, s: small || text, ...(pillar ? { p: pillar } : {}) }); delete wk.anchor; if (L.length === 1) delete wk.h; wk.anchors = L; delete wk.set; persist(); emit();
+  },
+  drop(date, i = 0) { const A = anchorsOf(data.weeks[cardWeek(date)])[i]; if (!A) return; A.dropped = at(date); persist(); emit(); },
   /** compass or next step: a new dated entry, so the panel can show what was true on any day */
   edit(p, field, text, date) { data.entries.push({ d: at(date), p, k: field, t: text }); persist(); emit(); },
   addLine(p, text, date) { data.entries.push({ d: at(date), p, k: 'saved', t: text }); persist(); emit(); },

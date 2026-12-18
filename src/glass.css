@@ -20,27 +20,39 @@
 .is-still #chrome{animation:none}
 @keyframes chromein{0%,70%{opacity:0}100%{opacity:1}}
 
-/* Preview banner */
-.banner{top:10px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:.8em;border-radius:99px;padding:.34em .4em .34em 1.1em;white-space:nowrap;font-size:13.5px}
-.banner[hidden]{display:none}
-.glass .bnow,.glass .hnow{background:var(--glass-text);color:#182220;border:0;border-radius:99px;padding:.3em .95em;font-weight:650;min-height:28px}
-[data-layout=phone] .banner{top:2px;font-size:11.5px;padding:.12em .2em .12em .9em}
-[data-layout=phone] .banner button{min-height:21px;padding:.1em .8em}
-
-/* Folded: a small clock face */
-.clockface{left:calc(50% - var(--fw)*.5 + var(--fw)*.922);top:calc(50% - var(--fw)*.3125 + var(--fw)*.04);width:44px;height:44px;border-radius:50%;padding:0;display:grid;place-items:center}
-.clockface svg{width:26px;height:26px}
+/* The nav bar: the one home for everything that floats. Time (opens the dial), Now while previewing, the ritual entry, still, data. */
+.nav{top:14px;right:16px;display:flex;align-items:center;gap:3px;padding:5px;border-radius:99px;white-space:nowrap;--glass-tint:rgba(11,19,19,.74)}
+.nav button{background:none;border:0;border-radius:99px;min-height:34px;padding:0 .85em;font:600 13.5px/1 var(--sans);color:var(--glass-text)}
+.nav button:hover{background:rgba(238,242,234,.1)}
+.nav .clockface{display:flex;align-items:center;gap:.5em;padding:0 .85em 0 .3em}
+.clockface svg{width:26px;height:26px;flex:none}
 .cf-ring{fill:none;stroke:var(--glass-quiet);stroke-width:1.2}
 .cf-hand{stroke:var(--glass-text);stroke-width:1.6;stroke-linecap:round;fill:none}
 .cf-dot{fill:#f1e7b6}.cf-dot.moon{fill:#cfdcea}
-[data-layout=phone] .clockface{left:calc(50% + min(100vw,46.2dvh)*.44 - 96px);top:calc(3.6dvh - 3px);width:36px;height:36px}
+.nav-time{display:flex;gap:.5em;align-items:baseline}
+.nav-pre{display:none;font:italic 400 14.5px/1 var(--serif);color:var(--glass-quiet)}
+.is-preview .nav-pre{display:inline}
+.nav-clock{color:var(--glass-quiet);font-weight:500}
+.nav .bnow{background:var(--glass-text);color:#182220;min-height:28px;font-weight:650}
+.nav .bnow:hover{background:#fff}
+.nav .bnow[hidden]{display:none}
+.rinvite{display:contents}.rinvite[hidden]{display:none}
+.nav .r-start{box-shadow:inset 0 0 0 1.5px rgba(238,242,234,.55)}
+.nav .stillb[aria-pressed=true]{background:var(--paper);color:var(--ink)}
+.nav .databtn span[aria-hidden]{font-size:20px;line-height:0;display:inline-block;transform:translateY(-3px)}
+.nav :focus-visible{outline:2px solid #FAF6EC;outline-offset:1px}
+[data-layout=phone] .nav{top:8px;right:8px;gap:1px;padding:4px}
+[data-layout=phone] .nav button{font-size:12.5px;padding:0 .65em;min-height:32px}
+[data-layout=phone] .nav .clockface{padding:0 .6em 0 .25em;gap:.4em}
 [data-layout=phone] .clockface svg{width:22px;height:22px}
+[data-layout=phone] .nav:not(.is-preview) .nav-day,[data-layout=phone] .nav-pre{display:none}
+[data-layout=phone] .databtn .dl2{display:none}
 
 /* Open dial */
-/* Wide layout: the dial opens over the rock ledge between the hermit crab and the sea star, clear of every creature and tag */
-.dial{width:max(210px,var(--fw)*.168);height:max(210px,var(--fw)*.168);border-radius:50%;left:calc(50% - var(--fw)*.5 + var(--fw)*.576);top:calc(50% - var(--fw)*.3125 + var(--fw)*.0935);touch-action:none}
+/* The dial is a popover under the nav bar. It closes once a time is chosen. */
+.dial{position:fixed;z-index:9;right:16px;top:66px;width:280px;height:280px;border-radius:50%;touch-action:none;--glass-tint:rgba(11,19,19,.8);animation:pfade .2s ease both}
 .dial[hidden]{display:none}
-[data-layout=phone] .dial{left:50%;top:57%;transform:translate(-50%,-50%);width:min(64vw,250px);height:min(64vw,250px)}
+[data-layout=phone] .dial{right:auto;left:50%;top:56px;transform:translateX(-50%);width:min(72vw,270px);height:min(72vw,270px)}
 .rings{position:absolute;inset:0;width:100%;height:100%;display:block;border-radius:50%;cursor:grab;user-select:none;-webkit-user-select:none}
 .rings:active{cursor:grabbing}
 .ringbg{fill:rgba(232,244,238,.05)}.gap{fill:rgba(8,14,14,.5)}
@@ -75,31 +87,42 @@
 .hfold{background:none;border:1px solid rgba(232,244,238,.35);border-radius:99px;font-size:12px;min-height:24px;padding:.15em .8em}
 
 /* ---------- Pillar focus ---------- */
-/* The paper and the tags belong to the surface: they step aside while a pillar is in focus. */
-.dev .frame .ui{transition:opacity .45s ease, visibility 0s linear 0s}
-body.in-focus .dev .frame .ui{opacity:0;visibility:hidden;transition:opacity .35s ease, visibility 0s linear .35s}
-body.in-focus #chrome .clockface{opacity:0;pointer-events:none}
-/* Reduced motion: focus is a cut with a short fade, not a glide. */
+/* Focus is a camera move across the landscape. The tags, the tide strip and the anchor card step aside;
+   on wide screens the title zone stays and the panel takes the column under it. */
+.ui .tide,.ui .anchor,.ui .rockhead{transition:opacity .4s ease,visibility 0s linear 0s}
+body.in-focus .ui .tag,body.in-focus .ui .tide,body.in-focus .ui .anchor,body.in-focus .phone .rockhead{opacity:0;visibility:hidden;transition:opacity .3s ease,visibility 0s linear .3s}
+/* Reduced motion: focus is a crossfade, not a glide. */
 .dev.cut .gl{animation:fcut .45s ease-out}
 @keyframes fcut{from{opacity:.15}to{opacity:1}}
 
-/* The pillar panel: desktop takes the right side, the phone gets a bottom sheet.
-   The glass layer (.p-glass) rises out of the water and sharpens; the text only fades in and never moves with it.
+/* The page scrolls while a pillar is in focus. The pool is fixed behind it (wide) or scrolls away with it (narrow). */
+html.scrolls{overflow-y:auto;height:auto;scrollbar-width:thin;scrollbar-color:rgba(238,242,234,.3) transparent}
+html.scrolls body{overflow:visible;height:auto;min-height:100%}
+#page{position:absolute;top:0;left:0;right:0;z-index:4;pointer-events:none;padding-bottom:28px}
+/* wide: the title zone scrolls with the page */
+.desk .leftcol{translate:0 calc(-1*var(--sy,0px))}
+
+/* The pillar panel. The glass layer (.p-glass) rises out of the water and sharpens; the text only fades in and never moves with it.
    Panel glass is tinted darker than the dial so quiet text keeps 4.5:1 over the brightest caustic. */
-body.in-focus .stillb{visibility:hidden}
-.panel{position:fixed;z-index:6;color:var(--glass-text);--pt:rgba(11,19,19,.8);
-  top:16px;bottom:16px;right:16px;width:min(440px,38vw);min-width:320px}
+.panel{position:relative;pointer-events:auto;color:var(--glass-text);--pt:rgba(11,19,19,.8);font:400 14px/1.3 var(--sans);
+  margin:calc(var(--coly,180px) + 16px) 0 0 var(--colx,60px);width:var(--pw,400px)}
 .panel[hidden]{display:none}
-.panel .p-glass{position:absolute;inset:0;border-radius:22px;background:var(--pt);transform-origin:50% 100%}
-.panel .p-body{position:absolute;inset:0;display:flex;flex-direction:column;padding:20px 22px 0;transition:opacity .18s ease}
+.p-main{position:relative}
+.panel .p-glass{position:absolute;inset:0;border-radius:22px;background:var(--pt);transform-origin:50% 0}
+.panel .p-body{position:relative;padding:20px 22px 22px;transition:opacity .18s ease}
 .panel.rise .p-glass{animation:prise .75s cubic-bezier(.2,.7,.2,1) .25s both}
-.panel.rise .p-body{animation:pfade .4s ease .7s both}
-.is-still .panel.rise .p-glass,.is-still .panel.rise .p-body{animation:pfade .3s ease both}
+.panel.rise .p-body,.panel.rise .p-strip{animation:pfade .4s ease .7s both}
+.is-still .panel.rise .p-glass,.is-still .panel.rise .p-body,.is-still .panel.rise .p-strip{animation:pfade .3s ease both}
 @keyframes prise{0%{opacity:0;transform:translateY(46px) scaleY(.9);filter:blur(10px)}55%{opacity:1;filter:blur(3px)}100%{opacity:1;transform:none;filter:none}}
 @keyframes pfade{from{opacity:0}to{opacity:1}}
 .panel.swap .p-body{opacity:0}
 .panel.leaving{opacity:0;transition:opacity .25s ease}
-.p-grab{display:none}
+/* the anchor card, folded to a slim strip of paper */
+.p-strip{display:flex;flex-wrap:wrap;align-items:center;gap:.25em 1.1em;margin:0 0 10px;padding:.55em .95em;font:500 15px/1.3 var(--serif);--r:-.4deg}
+.p-strip[hidden]{display:none}
+.p-strip .lab{margin:0;font:400 12.5px/1.3 var(--sans)}
+.s-item{display:inline-flex;align-items:flex-start;gap:.4em}
+.s-item.is-done{color:#5a5e4f}
 .p-head{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px}
 .p-name{text-align:center}
 .p-name h2{margin:0;font:700 22px/1.15 var(--sans);outline:none}
@@ -108,15 +131,11 @@ body.in-focus .stillb{visibility:hidden}
 .panel .p-prev,.panel .p-next{width:38px;height:38px;border-radius:50%;font:400 21px/1 var(--sans);background:transparent;color:var(--glass-text);border:1px solid rgba(238,242,234,.32);cursor:pointer}
 .p-acts{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 6px}
 .p-acts button{flex:1 1 auto;white-space:nowrap}
-/* desktop: the preview banner moves over the pool side while the panel is open */
-body.in-focus:not([data-layout=phone]) #chrome .banner{left:calc((100vw - max(320px,min(440px,38vw)) - 32px)/2)}
 .panel .p-tend,.panel .p-back,.panel .p-save,.panel .p-cancel{font:600 14.5px/1 var(--sans);border-radius:999px;padding:11px 16px;cursor:pointer;min-height:40px}
 .panel .p-tend,.panel .p-save{background:#FAF6EC;color:#23261F;border:0}
 .panel .p-back,.panel .p-cancel{background:transparent;color:var(--glass-text);border:1px solid rgba(238,242,234,.32)}
-.p-scroll{flex:1;overflow:auto;overscroll-behavior:contain;margin:0 -22px;padding:4px 22px 28px;scrollbar-width:thin;scrollbar-color:rgba(238,242,234,.25) transparent;
-  -webkit-mask-image:linear-gradient(transparent,#000 14px,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(transparent,#000 14px,#000 calc(100% - 22px),transparent)}
 .p-content section{padding:14px 0;border-top:1px solid rgba(238,242,234,.12)}
-.p-content section:first-child{border-top:0}
+.p-content section:last-child{padding-bottom:0}
 .p-content h3{margin:0 0 6px;font:600 12px/1.2 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--glass-quiet)}
 .p-content p{margin:0;font:400 15.5px/1.45 var(--sans)}
 .p-content .p-big{font:400 19px/1.35 var(--serif)}
@@ -132,25 +151,19 @@ body.in-focus:not([data-layout=phone]) #chrome .banner{left:calc((100vw - max(32
 .p-stages li{grid-template-columns:1fr auto}
 .p-stages em{font:italic 15px/1.35 var(--serif);color:var(--glass-quiet)}
 .panel :focus-visible{outline:2px solid #FAF6EC;outline-offset:2px}
-/* phone: bottom sheet, resting at half height */
-body[data-layout=phone] .panel{top:6dvh;bottom:0;left:0;right:0;width:auto;min-width:0;--peek:calc(44dvh - 6dvh);transform:translateY(calc(var(--peek) + var(--drag,0px)));transition:transform .35s cubic-bezier(.2,.7,.2,1)}
-body[data-layout=phone] .panel[data-sheet=full]{transform:translateY(max(0px,var(--drag,0px)))}
-body[data-layout=phone] .panel.dragging{transition:none}
-body[data-layout=phone] .panel .p-glass{border-radius:22px 22px 0 0}
-body[data-layout=phone] .panel .p-body{padding:4px 18px 0}
-body[data-layout=phone] .p-scroll{margin:0 -18px;padding:4px 18px calc(28px + 44dvh - 6dvh + env(safe-area-inset-bottom))}
-body[data-layout=phone] .panel[data-sheet=full] .p-scroll{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
-body[data-layout=phone] .p-grab{display:block;align-self:center;width:64px;height:24px;background:none;border:0;cursor:grab;padding:0;touch-action:none}
-body[data-layout=phone] .p-grab span{display:block;margin:auto;width:40px;height:5px;border-radius:3px;background:rgba(238,242,234,.4)}
-body[data-layout=phone] .p-head{touch-action:none}
-body[data-layout=phone] .p-acts{margin-top:12px}
+/* narrow: the pool slides up and the panel becomes cards below it, two columns at tablet widths and one on phones */
+body[data-layout=phone] .panel{margin:42dvh 12px 0;width:auto}
+body[data-layout=phone] .panel .p-glass{display:none}
+body[data-layout=phone] .panel .p-body{padding:0;display:grid;gap:10px}
+body[data-layout=phone] .p-top,body[data-layout=phone] .p-content section{background:var(--pt);-webkit-backdrop-filter:blur(14px) saturate(1.25);backdrop-filter:blur(14px) saturate(1.25);
+  border:1px solid rgba(232,244,238,.13);border-radius:18px;padding:16px;box-shadow:inset 0 1.5px 0 rgba(232,244,238,.4),0 8px 22px rgba(0,0,0,.36)}
+body[data-layout=phone] .p-acts{margin:12px 0 0}
+body[data-layout=phone] .p-content{display:grid;gap:10px;grid-template-columns:minmax(0,1fr);align-items:start}
+body[data-layout=phone] .panel.rise .p-body{animation:pfade .45s ease .45s both}
+@media (min-width:600px){body[data-layout=phone] .p-content{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* ---------- Your data ---------- */
-.databtn{left:calc(50% - var(--fw)*.5 + var(--fw)*.922);top:calc(50% - var(--fw)*.3125 + var(--fw)*.04 + 52px);min-width:44px;height:32px;border-radius:99px;padding:0 .9em;font:600 13px/1 var(--sans);display:grid;place-items:center}
-.databtn span{font-size:20px;line-height:0;transform:translateY(-1px)}
-[data-layout=phone] .databtn{left:auto;right:calc(50% - min(100vw,46.2dvh)*.44 + 96px + 8px);top:calc(3.6dvh + 1px);height:32px;min-width:36px;padding:0 .7em}
-[data-layout=phone] .databtn .dl2{display:none}
-body.in-focus #chrome .databtn{opacity:0;pointer-events:none}
+
 .dmenu{position:fixed;z-index:8;display:grid;gap:8px;padding:16px;border-radius:16px;--glass-tint:rgba(11,19,19,.86)}
 .dmenu[hidden]{display:none}
 .dm-note{margin:0 0 4px;font:italic 15px/1.35 var(--serif);color:var(--glass-quiet)}
@@ -162,29 +175,13 @@ body.in-focus #chrome .databtn{opacity:0;pointer-events:none}
 .dm-row .dm-yes{background:#FAF6EC;color:#23261F;border:0}
 .dm-msg{margin:0;font:400 13.5px/1.35 var(--sans);color:var(--glass-quiet);min-height:0}
 .dm-msg:empty{display:none}
-.dmenu :focus-visible,.databtn:focus-visible{outline:2px solid #FAF6EC;outline-offset:2px}
+.dmenu :focus-visible{outline:2px solid #FAF6EC;outline-offset:2px}
 .p-add{display:block;margin:0 0 8px}
 
 /* ---------- Rituals ---------- */
-/* The invitation surfaces in the water during its window and sinks when it closes. */
-.rinvite{left:50%;top:calc(50% + var(--fw)*.3125 - 70px);transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:8px 8px 8px 18px;border-radius:99px;white-space:nowrap;
-  animation:rsurface .7s cubic-bezier(.2,.7,.2,1) both}
-.rinvite[hidden]{display:none}
-.rinvite p{margin:0;display:flex;gap:.6em;align-items:baseline;font:400 14px/1.2 var(--sans)}
-.rinvite p b{font-weight:700}
-.rinvite p span{font:italic 15px/1.2 var(--serif);color:var(--glass-quiet)}
-.rinvite .r-start{background:var(--glass-text);color:#182220;border:0;border-radius:99px;padding:.5em 1.1em;font-weight:650;min-height:32px}
-.rinvite .r-later{background:none;border:0;color:var(--glass-quiet);padding:.5em .6em;font-weight:500;min-height:32px}
-.rinvite.sink{animation:rsink .45s ease-in both}
-@keyframes rsurface{from{opacity:0;transform:translate(-50%,18px);filter:blur(6px)}to{opacity:1;transform:translate(-50%,0);filter:none}}
-@keyframes rsink{to{opacity:0;transform:translate(-50%,18px);filter:blur(6px)}}
-.is-still .rinvite,.is-still .rinvite.sink{animation-duration:.25s;animation-name:pfade}
-body.in-focus #chrome .rinvite{display:none}
-[data-layout=phone] .rinvite{top:calc(min(100vw,46.2dvh)*.565 - 10px);gap:6px;padding-left:14px}
-[data-layout=phone] .rinvite p span{display:none}
-
+/* Each ritual's entry point is a button in the nav bar during its window. */
 /* The tide check: one strip of guidance; the pool does the rest. */
-.rstrip{left:50%;transform:translateX(-50%);top:calc(50% + var(--fw)*.3125 - 150px);width:min(440px,calc(100vw - 24px));box-sizing:border-box;padding:14px 16px;border-radius:18px;display:grid;gap:8px;
+.rstrip{left:var(--colx,60px);top:calc(var(--coly,180px) + 16px);width:var(--pw,400px);box-sizing:border-box;padding:14px 16px;border-radius:18px;display:grid;gap:8px;
   --glass-tint:rgba(11,19,19,.8);animation:pfade .35s ease both}
 .rstrip[hidden]{display:none}
 .r-step{margin:0;font:600 16px/1.3 var(--sans)}
@@ -195,7 +192,9 @@ body.in-focus #chrome .rinvite{display:none}
 .r-line input{font:400 17px/1.3 var(--serif);color:var(--glass-text);background:rgba(0,0,0,.28);border:1px solid rgba(238,242,234,.3);border-radius:10px;padding:9px 10px}
 .r-acts{display:flex;justify-content:flex-end}
 .rstrip .r-done{background:#FAF6EC;color:#23261F;border:0;border-radius:99px;padding:10px 20px;font:600 14.5px/1 var(--sans);min-height:40px}
-.rstrip :focus-visible,.rinvite :focus-visible{outline:2px solid #FAF6EC;outline-offset:2px}
+.rstrip :focus-visible{outline:2px solid #FAF6EC;outline-offset:2px}
 body.r-tide .dev .gl{cursor:ns-resize}
-body.r-tide #chrome .databtn,body.r-tide #chrome .clockface{opacity:0;pointer-events:none}
-[data-layout=phone] .rstrip{top:calc(3.6dvh + 36px)}
+body.in-ritual .ui .anchor{visibility:hidden}
+[data-layout=phone] .rstrip{left:12px;right:12px;width:auto;top:54px}
+body.in-ritual .phone .rockhead{visibility:hidden}
+.glass .hnow{background:var(--glass-text);color:#182220;border:0;border-radius:99px;font-weight:650}

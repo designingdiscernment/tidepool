@@ -9,8 +9,9 @@ const DUR = 800;
 const ease = u => u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
 
 // key: the pillar in focus, or null at the surface (also while easing back out).
-// drift: how far the panel is scrolled back in time (0..1); the pool drifts with it.
-export const focus = { key: null, prev: null, t0: 0, dur: DUR, drift: 0, from: { e: 0, F: [0, 0], Z: 1 }, to: { e: 0, key: null }, cur: { e: 0, F: [0, 0], Z: 1, u: 1, d: 0, tl: 0 } };
+// drift: how far the page is scrolled (0..1); scroll: the same in px (on narrow screens the pool scrolls away with the page);
+// carry: the scroll at the moment of leaving, eased back out; x0: the right edge of the left column in px.
+export const focus = { key: null, prev: null, t0: 0, dur: DUR, drift: 0, scroll: 0, carry: 0, x0: 0, from: { e: 0, F: [0, 0], Z: 1 }, to: { e: 0, key: null }, cur: { e: 0, F: [0, 0], Z: 1, u: 1, d: 0, tl: 0 } };
 let api = null, opener = null;
 
 /** The camera now: e is how far in (0 surface, 1 focused), F the point looked at, Z the zoom at full focus, d the scroll drift. */
@@ -50,7 +51,7 @@ export function enter(k) {
 }
 export function leave() {
   if (!focus.key) return;
-  const k = focus.key; go(null, 0);
+  const k = focus.key; focus.carry = focus.scroll; go(null, 0);
   document.body.classList.remove('in-focus');
   const t = api.tag(k) || api.tag(opener); t && t.focus({ preventScroll: true });
 }
@@ -70,7 +71,7 @@ export function paint() { if (api && focus.key) { showPanel(focus.key, api.state
 
 export function initFocus(a) {
   api = a;
-  initPanels({ step, leave, tend: k => api.tend(k), drift: v => { focus.drift = v; api.dirty(); }, model: k => api.model(k), edit: (k, f, v) => api.edit(k, f, v), addLine: (k, v) => api.addLine(k, v) });
+  initPanels({ step, leave, tend: k => api.tend(k), strip: () => api.strip(), drift: (v, px) => { focus.drift = v; focus.scroll = px || 0; api.dirty(); }, model: k => api.model(k), edit: (k, f, v) => api.edit(k, f, v), addLine: (k, v) => api.addLine(k, v) });
   addEventListener('keydown', e => {
     if (!focus.key || e.defaultPrevented) return;
     const t = e.target; if (t.closest && (t.closest('.dial') || t.matches('input,textarea,[contenteditable]'))) return;

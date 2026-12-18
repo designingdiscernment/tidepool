@@ -1,6 +1,7 @@
 // The time dial: a round glass control that previews any moment in 2027.
 // Inner ring: 24 hours, noon at the top. Outer ring: the days of the month, with marks on ritual days.
-// Folded, it is a small clock face. A glass banner says when the pool is showing a preview.
+// It opens as a popover from the nav bar (top right) and closes once a time is chosen.
+// The nav bar is the one home for everything that floats: the time, the ritual entry, the still toggle and the data menu.
 import { clock, YEAR, daysIn, dayMark, moments, markMoment, monthName, fmtMoment, fmtTime, lightAt, rituals } from './time.js';
 
 const TAU = Math.PI * 2;
@@ -21,8 +22,10 @@ const GLYPH = {
 export function initDial() {
   const root = document.getElementById('chrome');
   root.innerHTML = `
-    <div class="banner glass" role="status" hidden><span class="btext"></span><button type="button" class="bnow">Now</button></div>
-    <button type="button" class="clockface glass" aria-expanded="false" aria-controls="dial"><svg viewBox="-12 -12 24 24" aria-hidden="true"><circle r="9.5" class="cf-ring"/><path class="cf-hand" d="M0 0V-6.5"/><circle class="cf-dot" r="1.6"/></svg></button>
+    <div class="nav glass" role="group" aria-label="Time, rituals and your data">
+      <button type="button" class="clockface" aria-expanded="false" aria-controls="dial"><svg viewBox="-12 -12 24 24" aria-hidden="true"><circle r="9.5" class="cf-ring"/><path class="cf-hand" d="M0 0V-6.5"/><circle class="cf-dot" r="1.6"/></svg><span class="nav-time"><i class="nav-pre">Preview</i><span class="nav-day"></span><span class="nav-clock"></span></span></button>
+      <button type="button" class="bnow" hidden>Now</button>
+    </div>
     <div id="dial" class="dial glass" hidden>
       <svg class="rings" viewBox="-110 -110 220 220" tabindex="0" role="slider" aria-label="Time dial: arrow keys move by the hour, Shift and arrow keys by the day"></svg>
       <div class="hub">
@@ -32,8 +35,8 @@ export function initDial() {
         <span class="hbtn"><button type="button" class="hnow">Now</button><button type="button" class="hfold" aria-label="Fold the time dial">Fold</button></span>
       </div>
     </div>`;
-  const $ = s => root.querySelector(s), banner = $('.banner'), face = $('.clockface'), dial = $('#dial'), svg = $('.rings');
-  let open = false, drag = null;
+  const $ = s => root.querySelector(s), nav = $('.nav'), face = $('.clockface'), dial = $('#dial'), svg = $('.rings');
+  let open = false, drag = null, closing = 0;
 
   const cur = () => clock.base();
   const go = d => clock.preview(d);
@@ -51,7 +54,8 @@ export function initDial() {
   function draw() {
     const d = clock.date, y = d.getFullYear(), m = d.getMonth(), day = d.getDate(), n = daysIn(y, m), h = d.getHours() + d.getMinutes() / 60;
     const preview = clock.mode === 'preview';
-    banner.hidden = !preview; $('.btext').textContent = 'Previewing ' + fmtMoment(d);
+    $('.bnow').hidden = !preview; nav.classList.toggle('is-preview', preview);
+    $('.nav-day').textContent = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); $('.nav-clock').textContent = fmtTime(d);
     const ha = hourAngle(h), [fx, fy] = pt(6.5, ha), [dx, dy] = pt(9.5, ha), night = lightAt(d).night > .5;
     face.querySelector('.cf-hand').setAttribute('d', `M0 0L${fx.toFixed(2)} ${fy.toFixed(2)}`);
     const dot = face.querySelector('.cf-dot'); dot.setAttribute('cx', dx.toFixed(2)); dot.setAttribute('cy', dy.toFixed(2)); dot.classList.toggle('moon', night);
@@ -87,7 +91,7 @@ export function initDial() {
     $('.hnow').hidden = !preview; $('.mprev').disabled = m === 0 && y === YEAR; $('.mnext').disabled = m === 11 && y === YEAR;
   }
 
-  function setOpen(on) { open = on; dial.hidden = !on; face.setAttribute('aria-expanded', String(on)); document.body.classList.toggle('dial-open', on); draw(); if (on) svg.focus({ preventScroll: true }); }
+  function setOpen(on) { clearTimeout(closing); open = on; dial.hidden = !on; face.setAttribute('aria-expanded', String(on)); document.body.classList.toggle('dial-open', on); draw(); if (on) svg.focus({ preventScroll: true }); }
 
   // pointer: which ring by radius, which value by angle
   const where = e => { const b = svg.getBoundingClientRect(), x = ((e.clientX - b.left) / b.width - .5) * 220, y = ((e.clientY - b.top) / b.height - .5) * 220, a = (Math.atan2(x, -y) + TAU) % TAU; return { r: Math.hypot(x, y), a }; };
@@ -104,6 +108,7 @@ export function initDial() {
       const d = cur(), mh = markMoment(d.getFullYear(), d.getMonth(), d.getDate());
       if (mh !== null) { d.setHours(mh, 0, 0, 0); go(d); }
     }
+    if (drag && drag.ring === 'hour') closing = setTimeout(() => setOpen(false), 600);   // a time is chosen: the popover closes
     drag = null;
   };
   svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
@@ -123,5 +128,7 @@ export function initDial() {
 
   clock.on(draw);
   const q = new URLSearchParams(location.search);
-  setOpen(q.has('dial') || q.has('demo'));
+  document.addEventListener('pointerdown', e => { if (open && !dial.contains(e.target) && !face.contains(e.target)) setOpen(false); });
+  svg.addEventListener('pointerdown', () => clearTimeout(closing));
+  setOpen(q.has('dial'));
 }

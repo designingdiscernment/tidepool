@@ -19,12 +19,9 @@
 <template id="t-desk">
       <canvas class="cr" aria-hidden="true"></canvas><canvas class="gl" role="img" aria-label="A rocky tide pool seen from above, with an octopus, a sea palm, a sea star, an anemone with its clownfish, an abalone and a hermit crab"></canvas>
       <div class="frame"><div class="ui">
-        <div class="rockhead"><p>Wednesday, January 6</p><h2><span class="h-a">One essay, out of your head.</span><em class="h-b">The rest can float today.</em></h2></div>
-        <ol class="week paper" aria-label="This week"><li><small>Mon</small><span>4</span></li><li><small>Tue</small><span>5</span></li><li class="on" aria-current="date"><small>Wed</small><span>6</span></li><li><small>Thu</small><span>7</span></li><li><small>Fri</small><span>8</span></li><li><small>Sat</small><span>9</span></li><li><small>Sun</small><span>10</span></li></ol>
-        <div class="anchor paper float"><p class="lab">This week's anchor</p><p class="atext">Finish the retreat essay draft</p><button class="drop" type="button">Drop anchor</button></div>
-        <div class="stretch paper float" hidden><p class="lab">High tide. One stretch, if you want it</p><p class="atext">Send the draft to one reader</p></div>
+        <div class="leftcol"><div class="rockhead"><p>Wednesday, January 6</p><h2><span class="h-a">One essay, out of your head.</span><em class="h-b">The rest can float today.</em></h2></div>
+          <div class="anchor paper"></div></div>
         <fieldset class="tide paper"><legend>Tide: how much day you have</legend><button type="button" data-t="2" aria-pressed="false"><b>High</b><small>+5.4 ft</small></button><button type="button" data-t="1" aria-pressed="true"><b>Mid</b><small>+2.6 ft</small></button><button type="button" data-t="0" aria-pressed="false"><b>Low</b><small>−0.8 ft</small></button></fieldset>
-        <button class="stillb" type="button" aria-pressed="false" title="Hold the pool still (reduced motion)">Still</button>
       </div></div>
       <div class="landing" aria-hidden="true"><p class="l1">Beth's Tidepool</p><p class="l2">Inhabit</p></div>
 </template>
@@ -33,18 +30,16 @@
 <template id="t-phone">
       <canvas class="cr" aria-hidden="true"></canvas><canvas class="gl" role="img" aria-label="The same tide pool, arranged for a phone"></canvas>
       <div class="frame"><div class="ui">
-        <div class="rockhead"><p>Wednesday, January 6</p><h2><span class="h-a">One essay, out of your head.</span><em class="h-b">The rest can float today.</em></h2>
-          <ol class="week" aria-label="This week"><li><small>M</small><span>4</span></li><li><small>T</small><span>5</span></li><li class="on" aria-current="date"><small>W</small><span>6</span></li><li><small>T</small><span>7</span></li><li><small>F</small><span>8</span></li><li><small>S</small><span>9</span></li><li><small>S</small><span>10</span></li></ol></div>
-        <div class="anchor paper float"><p class="lab">This week's anchor</p><p class="atext">Finish the retreat essay draft</p><button class="drop" type="button">Drop anchor</button></div>
-        <div class="stretch paper float" hidden><p class="lab">High tide. One stretch, if you want it</p><p class="atext">Send the draft to one reader</p></div>
+        <div class="rockhead"><p>Wednesday, January 6</p><h2><span class="h-a">One essay, out of your head.</span><em class="h-b">The rest can float today.</em></h2></div>
+        <div class="anchor paper"></div>
         <fieldset class="tide paper"><legend>Tide: how much day you have</legend><button type="button" data-t="2" aria-pressed="false"><b>High</b><small>+5.4 ft</small></button><button type="button" data-t="1" aria-pressed="true"><b>Mid</b><small>+2.6 ft</small></button><button type="button" data-t="0" aria-pressed="false"><b>Low</b><small>−0.8 ft</small></button></fieldset>
-        <button class="stillb" type="button" aria-pressed="false" title="Hold the pool still (reduced motion)">Still</button>
       </div></div>
       <div class="landing" aria-hidden="true"><p class="l1">Beth's Tidepool</p><p class="l2">Inhabit</p></div>
 </template>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="wv-desk"><feTurbulence type="fractalNoise" baseFrequency=".012 .05" numOctaves="1" seed="4"/><feDisplacementMap in="SourceGraphic" scale="0" xChannelSelector="R" yChannelSelector="G"/></filter><filter id="wv-phone"><feTurbulence type="fractalNoise" baseFrequency=".012 .05" numOctaves="1" seed="9"/><feDisplacementMap in="SourceGraphic" scale="0" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
 
+<div id="page"></div>
 <div id="chrome"></div>
 
 <script type="module" src="./src/tidepool.js"></script>

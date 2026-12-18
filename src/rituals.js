@@ -1,5 +1,5 @@
-// Ritual scenes. Each ritual is a scene in the same pool; its invitation is a glass card that surfaces
-// in the water during its window and sinks when the window closes or the ritual is done.
+// Ritual scenes. Each ritual is a scene in the same pool; its entry point is a button in the nav bar,
+// shown during its window and gone when the window closes or the ritual is done.
 // Built so far: the tide check. Set the anchor, drift check and full moon come next, one at a time.
 import { clock, rituals as windows } from './time.js';
 import { iso } from './data.js';
@@ -13,17 +13,15 @@ export function initRituals(a) {
   api = a;
   const root = document.getElementById('chrome');
   pill = document.createElement('div');
-  pill.className = 'rinvite glass'; pill.hidden = true; pill.setAttribute('role', 'region'); pill.setAttribute('aria-label', 'Tide check');
-  pill.innerHTML = `<p><b>Tide check</b><span>How much day do you have?</span></p>
-    <button type="button" class="r-start">Start</button><button type="button" class="r-later" aria-label="Not now">Not now</button>`;
+  pill.className = 'rinvite'; pill.hidden = true;
+  pill.innerHTML = `<button type="button" class="r-start" title="How much day do you have?">Tide check</button>`;
   strip = document.createElement('div');
   strip.className = 'rstrip glass'; strip.hidden = true; strip.setAttribute('role', 'region'); strip.setAttribute('aria-label', 'Tide check');
   strip.innerHTML = `<p class="r-step" aria-live="polite"></p><p class="r-hint"></p>
     <label class="r-line" hidden><span class="r-for"></span><input type="text" maxlength="160" placeholder="A line, if you want one"></label>
     <div class="r-acts"><button type="button" class="r-done">Done</button></div>`;
-  root.append(pill, strip);
+  const nav = root.querySelector('.nav'); nav.insertBefore(pill, nav.querySelector('.stillb,.databtn')); root.append(strip);
   $(pill, '.r-start').onclick = start;
-  $(pill, '.r-later').onclick = () => { dismissed = iso(clock.date); update(); };
   $(strip, '.r-done').onclick = finish;
   $(strip, 'input').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); saveLine(); finish(); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(); } });
   addEventListener('keydown', e => { if (ritual.active && e.key === 'Escape' && !e.defaultPrevented && e.target.tagName !== 'INPUT') { finish(); e.preventDefault(); } });
@@ -37,7 +35,7 @@ export function update() {
   if (!pill) return;
   const d = clock.date, show = windows(d).tide && !api.store.checked(d) && !ritual.active && dismissed !== iso(d) && !document.body.classList.contains('in-focus');
   if (show && pill.hidden) { pill.hidden = false; pill.classList.remove('sink'); }
-  else if (!show && !pill.hidden && !pill.classList.contains('sink')) { pill.classList.add('sink'); setTimeout(() => { if (pill.classList.contains('sink')) { pill.hidden = true; pill.classList.remove('sink'); } }, api.still() ? 0 : 450); }
+  else if (!show) pill.hidden = true;
 }
 
 function paint() {

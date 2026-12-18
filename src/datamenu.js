@@ -7,7 +7,7 @@ import { iso } from './data.js';
 export function initDataMenu(store) {
   const demo = store.mode === 'demo', root = document.getElementById('chrome');
   const btn = document.createElement('button');
-  btn.type = 'button'; btn.className = 'databtn glass' + (demo ? ' is-demo' : '');
+  btn.type = 'button'; btn.className = 'databtn' + (demo ? ' is-demo' : '');
   btn.setAttribute('aria-haspopup', 'dialog'); btn.setAttribute('aria-expanded', 'false');
   btn.innerHTML = demo ? 'Sample<span class="dl2"> year</span>' : '<span aria-hidden="true">⋯</span>';
   if (!demo) btn.setAttribute('aria-label', 'Your data');
@@ -21,7 +21,7 @@ export function initDataMenu(store) {
     ${demo ? '<a class="dm-link" href="./">Go to my pool</a>' : '<a class="dm-link" href="./?demo">See the sample year</a><button type="button" class="dm-wipe">Delete everything on this device</button>'}
     <div class="dm-confirm" hidden><p></p><div class="dm-row"><button type="button" class="dm-yes"></button><button type="button" class="dm-no">Cancel</button></div></div>
     <p class="dm-msg" role="status"></p>`;
-  root.append(btn, m);
+  (root.querySelector('.nav') || root).append(btn); root.append(m);
   const $ = s => m.querySelector(s), msg = t => { $('.dm-msg').textContent = t || ''; };
   const place = () => { const r = btn.getBoundingClientRect(), w = Math.min(300, innerWidth - 24); m.style.width = w + 'px'; m.style.top = (r.bottom + 8) + 'px'; m.style.left = Math.max(12, Math.min(innerWidth - w - 12, r.right - w)) + 'px'; };
   const open = on => { m.hidden = !on; btn.setAttribute('aria-expanded', String(on)); if (on) { place(); msg(store.problem); $('.dm-confirm').hidden = true; $('.dm-export').focus(); } };

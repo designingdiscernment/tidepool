@@ -3,6 +3,7 @@ import {clock,lightAt,weekOf,fmtDay,rituals} from './time.js';
 import {initDial} from './dial.js';
 import {store} from './data.js';
 import {initDataMenu} from './datamenu.js';
+import {anchorHTML,stripHTML} from './anchor.js';
 import {ritual,initRituals,tideSet,tideTap} from './rituals.js';
 import {focus,camAt,detail,initFocus,enter as focusEnter,tap as focusTap,step as focusStep,leave as focusLeave,paint as focusPaint} from './focus.js';
 const TAU=Math.PI*2,PI=Math.PI,{sin,cos,hypot,atan2,exp,min,max,pow}=Math;
@@ -179,7 +180,10 @@ class View{
  qp(e){const r=this.glc.getBoundingClientRect(),x=(e.clientX-r.left-this.cox)/this.cssMd,y=(e.clientY-r.top-this.coy)/this.cssMd,z=this.cz||1,T=this.T||[0,0];return[x/z+T[0],y/z+T[1]];}
  // focus camera: the pillar point F sits at screen spot A (left third on desktop, top third on the phone), zoomed by z
  fpos(k){const L=this.L;return k==='lead'?[L.star[0],L.star[1]]:k==='body'?[L.palm[0],L.palm[1]]:k==='voice'?[L.den[0],L.den[1]]:k==='wealth'?[L.abal[0],L.abal[1]]:k==='play'?[L.anem[0],L.anem[1]]:[this.herm.hb[0],this.herm.hb[1]];}
- camera(){const c=camAt(performance.now(),k=>this.fpos(k)),e=c.e,z=(1+(c.Z-1)*e)*(1-.05*c.d*e),ph=this.name==='phone',ax=((ph?.5:.3)*this.W-this.cox)/this.cssMd,ay=((ph?.25:.5)*this.H-this.coy)/this.cssMd,Sx=c.F[0]+(ax-c.F[0])*e,Sy=c.F[1]+(ay-c.F[1])*e-.07*c.d*e;
+ camera(){const c=camAt(performance.now(),k=>this.fpos(k)),e=c.e,ph=this.name==='phone',cm=this.cssMd;let z,ax,ay,dy;
+  if(ph){z=1+(c.Z-1)*.5*e;ax=(.5*this.W-this.cox)/cm;ay=(.2*this.H-this.coy)/cm;dy=(focus.key?focus.scroll:focus.carry)/cm*e;} // the pool slides up and scrolls away with the page
+  else{z=(1+(c.Z-1)*.3*e)*(1-.04*c.d*e);const x0=focus.x0||.4*this.W,hx=c.F[0]*cm+this.cox,tx=clamp(max((x0+this.W)/2,hx),x0+130,this.W-150);ax=(tx-this.cox)/cm;ay=(.5*this.H-this.coy)/cm;dy=.05*c.d*e;} // the pool slides right, clear of the left column
+  const Sx=c.F[0]+(ax-c.F[0])*e,Sy=c.F[1]+(ay-c.F[1])*e-dy;
   this.cz=z;this.T=[c.F[0]-Sx/z,c.F[1]-Sy/z];this.ce=e;this.cF=c.F;}
  // what a plain tap lands on, at any tide
  fhit(x,y){const L=this.L,s=L.cs,h=this.herm,o=this.oct,p=this.palm,d=(a,b)=>hypot(x-a,y-b);
@@ -215,13 +219,15 @@ class View{
    const dn=this.dn;this.dn=null;
    if(dn&&e&&e.type==='pointerup'){const dx=e.clientX-dn.x,dy=e.clientY-dn.y,dtm=performance.now()-dn.t,gm=this.mode&&this.mode!=='draw',o=this.oct;
     if(hypot(dx,dy)<10&&dtm<450){if(o.q.length>dn.q0)o.q.length=dn.q0;const k=this.fhit(dn.w[0],dn.w[1]);if(this.mode==='palm')this.palm.peak=0;focusTap(k);}
-    else if(focus.key&&!gm&&dtm<650&&(Math.abs(dx)>60||dy>70)){if(o.q.length>dn.q0)o.q.length=dn.q0;if(Math.abs(dx)>Math.abs(dy))focusStep(dx<0?1:-1);else if(dy>0)focusLeave();}}
+    else if(focus.key&&!gm&&dtm<650&&Math.abs(dx)>60){if(o.q.length>dn.q0)o.q.length=dn.q0;if(Math.abs(dx)>Math.abs(dy))focusStep(dx<0?1:-1);}}
    if(this.mode==='shell'){const sp=this.spare,h=this.herm;if(this.base(sp.x,sp.y)>this.level-.03){if(still){sp.x=sp.hx;sp.y=sp.hy;}else{sp.gx=sp.hx;sp.gy=sp.hy;sp.go='back';}}
     else{sp.hx=sp.x;sp.hy=sp.y;if(hypot(sp.x-h.x,sp.y-h.y)<.17*s&&this.low<.5){if(still)this.moveIn();else{h.seek=true;h.dec=0;}}}this.dirty=true;}
    if(this.mode==='palm'){this.palm.drag=false;if(still){this.palm.ox=-.012*s;this.palm.oy=-.02*s;if(this.palm.peak>=1)tend('body');this.palm.peak=0;}}this.mode=null;this.drawing=false;};
   g.addEventListener('pointerup',up);g.addEventListener('pointercancel',up);g.addEventListener('pointerleave',()=>{this.ptr=null});
   this.el.querySelectorAll('.tide button').forEach(b=>b.addEventListener('click',()=>{if(ritual.active==='tide')this.settleTo(+b.dataset.t);else store.setTide(clock.date,+b.dataset.t);}));
-  this.el.querySelector('.drop').addEventListener('click',()=>{if(!S.A){setAnchorUI(this.el);return;}store.drop(clock.date);const A=this.L.palm;this.ripple(A[0],A[1]+.3);});
+  this.el.querySelector('.anchor').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+   if(b.matches('.a-set,.a-add'))setAnchorUI(this.el);else if(b.matches('.a-go'))focusEnter(b.dataset.p);
+   else if(b.matches('.drop')){const it=S.card.items[+b.dataset.i];store.drop(clock.date,+b.dataset.i);if(it&&it.p){const f=this.fpos(it.p);this.ripple(f[0],f[1]);}}});
  }
  // the tide check's one moment: the water settles at her level
  settleTo(t){this.settle=!still;this.lv=this.lv||0;store.setTide(clock.date,t);tideSet();if(!still){const L=this.L;for(const p of[L.den,L.anem,L.star])this.ripple(p[0],p[1]);}}
@@ -409,22 +415,24 @@ class View{
 
 function tend(k){if(S.st[k]!=='out')store.tend(k,clock.date);}
 // The surface reads the store for the clock's date.
-function refreshS(){const T=store.today(clock.date);S.tide=T.tide;S.anchor=!!(T.anchor&&T.anchor.dropped);Object.assign(S.st,T.st);S.A=T.anchor;
+function refreshS(){const T=store.today(clock.date);S.tide=T.tide;S.anchor=!!(T.anchor&&T.anchor.dropped);Object.assign(S.st,T.st);S.A=T.anchor;S.card=store.anchors(clock.date);
  let last=null;for(const k in NAMES){const m=store.panel(k,clock.date);if(m.next&&S.st[k]!=='tucked'&&(!last||S.st[k]==='out'))last=m.next;}S.stretch=last;}
 // No anchor yet: set one by hand, right on the paper card (the Sunday scene will do this too).
-function setAnchorUI(el){const card=el.querySelector('.anchor'),t=card.querySelector('.atext'),b=card.querySelector('.drop');if(card.querySelector('input'))return;
- const i=document.createElement('input');i.className='aset';i.placeholder='This week, the one thing';i.setAttribute('aria-label',"This week's anchor");t.hidden=true;b.hidden=true;t.after(i);i.focus();
- let fin=false;const done=save=>{if(fin)return;fin=true;const v=i.value.trim();i.remove();t.hidden=false;b.hidden=false;if(save&&v)store.setAnchor(clock.date,v);else b.focus();};
+function setAnchorUI(el){const card=el.querySelector('.anchor');if(card.querySelector('input'))return;const b=card.querySelector('.a-set,.a-add');
+ const i=document.createElement('input');i.className='aset';i.placeholder='One big thing for the week';i.setAttribute('aria-label',"This week's anchor");b.hidden=true;b.after(i);i.focus();
+ let fin=false;const done=save=>{if(fin)return;fin=true;const v=i.value.trim();i.remove();b.hidden=false;if(save&&v)store.setAnchor(clock.date,v);else{sync();}};
  i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();done(true);}else if(e.key==='Escape'){e.preventDefault();done(false);}});i.addEventListener('blur',()=>done(true));}
+// Where the left column sits, for the panel and the ritual strip (measured at the surface, not while the page is scrolled).
+function measure(){const v=views[0];if(!v||scrollY>0)return;const h=v.el.querySelector('.rockhead').getBoundingClientRect(),R=document.documentElement.style,pw=max(320,min(440,innerWidth*.36));
+ R.setProperty('--colx',h.left+'px');R.setProperty('--coly',h.bottom+'px');R.setProperty('--pw',pw+'px');focus.x0=h.left+pw;}
 function sync(){for(const v of views){const el=v.el,low=S.tide===0;el.dataset.tide=['low','mid','high'][S.tide];
   el.querySelectorAll('.tide button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.t===S.tide)));
-  el.querySelector('.rockhead p').textContent=fmtDay(clock.date);const wk=weekOf(clock.date),ph=v.name==='phone';
-  el.querySelector('.week').innerHTML=wk.map(d=>`<li${d.on?' class="on" aria-current="date"':''}><small>${ph?d.letter:d.short}</small><span>${d.num}</span></li>`).join('');
+  el.querySelector('.rockhead p').textContent=fmtDay(clock.date);
   const rt=rituals(clock.date);el.dataset.rituals=Object.keys(rt).filter(k=>rt[k]).join(' ');el.dataset.phase=LIGHT.phase;el.classList.toggle('dim',LIGHT.paper<.995);el.style.setProperty('--paper-dim',LIGHT.paper.toFixed(3));
   const A=S.A,hd=low?['Small day.','Still counts.']:A?(A.head||[A.text.replace(/[.!]$/,'')+'.','The rest can float today.']):['Nothing set yet.','The pool can wait.'];el.querySelector('.h-a').textContent=hd[0];el.querySelector('.h-b').textContent=hd[1];
-  el.querySelector('.anchor .lab').textContent=low?'Anchor, smallest version':"This week's anchor";el.querySelector('.anchor .atext').textContent=A?(low?A.small:A.text):'Not set yet.';
-  const b=el.querySelector('.drop');b.textContent=!A?'Set anchor':S.anchor?'Dropped it.':'Drop anchor';b.disabled=S.anchor;el.querySelector('.stretch').hidden=S.tide!==2||!S.stretch;if(S.stretch)el.querySelector('.stretch .atext').textContent=S.stretch;
-  el.querySelector('.stillb').setAttribute('aria-pressed',String(still));for(const k in NAMES){v.tg[k].dataset.st=S.st[k];v.tg[k].querySelector('i').textContent=STL[S.st[k]];}v.dirty=true;}focusPaint();}
+  const card=el.querySelector('.anchor'),html=anchorHTML(S.card,{small:low,stretch:S.tide===2?S.stretch:null,names:NAMES,sunday:clock.date.getDay()===0});
+  if(card._h!==html&&!card.querySelector('input')){card._h=html;card.innerHTML=html;}card.dataset.state=S.card.state;
+  stillBtn.setAttribute('aria-pressed',String(still));for(const k in NAMES){v.tg[k].dataset.st=S.st[k];v.tg[k].querySelector('i').textContent=STL[S.st[k]];}v.dirty=true;}measure();focusPaint();}
 function opening(){if(still)return;for(const v of views){v.landT=v.t;v.el.classList.remove('play');void v.el.offsetWidth;v.el.classList.add('play');}}
 
 const app=document.getElementById('app');let cur=null;
@@ -432,18 +440,20 @@ const pick=()=>innerWidth<640||innerWidth/innerHeight<.86?'phone':'desk';
 const setStill=on=>{still=on;document.body.classList.toggle('is-still',on);for(const v of views){v.dirty=true;v.el.classList.remove('play');v.landT=-99;}sync();};
 function mount(name){document.body.dataset.layout=name;for(const v of views)v.dispose();views.length=0;cur=name;app.className='dev '+name;app.dataset.layout=name;app.replaceChildren(document.getElementById('t-'+name).content.cloneNode(true));
  try{views.push(new View(app))}catch(e){console.error(e);app.classList.add('nogl')}
- app.querySelector('.stillb').addEventListener('click',()=>setStill(!still));sync();}
+ sync();}
 // The clock relights the pool. Preview is a sandbox: what changes there is put back on returning to now.
 store.load();store.sandbox(clock.mode==='preview');refreshS();
 store.on(()=>{refreshS();sync();});
 clock.on(()=>{LIGHT=lightAt(clock.date);store.sandbox(clock.mode==='preview');refreshS();sync();});
 initDial();
+const stillBtn=document.createElement('button');stillBtn.type='button';stillBtn.className='stillb';stillBtn.textContent='Still';stillBtn.title='Hold the pool still (reduced motion)';stillBtn.setAttribute('aria-pressed','false');
+document.querySelector('#chrome .nav').append(stillBtn);stillBtn.addEventListener('click',()=>setStill(!still));
 initDataMenu(store);
 initRituals({store,low:()=>S.tide===0,names:NAMES,still:()=>still,dirty:()=>{for(const v of views)v.dirty=true;},tend:k=>{store.tend(k,clock.date);const v=views[0];if(v){const p=v.fpos(k);v.ripple(p[0],p[1]);}}});
-initFocus({model:k=>store.panel(k,clock.date),edit:(k,f,v)=>store.edit(k,f,v,clock.date),addLine:(k,v)=>store.addLine(k,v,clock.date),names:NAMES,tips:TIPS,state:k=>S.st[k],still:()=>still,fpos:k=>views[0]?views[0].fpos(k):[0,0],tend:k=>{const v=views[0];v&&v.tapTend(k);},
+initFocus({strip:()=>stripHTML(S.card,S.tide===0),model:k=>store.panel(k,clock.date),edit:(k,f,v)=>store.edit(k,f,v,clock.date),addLine:(k,v)=>store.addLine(k,v,clock.date),names:NAMES,tips:TIPS,state:k=>S.st[k],still:()=>still,fpos:k=>views[0]?views[0].fpos(k):[0,0],tend:k=>{const v=views[0];v&&v.tapTend(k);},
  tag:k=>views[0]&&k?views[0].tg[k]:null,dirty:()=>{for(const v of views)v.dirty=true;},cut:()=>{app.classList.remove('cut');void app.offsetWidth;app.classList.add('cut');}});
 window.__tidepool={views,S,clock,store}; // handle for tests and reference captures
-mount(pick());addEventListener('resize',()=>{const n=pick();if(n!==cur)mount(n);});if(still)setStill(true);
+mount(pick());addEventListener('resize',()=>{const n=pick();if(n!==cur)mount(n);else measure();});if(still)setStill(true);
 const st=document.createElement('style');st.textContent='.is-still .float{animation:none}';document.head.appendChild(st);
 let last=0;function frame(now){const dt=min((now-last)/1000,.05)||0;last=now;if(!document.hidden)for(const v of views)v.tick(dt);requestAnimationFrame(frame);}
 requestAnimationFrame(frame);opening();
