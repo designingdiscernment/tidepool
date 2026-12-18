@@ -119,6 +119,20 @@ export const store = {
     const A = this.activities().find(a => a.id === id), s = at(date); if (!A || data.entries.some(e => e.k === 'act' && e.a === id && e.d === s)) return [];
     for (const p of A.feeds) data.entries.push({ d: s, p, k: 'act', a: id, t: A.name }); persist(); emit(); return A.feeds.slice();
   },
+  /** Something in her own words, routed to the pillar she confirmed. */
+  logFree(text, p, date) { data.entries.push({ d: at(date), p, k: 'act', a: 'free', t: text }); persist(); emit(); },
+  /** A ritual answer about one pillar ('wednesday' or 'fullmoon'): one per pillar per day, so going back and rewording replaces it. */
+  note(p, kind, text, date) { const s = at(date), e = data.entries.find(x => x.d === s && x.p === p && x.k === kind && x.r); if (e) e.t = text; else data.entries.push({ d: s, p, k: kind, t: text, r: 1 }); data.entries.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0); persist(); emit(); },
+  /** Which rituals are finished for the day, and other answers that belong to the day (the full moon's feelings and theme). */
+  day(date) { return data.days[at(date)] || {}; },
+  setDay(date, key, val) { const s = at(date); (data.days[s] = data.days[s] || {})[key] = val; persist(); emit(); },
+  finish(date, id) { const s = at(date), d = data.days[s] = data.days[s] || {}; d.r = { ...(d.r || {}), [id]: true }; persist(); emit(); },
+  finished(date, id) { return !!data.days[at(date)]?.r?.[id]; },
+  /** The anchors of the week before the card's week, for the Sunday read-back. */
+  lastAnchors(date) {
+    const s = at(date), tw = cardWeek(date), prev = iso(new Date(parse(tw).getTime() - 7 * 864e5 + 36e5));
+    return anchorsOf(data.weeks[prev]).map(A => { let where = ''; for (const [d, t] of A.log || []) if (d <= s) where = t; return { text: A.t, small: A.s || A.t, p: A.p || null, done: !!(A.dropped && A.dropped <= s), day: A.dropped && A.dropped <= s ? DAYN[parse(A.dropped).getDay()] : '', where }; });
+  },
   logged(date) { const s = at(date); return data.entries.filter(e => e.k === 'act' && e.d === s).map(e => e.a); },
   /** Small day: she has less to give. Suggestions shrink and nothing fades that day. */
   small(date) { return !!data.days[at(date)]?.small; },
@@ -132,7 +146,7 @@ export const store = {
       for (const [d, t] of A.log || []) if (d <= s) where = t;
       return { i, text: A.t, small: A.s || A.t, p: A.p || null, log: (A.log || []).filter(x => x[0] <= s), dropped: dr, where: dr ? '' : where || (ahead ? 'Starts Monday.' : 'Not started yet.') };
     }) };
-    const prev = ahead ? monday(date) : iso(new Date(parse(tw).getTime() - 7 * 864e5 + 36e5));
+    const prev = iso(new Date(parse(tw).getTime() - 7 * 864e5 + 36e5));
     return { state: 'invite', ahead, items: [], last: anchorsOf(data.weeks[prev]).map(A => ({ text: A.t, p: A.p || null, done: !!(A.dropped && A.dropped <= s) })) };
   },
   /** One pillar's panel on a given date: today's one action, this week, toward, history, and how it stands in the pool. */
@@ -177,7 +191,7 @@ export const store = {
   setTide(date, t) { const s = at(date); (data.days[s] = data.days[s] || {}).tide = t; persist(); emit(); },
   /** Add an anchor to the card's week (two at most). */
   setAnchor(date, text, small, pillar) {
-    const w = cardWeek(date), wk = data.weeks[w] = data.weeks[w] || {}, L = anchorsOf(wk).slice(); if (L.length >= 2) return;
+    const w = cardWeek(date), wk = data.weeks[w] = data.weeks[w] || {}, L = wk.set && wk.set > stamp(date) ? [] : anchorsOf(wk).slice(); if (L.length >= 2) return;
     L.push({ t: text, s: small || text, ...(pillar ? { p: pillar } : {}) }); delete wk.anchor; if (L.length === 1) delete wk.h; wk.anchors = L; delete wk.set; persist(); emit();
   },
   drop(date, i = 0) { const A = anchorsOf(data.weeks[cardWeek(date)])[i]; if (!A) return; A.dropped = at(date); persist(); emit(); },

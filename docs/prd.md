@@ -350,3 +350,7 @@ Care is the only thing that moves the water. Each pillar's hidden vitality rises
 ## Built December 18: pillar panels (redesign phase 3)
 
 Each panel answers, in order: Today (one action, one tap to mark it done), This week (what happened, the anchor in full, the plan, one small next step), Toward (the 2027 compass), History (her lines, each rest and return said gently, activities not started yet), and How this tends the pool (one plain line that names the creature, how it is, and what one more does).
+
+## Built December 18: guided rituals (redesign phase 4)
+
+One button in the nav bar opens a walkthrough, one question at a time. Every ritual starts with the daily check-in by activities (typed entries get a suggested creature, confirmed in one tap). The Sunday refresh reads last week back (carry over, shrink it, let go) and ends by setting one or two anchors, each tied to a creature with a smallest version. The Wednesday check names what's going well and what's drifting by creature and offers a real reset. The full moon asks about playful, peaceful and inspired in words, walks the six creatures, and ends with one find and next month's theme. Each answer lights its creature's label and moves the water.

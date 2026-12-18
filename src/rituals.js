@@ -1,54 +1,263 @@
-// The check-in: "Did any of these happen today?" Beth picks activities, never pillars; the app routes each one
-// to its pillar (or two), and the creature responds on the spot. Its entry point is a button in the nav bar.
-// It opens in the left column (under the title zone), so the pool stays in view while she answers.
-// The guided rituals (Sunday, Wednesday, full moon) will be built on this in redesign phase 4.
-import { clock } from './time.js';
+// Guided rituals: short walkthroughs in one glass card, one question at a time.
+// The entry point is one button in the nav bar. It reads "Check in" on an ordinary day, and names the bigger
+// ritual while its window is open and it has not been done: the Sunday refresh, the Wednesday check, the full moon.
+// Every ritual opens with the daily check-in ("Did any of these happen today?"), then goes on.
+// Rules: Beth picks activities and creatures, never has to sort her life into pillars. Prompts name the creature.
+// Every answer shows in the pool on the spot (the creature's label lights and the water moves). No counts, anywhere.
+// The card sits in the left column (a bottom sheet on phones) and the whole pool steps aside so it all stays in view.
+import { clock, rituals as windows } from './time.js';
+import { mark } from './marks.js';
 
+const KEYS = ['lead', 'body', 'voice', 'wealth', 'play', 'home'];
 const CREATURE = { lead: 'the sea star', body: 'the sea palm', voice: 'the octopus', wealth: 'the abalone', play: 'the anemone', home: 'the hermit crab' };
 const RANK = { dormant: 0, resting: 1, steady: 2, thriving: 3 };
-const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const TITLE = { check: 'Check in', anchor: 'Sunday refresh', drift: 'Wednesday check', moon: 'Full moon' };
+const BTN = { check: 'Check in', anchor: 'Refresh<span class="dl"> the week</span>', drift: 'Midweek<span class="dl"> check</span>', moon: 'Full moon' };
+const SHORT = 8;   // the likeliest few activities first; the rest are one tap away
+// Free text gets a suggested creature from plain keyword matching. She confirms or changes it in one tap.
+const WORDS = {
+  lead: 'lead team mentor crit review manager present deck strategy case hire feedback meeting stakeholder coach report roadmap',
+  body: 'gym run ran strength pilates walk lift yoga workout stretch sleep swim hike train mat squat',
+  voice: 'write wrote writing essay draft publish post newsletter talk idea blog article edit outline sentence',
+  wealth: 'money budget invest save saving spend spending tax bank account bill pay retire',
+  play: 'friend dinner game climb date party call family play trip concert coffee picnic silly',
+  home: 'home move moving unpack tidy clean cook kitchen apartment house lease furniture desk box laundry drawer',
+};
+export function guess(text) {
+  const w = String(text).toLowerCase().match(/[a-z']+/g) || []; let best = null, top = 0;
+  for (const k of KEYS) { const L = WORDS[k].split(' '); let n = 0; for (const x of w) if (L.some(l => x === l || (l.length > 3 && x.startsWith(l)))) n++; if (n > top) { top = n; best = k; } }
+  return best;
+}
+
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const both = a => a.length < 2 ? a[0] : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
-let api = null, btn = null, strip = null, open = false, order = [], all = false;
-const SHORT = 8;   // the likeliest few first; the rest are one tap away
+const cap = s => s[0].toUpperCase() + s.slice(1);
+const The = k => cap(CREATURE[k]);
+let api = null, btn = null, card = null, R = null;   // R: the running ritual { id, steps, i, c }
+const st = () => api.store, D = () => clock.date;
+const V = k => api.vital(k);
+const how = k => { const v = V(k); return v.look + ((v.look === 'resting' || v.look === 'dormant') && v.since ? ' since ' + v.since : ''); };
+const worstFirst = () => KEYS.slice().sort((a, b) => RANK[V(a).look] - RANK[V(b).look] || (V(a).last || '').localeCompare(V(b).last || ''));
+const who = (sel, a = 'who') => `<div class="r-chips r-who">${KEYS.map(k => `<button type="button" data-a="${a}" data-v="${k}" aria-pressed="${sel === k}">${mark(k)}${esc(The(k))}</button>`).join('')}</div>`;
+const input = (key, c, ph, label, enter) => `<input class="r-in" data-in="${key}" value="${esc(c.in[key] || '')}" placeholder="${esc(ph)}" aria-label="${esc(label || ph)}"${enter ? ` data-enter="${enter}"` : ''} autocomplete="off">`;
+const touch = k => { api.lit(k); api.revive(k); };
+
+// ---------- steps ----------
+// A step: { name, lit(c): creature to light, view(c): html, act(c, a, v): handle a tap (return a selector to focus), typing(c, root), leave(c): save on Next }
+
+const activities = {
+  name: 'Today',
+  enter(c) { c.order = st().activities().map((a, i) => ({ a, i, r: Math.min(...a.feeds.map(p => RANK[V(p).look])) })).sort((x, y) => x.r - y.r || x.i - y.i).map(x => x.a); },
+  view(c) {
+    const done = st().logged(D()), list = c.all ? c.order : c.order.slice(0, SHORT);
+    const chips = list.map(a => `<button type="button" data-a="log" data-v="${esc(a.id)}" aria-pressed="${done.includes(a.id)}">${esc(a.name)}</button>`).join('') + (c.order.length > SHORT ? `<button type="button" class="r-more" data-a="more" aria-expanded="${!!c.all}">${c.all ? 'Fewer' : 'Something else'}</button>` : '');
+    const free = c.pending ? `<p class="r-q">${c.sug ? `“${esc(c.pending)}” sounds like ${CREATURE[c.sug]}.` : `Who does “${esc(c.pending)}” feed?`}</p>${c.sug && !c.pick ? `<div class="r-row"><button type="button" class="r-yes" data-a="freeok">Yes, ${CREATURE[c.sug]}</button><button type="button" class="r-quiet" data-a="freepick">Someone else</button></div>` : who(null, 'freep')}`
+      : `<div class="r-row">${input('free', c, 'Or say it in your own words', 'Something else that happened', 'free')}<button type="button" class="r-quiet" data-a="free">Add</button></div>`;
+    return `<p class="r-step" tabindex="-1">Did any of these happen today?</p><div class="r-chips">${chips}</div>${free}<p class="r-hint" aria-live="polite">${esc(c.hint || '')}</p>`;
+  },
+  act(c, a, v) {
+    if (a === 'more') { c.all = !c.all; return '.r-more'; }
+    if (a === 'log') { const A = st().activities().find(x => x.id === v), fed = st().log(v, D()); if (!fed.length) return; fed.forEach(touch); c.hint = `${A.name} feeds ${both(fed.map(p => CREATURE[p]))}.`; return `[data-v="${v}"]`; }
+    if (a === 'free') { const t = (c.in.free || '').trim(); if (!t) return '[data-in=free]'; c.pending = t; c.sug = guess(t); c.pick = !c.sug; return c.sug ? '.r-yes' : '.r-who button'; }
+    if (a === 'freepick') { c.pick = true; return '.r-who button'; }
+    if (a === 'freeok' || a === 'freep') { const p = a === 'freeok' ? c.sug : v; st().logFree(c.pending, p, D()); touch(p); c.hint = `${c.pending} feeds ${CREATURE[p]}.`; c.pending = null; c.in.free = ''; return '[data-in=free]'; }
+  },
+};
+
+// ----- Sunday refresh -----
+const lastWeek = {
+  name: 'Last week',
+  enter(c) { c.last = st().lastAnchors(D()); c.rev = c.rev || {}; },
+  view(c) {
+    if (!c.last.length) return `<p class="r-step" tabindex="-1">Last week had no anchor.</p><p class="r-q">A clean start. Nothing to carry.</p>`;
+    return `<p class="r-step" tabindex="-1">Last week, read back.</p>` + c.last.map((A, i) => {
+      const r = c.rev[i], line = A.done ? `Done. Dropped ${A.day}.` : r === 'carry' ? 'Carried into this week.' : r === 'shrink' ? `Shrunk to: ${A.small}` : r === 'go' ? 'Let go.' : A.where || 'Still open.';
+      return `<div class="r-paper paper"><p class="r-at">${A.p ? mark(A.p) : ''}${esc(A.text)}</p><p class="r-aw">${esc(line)}</p></div>` +
+        (A.done || r ? '' : `<div class="r-row"><button type="button" data-a="rev" data-v="${i}:carry">Carry over</button><button type="button" data-a="rev" data-v="${i}:shrink">Shrink it</button><button type="button" data-a="rev" data-v="${i}:go">Let go</button></div>`);
+    }).join('') + `<p class="r-hint" aria-live="polite">${esc(c.hint || '')}</p>`;
+  },
+  act(c, a, v) {
+    const [i, what] = v.split(':'), A = c.last[+i]; c.rev[+i] = what;
+    if (what === 'carry') st().setAnchor(D(), A.text, A.small, A.p); else if (what === 'shrink') st().setAnchor(D(), A.small, A.small, A.p);
+    if (A.p) what === 'go' ? api.lit(A.p) : touch(A.p);
+    c.hint = what === 'go' ? 'Let go. Nothing owed.' : A.p ? `${The(A.p)} keeps it for the week ahead.` : 'It comes with you.';
+  },
+};
+const chooseAnchor = {
+  name: 'This week',
+  lit: c => c.ap || null,
+  enter(c) { c.sugs = worstFirst().slice(0, 3).map(k => { const A = st().activities().find(a => a.feeds[0] === k); return A ? { k, t: A.name, s: A.small || A.name } : null; }).filter(Boolean); },
+  view(c) {
+    const M = st().anchors(D()), items = M.state === 'set' ? M.items.filter(a => !a.dropped) : [];
+    const have = items.length ? `<div class="r-paper paper">${items.map(a => `<p class="r-at">${a.p ? mark(a.p) : ''}${esc(a.text)}</p><p class="r-aw">Smallest version: ${esc(a.small)}</p>`).join('')}</div>` : '';
+    if (items.length >= 2) return `<p class="r-step" tabindex="-1">Two anchors. That is the week.</p>${have}`;
+    const smallPh = c.ap ? (st().activities().find(a => a.feeds[0] === c.ap) || {}).small || 'The version for a small day' : 'The version for a small day';
+    return `<p class="r-step" tabindex="-1">${items.length ? 'One more, or leave it at one?' : 'What does a successful and realistic week look like?'}</p>${have}
+      ${input('at', c, items.length ? 'A second big thing' : 'One big thing for the week', 'Anchor', 'set')}
+      ${!c.in.at ? `<div class="r-chips r-sug">${c.sugs.map((s, i) => `<button type="button" data-a="sug" data-v="${i}">For ${CREATURE[s.k]}: ${esc(s.t)}</button>`).join('')}</div>` : ''}
+      <p class="r-q r-whoq">${c.ap ? `It belongs to ${CREATURE[c.ap]}.` : 'Whose is it?'}</p>${who(c.ap)}
+      ${input('as', c, smallPh, 'Its smallest version', 'set')}
+      <div class="r-row"><button type="button" class="r-yes" data-a="set">Set this anchor</button></div><p class="r-hint" aria-live="polite">${esc(c.hint || '')}</p>`;
+  },
+  typing(c, root) {   // suggest the creature as she types, without redrawing the field
+    const sug = root.querySelector('.r-sug'); if (sug) sug.hidden = !!c.in.at;
+    if (c.apPicked) return; const g = guess(c.in.at || ''); if (g === c.ap) return; c.ap = g;
+    root.querySelectorAll('.r-who button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === g)));
+    const q = root.querySelector('.r-whoq'); if (q) q.textContent = g ? `It sounds like ${CREATURE[g]}.` : 'Whose is it?'; api.lit(g);
+  },
+  act(c, a, v) {
+    if (a === 'sug') { const s = c.sugs[+v]; c.in.at = s.t; c.in.as = s.s; c.ap = s.k; c.apPicked = true; return '[data-in=at]'; }
+    if (a === 'who') { c.ap = v; c.apPicked = true; return `.r-who [data-v="${v}"]`; }
+    if (a === 'set') {
+      const t = (c.in.at || '').trim(); if (!t) { c.hint = 'Name the one big thing first.'; return '[data-in=at]'; }
+      if (!c.ap) { c.hint = 'Pick who it belongs to.'; return '.r-who button'; }
+      const small = (c.in.as || '').trim() || (st().activities().find(x => x.feeds[0] === c.ap) || {}).small || t;
+      st().setAnchor(D(), t, small, c.ap); touch(c.ap); c.hint = `Set. ${The(c.ap)} holds it.`; c.in.at = c.in.as = ''; c.ap = null; c.apPicked = false;
+    }
+  },
+};
+const weekSet = {
+  name: 'Set',
+  view() {
+    const M = st().anchors(D()), items = M.state === 'set' ? M.items.filter(a => !a.dropped) : [];
+    return items.length ? `<p class="r-step" tabindex="-1">The week is set.</p><div class="r-paper paper">${items.map(a => `<p class="r-at">${a.p ? mark(a.p) : ''}${esc(a.text)}</p>`).join('')}</div><p class="r-q">Everything else can float.</p>`
+      : `<p class="r-step" tabindex="-1">No anchor this week.</p><p class="r-q">That is allowed. The pool can wait.</p>`;
+  },
+};
+
+// ----- Wednesday check -----
+const goingWell = {
+  name: 'Going well', lit: c => c.well || null,
+  view(c) {
+    const ks = worstFirst().reverse();
+    return `<p class="r-step" tabindex="-1">What's going well?</p><div class="r-chips r-who">${ks.map(k => `<button type="button" data-a="well" data-v="${k}" aria-pressed="${c.well === k}">${mark(k)}${esc(The(k))}<i>${V(k).look}</i></button>`).join('')}</div>
+      ${c.well ? input('well', c, `A line about ${CREATURE[c.well]}, if you like`, 'What is going well', 'next') : ''}`;
+  },
+  act(c, a, v) { c.well = v; return '[data-in=well]'; },
+  leave(c) { if (c.well) { st().note(c.well, 'wednesday', (c.in.well || '').trim() || 'Going well.', D()); st().tend(c.well, D()); touch(c.well); } },
+};
+const drifting = {
+  name: 'Drifting', lit: c => c.drift && c.drift !== 'none' ? c.drift : null,
+  view(c) {
+    const ks = worstFirst().filter(k => k !== c.well);
+    return `<p class="r-step" tabindex="-1">What's drifting?</p><div class="r-chips r-who r-col">${ks.map(k => `<button type="button" data-a="drift" data-v="${k}" aria-pressed="${c.drift === k}">${mark(k)}${esc(The(k))}<i>${esc(how(k))}</i></button>`).join('')}<button type="button" class="r-more" data-a="drift" data-v="none" aria-pressed="${c.drift === 'none'}">Nothing is drifting</button></div>
+      ${c.drift && c.drift !== 'none' ? input('drift', c, `What pulled you away from ${CREATURE[c.drift]}?`, 'What is drifting', 'next') : ''}`;
+  },
+  act(c, a, v) { c.drift = v; return v === 'none' ? '.r-next' : '[data-in=drift]'; },
+  leave(c) { if (c.drift && c.drift !== 'none') st().note(c.drift, 'wednesday', (c.in.drift || '').trim() || 'Drifting.', D()); },
+};
+const reset = {
+  name: 'Reset', lit: c => c.drift && c.drift !== 'none' ? c.drift : null,
+  skip: c => !c.drift || c.drift === 'none',
+  view(c) {
+    const k = c.drift, acts = st().activities().filter(a => a.feeds.includes(k)), done = st().logged(D());
+    const opt = (v, t) => `<button type="button" data-a="way" data-v="${v}" aria-pressed="${c.way === v}">${t}</button>`;
+    let more = '';
+    if (c.way === 'now') more = `<p class="r-q">Pick one. It counts in full.</p><div class="r-chips">${acts.map(a => `<button type="button" data-a="log" data-v="${esc(a.id)}" aria-pressed="${done.includes(a.id)}">${esc(a.small || a.name)}</button>`).join('')}</div>`;
+    else if (c.way === 'thu') more = `<div class="r-row">${input('thu', c, 'One thing for Thursday to Saturday', 'One adjustment for Thursday to Saturday', 'thu')}<button type="button" class="r-quiet" data-a="thu">Save</button></div>`;
+    return `<p class="r-step" tabindex="-1">Where does ${CREATURE[k]} need a reset?</p><div class="r-chips r-col">${opt('now', 'Its smallest version, today')}${opt('thu', 'One thing for Thursday to Saturday')}${opt('rest', 'Let it rest this week')}</div>${more}<p class="r-hint" aria-live="polite">${esc(c.hint || '')}</p>`;
+  },
+  act(c, a, v) {
+    const k = c.drift;
+    if (a === 'way') { c.way = v; c.hint = ''; if (v === 'thu' && !c.in.thu) c.in.thu = (st().activities().find(x => x.feeds[0] === k) || {}).small || ''; if (v === 'rest') { st().note(k, 'wednesday', ((c.in.drift || '').trim() || 'Drifting.') + ' Letting it rest this week.', D()); api.lit(k); c.hint = `${The(k)} rests. It will be whole when you come back.`; } return v === 'thu' ? '[data-in=thu]' : `[data-v="${v}"]`; }
+    if (a === 'log') { const A = st().activities().find(x => x.id === v), fed = st().log(v, D()); if (!fed.length) return; fed.forEach(touch); c.hint = `${A.small || A.name} feeds ${both(fed.map(p => CREATURE[p]))}.`; return `[data-v="${v}"]`; }
+    if (a === 'thu') { const t = (c.in.thu || '').trim(); if (!t) return '[data-in=thu]'; st().edit(k, 'next', t, D()); api.lit(k); c.hint = `Saved as ${CREATURE[k]}'s next step.`; return '.r-next'; }
+  },
+};
+
+// ----- Full moon -----
+const FEEL = ['playful', 'peaceful', 'inspired'], OFTEN = ['Most days', 'Some days', 'Rarely'];
+const feelings = {
+  name: 'This month',
+  enter(c) { c.feel = c.feel || { ...(st().day(D()).feel || {}) }; },
+  view(c) {
+    return `<p class="r-step" tabindex="-1">How often did you feel playful, peaceful and inspired this month?</p>` + FEEL.map(f => `<p class="r-q">${cap(f)}</p><div class="r-chips">${OFTEN.map(o => `<button type="button" data-a="feel" data-v="${f}:${o}" aria-pressed="${c.feel[f] === o}">${o}</button>`).join('')}</div>`).join('');
+  },
+  act(c, a, v) { const [f, o] = v.split(':'); c.feel[f] = o; st().setDay(D(), 'feel', { ...c.feel }); return `[data-v="${v}"]`; },
+};
+const moonPillar = k => ({
+  name: api.names[k], lit: () => k,
+  enter(c) { c.next0 = c.next0 || {}; if (!(k in c.next0)) c.next0[k] = st().panel(k, D()).next || ''; },
+  view(c) {
+    const nx = c.next0[k], ch = c['ch_' + k] || (nx ? 'keep' : ''), opt = (v, t) => `<button type="button" data-a="ch" data-v="${v}" aria-pressed="${ch === v}">${t}</button>`;
+    return `<p class="r-step" tabindex="-1">${The(k)}. One sentence for the month.</p><p class="r-q">${esc(api.names[k])}: ${esc(how(k))}.</p>
+      ${input('m_' + k, c, 'What did this month make of it?', `One sentence about ${api.names[k]}`, 'next')}
+      ${nx ? `<p class="r-q">Its next step: “${esc(nx)}”</p><div class="r-chips">${opt('keep', 'Keep')}${opt('shift', 'Shift')}${opt('go', 'Let go')}</div>` : `<p class="r-q">No next step set.</p>`}
+      ${!nx || ch === 'shift' ? input('n_' + k, c, 'One small next step', `Next step for ${api.names[k]}`, 'next') : ''}`;
+  },
+  act(c, a, v) { c['ch_' + k] = v; return v === 'shift' ? `[data-in="n_${k}"]` : `[data-v="${v}"]`; },
+  leave(c) {
+    const t = (c.in['m_' + k] || '').trim(), n = (c.in['n_' + k] || '').trim(), ch = c['ch_' + k], nx = c.next0[k];
+    if (t) { st().note(k, 'fullmoon', t, D()); st().tend(k, D()); touch(k); }
+    if ((ch === 'shift' || !nx) && n && n !== nx) { st().edit(k, 'next', n, D()); c.next0[k] = n; }
+    else if (ch === 'go' && nx) { st().edit(k, 'next', '', D()); c.next0[k] = ''; }
+  },
+});
+const theme = {
+  name: 'Next month',
+  enter(c) { if (c.in.theme == null) c.in.theme = st().day(D()).theme || ''; },
+  view(c) { return `<p class="r-step" tabindex="-1">One find from this month, and a word for the next.</p>${input('find', c, 'One thing worth keeping', 'One find for the month')}${input('theme', c, "Next month's theme", "Next month's theme", 'next')}<p class="r-q">It settles into the pool when you finish.</p>`; },
+  leave(c) { const f = (c.in.find || '').trim(), t = (c.in.theme || '').trim(); if (f) st().setDay(D(), 'find', f); if (t) st().setDay(D(), 'theme', t); },
+};
+
+const FLOW = {
+  check: () => [activities],
+  anchor: () => [activities, lastWeek, chooseAnchor, weekSet],
+  drift: () => [activities, goingWell, drifting, reset],
+  moon: () => [activities, feelings, ...KEYS.map(moonPillar), theme],
+};
+
+// ---------- the card ----------
+/** Which ritual the nav button offers now: the biggest open one that is not done, else the daily check-in. */
+function due() { const w = windows(D()), f = id => st().finished(D(), id); return w.moon && !f('moon') ? 'moon' : w.anchor && !f('anchor') ? 'anchor' : w.drift && !f('drift') ? 'drift' : 'check'; }
+function label() { if (!btn) return; const id = due(); btn.innerHTML = BTN[id]; btn.setAttribute('aria-label', TITLE[id]); btn.classList.toggle('due', id !== 'check'); }
+
+function render(focus) {
+  if (!R) return; const s = R.steps[R.i], c = R.c, last = !R.steps.slice(R.i + 1).some(x => !x.skip || !x.skip(c)), many = R.steps.length > 1;
+  card.innerHTML = `<p class="r-kick">${R.title || TITLE[R.id] + (many ? ` · ${esc(s.name)}` : '')}</p>${s.view(c)}
+    <div class="r-acts">${R.i > 0 ? '<button type="button" class="r-back">Back</button>' : ''}${many ? '<button type="button" class="r-close">Finish later</button>' : ''}<button type="button" class="r-next r-done">${last ? 'Done' : 'Next'}</button></div>`;
+  api.lit(s.lit ? s.lit(c) : null); api.dirty();
+  const f = focus && card.querySelector(focus) || card.querySelector('.r-step'); f && f.focus({ preventScroll: true });
+}
+function go(d) {
+  const c = R.c, s = R.steps[R.i]; if (d > 0 && s.leave) s.leave(c);
+  let i = R.i + d; while (R.steps[i] && R.steps[i].skip && R.steps[i].skip(c)) i += d;
+  if (i < 0) return;
+  if (i >= R.steps.length) { const id = R.id; if (!R.part) st().finish(D(), id); if (id === 'moon' && !api.still()) KEYS.forEach((k, n) => setTimeout(() => api.revive(k), n * 160)); close(); btn.focus(); return; }
+  R.i = i; c.hint = ''; const n = R.steps[i]; n.enter && n.enter(c); card.scrollTop = 0; render();
+}
+/** Open a ritual. from: a step name to start at (the anchor card opens the Sunday refresh at "This week"). */
+export function openRitual(id, from) {
+  id = id || due(); R = { id, steps: FLOW[id](), i: 0, c: { in: {} } };
+  if (from) { R.steps = R.steps.slice(Math.max(0, R.steps.findIndex(s => s.name === from))); R.title = "This week's anchor"; R.part = true; }
+  const s = R.steps[R.i]; s.enter && s.enter(R.c);
+  card.hidden = false; card.setAttribute('aria-label', TITLE[id]); btn.setAttribute('aria-expanded', 'true'); document.body.classList.add('in-ritual'); render();
+}
+function close() { R = null; card.hidden = true; btn.setAttribute('aria-expanded', 'false'); document.body.classList.remove('in-ritual'); api.lit(null); api.dirty(); label(); }
 
 export function initCheckin(a) {
   api = a;
   const root = document.getElementById('chrome'), nav = root.querySelector('.nav');
-  btn = document.createElement('button');
-  btn.type = 'button'; btn.className = 'checkb'; btn.textContent = 'Check in'; btn.setAttribute('aria-expanded', 'false');
+  btn = document.createElement('button'); btn.type = 'button'; btn.className = 'checkb'; btn.setAttribute('aria-expanded', 'false');
   nav.insertBefore(btn, nav.querySelector('.stillb,.databtn'));
-  strip = document.createElement('div');
-  strip.className = 'rstrip glass'; strip.hidden = true; strip.setAttribute('role', 'region'); strip.setAttribute('aria-label', 'Check in');
-  strip.innerHTML = `<p class="r-step" tabindex="-1">Did any of these happen today?</p><div class="r-chips"></div><p class="r-hint" aria-live="polite"></p>
-    <div class="r-acts"><button type="button" class="r-done">Done</button></div>`;
-  root.append(strip);
-  btn.onclick = () => set(!open);
-  strip.querySelector('.r-done').onclick = () => set(false);
-  strip.querySelector('.r-chips').addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return;
-    if (b.matches('.r-more')) { all = !all; paint(); strip.querySelector('.r-more').focus(); return; }
-    if (b.getAttribute('aria-pressed') === 'true') return;
-    const fed = api.store.log(b.dataset.id, clock.date); if (!fed.length) return;
-    for (const p of fed) api.revive(p);
-    strip.querySelector('.r-hint').textContent = `${b.textContent} feeds ${both(fed.map(p => CREATURE[p]))}.`;
-    paint();
+  card = document.createElement('div'); card.className = 'rstrip glass'; card.hidden = true; card.setAttribute('role', 'region');
+  root.append(card);
+  btn.onclick = () => R ? close() : openRitual();
+  card.addEventListener('click', e => {
+    if (!R) return; const b = e.target.closest('button'); if (!b) return;
+    if (b.matches('.r-next')) return go(1); if (b.matches('.r-back')) return go(-1); if (b.matches('.r-close')) { close(); btn.focus(); return; }
+    const a = b.dataset.a; if (!a) return; const s = R.steps[R.i];
+    if (b.getAttribute('aria-pressed') === 'true' && a === 'log') return;
+    const f = s.act && s.act(R.c, a, b.dataset.v); render(f);
   });
-  addEventListener('keydown', e => { if (open && e.key === 'Escape' && !e.defaultPrevented) { set(false); btn.focus(); e.preventDefault(); } });
-  clock.on(() => { if (open) { sort(); paint(); } }); api.store.on(() => open && paint());
-  const rect = () => open ? strip.getBoundingClientRect() : null;
-  new MutationObserver(() => { if (open && document.body.classList.contains('in-focus')) set(false); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
-  return rect;
-}
-
-/** Activities whose pillar is furthest from care come first. The order is set when the list opens and then holds still. */
-function sort() { order = api.store.activities().map((a, i) => ({ a, i, r: Math.min(...a.feeds.map(p => RANK[api.look(p)])) })).sort((x, y) => x.r - y.r || x.i - y.i).map(x => x.a); }
-function paint() {
-  const done = api.store.logged(clock.date), list = all ? order : order.slice(0, SHORT);
-  strip.querySelector('.r-chips').innerHTML = list.map(a => `<button type="button" data-id="${esc(a.id)}" aria-pressed="${done.includes(a.id)}">${esc(a.name)}</button>`).join('') +
-    (order.length > SHORT ? `<button type="button" class="r-more" aria-expanded="${all}">${all ? 'Fewer' : 'Something else'}</button>` : '');
-  api.dirty();
-}
-function set(on) {
-  open = on; strip.hidden = !on; btn.setAttribute('aria-expanded', String(on)); document.body.classList.toggle('in-ritual', on); api.dirty();
-  if (on) { strip.querySelector('.r-hint').textContent = ''; all = false; sort(); paint(); strip.querySelector('.r-step').focus({ preventScroll: true }); }
+  card.addEventListener('input', e => { const k = e.target.dataset.in; if (!R || !k) return; R.c.in[k] = e.target.value; const s = R.steps[R.i]; s.typing && s.typing(R.c, card); });
+  card.addEventListener('keydown', e => {
+    if (!R || e.key !== 'Enter' || !e.target.dataset.enter) return; e.preventDefault(); const a = e.target.dataset.enter;
+    if (a === 'next') return go(1); const s = R.steps[R.i]; const f = s.act && s.act(R.c, a); render(f);
+  });
+  addEventListener('keydown', e => { if (R && e.key === 'Escape' && !e.defaultPrevented) { close(); btn.focus(); e.preventDefault(); } });
+  clock.on(() => { if (R) close(); label(); }); st().on(label);
+  new MutationObserver(() => { if (R && document.body.classList.contains('in-focus')) close(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  label();
+  return () => R ? card.getBoundingClientRect() : null;
 }

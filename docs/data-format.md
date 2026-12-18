@@ -73,3 +73,11 @@ The one door for a guest. "Load from a file" adds the workouts to Strong body an
 - A logged activity is one entry per pillar it feeds: `{ "d": "2027-01-06", "p": "body", "k": "act", "a": "strength", "t": "Strength session" }`.
 - `days["2027-01-06"].small: true` marks a Small day: nothing fades that day.
 - `born`: the date the pool started. Vitality is worked out from entries of kind `tend` and `act` from that date on; it is never stored.
+
+## Ritual answers (redesign phase 4)
+
+- A typed activity: `{ "d": "...", "p": "home", "k": "act", "a": "free", "t": "Unpacked two boxes" }`.
+- A ritual answer about a pillar: kind `wednesday` or `fullmoon` with `"r": 1` (one per pillar per day; rewording replaces it).
+- `days[date].r`: which rituals were finished that day, for example `{ "anchor": true }`.
+- `days[date].feel`: full moon feelings in words, for example `{ "playful": "Some days" }`. `days[date].find` and `days[date].theme`: the month's find and next month's theme.
+- Clearing a next step is a `next` entry with empty text.

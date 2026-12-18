@@ -216,9 +216,37 @@ body[data-layout=phone] .panel.rise .p-body{animation:pfade .45s ease .45s both}
 .r-acts{display:flex;justify-content:flex-end}
 .rstrip .r-done{background:#FAF6EC;color:#23261F;border:0;border-radius:99px;padding:10px 20px;font:600 14.5px/1 var(--sans);min-height:40px}
 .rstrip :focus-visible{outline:2px solid #FAF6EC;outline-offset:2px}
+/* guided rituals: one question at a time */
+.r-kick{margin:0;font:600 12px/1.2 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--glass-quiet)}
+.r-q{margin:2px 0 0;font:italic 16px/1.35 var(--serif);color:var(--glass-text)}
+.r-row{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+.r-row button,.rstrip .r-back,.rstrip .r-close{background:rgba(238,242,234,.07);border:1px solid rgba(238,242,234,.3);border-radius:99px;padding:.55em 1em;min-height:38px;font:550 14.5px/1.15 var(--sans);color:var(--glass-text);cursor:pointer}
+.r-row .r-yes{background:#FAF6EC;color:#23261F;border-color:#FAF6EC;font-weight:650}
+.rstrip .r-close{border-color:transparent;background:none;color:var(--glass-quiet);text-decoration:underline;text-underline-offset:3px}
+.r-in{flex:1 1 10em;min-width:0;box-sizing:border-box;width:100%;background:rgba(6,12,12,.55);border:1px solid rgba(238,242,234,.34);border-radius:10px;padding:10px 12px;min-height:42px;font:400 16px/1.3 var(--sans);color:var(--glass-text)}
+.r-in::placeholder{color:var(--glass-quiet);opacity:1}
+.r-row .r-in{width:auto}
+.r-who button{display:inline-flex;align-items:center;gap:.45em}
+.r-who .pmark{width:15px;height:15px;flex:none}
+.r-who i{font:italic 13.5px/1 var(--serif);color:var(--glass-quiet);margin-left:.2em}
+.r-who button[aria-pressed=true] i{color:#4b4f42}
+.r-who button[aria-pressed=true]::before,.r-col button[aria-pressed=true]::before{content:none}
+.r-col{flex-direction:column;align-items:stretch}.r-col button{text-align:left;justify-content:flex-start}
+.r-sug button{border-style:dashed}.r-sug[hidden]{display:none}
+.r-paper{background:#FFFDF7;color:#23261F;border-radius:8px;padding:10px 13px;rotate:-.3deg}
+.r-paper .r-at{margin:0;font:500 17px/1.3 var(--serif);display:flex;gap:.45em;align-items:baseline}
+.r-paper .r-aw+.r-at,.r-paper .r-at+.r-at{margin-top:8px}
+.r-paper .pmark{width:15px;height:15px;flex:none;translate:0 2px}
+.r-paper .r-aw{margin:2px 0 0;font:italic 14.5px/1.35 var(--serif);color:#4b4f42}
+.rstrip .r-acts{align-items:center;gap:8px;justify-content:flex-end}
+.rstrip .r-back{margin-right:auto}
+/* the creature a step is about: its label lights */
+.tag.lit{box-shadow:0 0 0 3px #FAF6EC,0 0 22px 6px rgba(250,246,236,.5)}
+.nav .checkb.due{background:#FAF6EC;color:#182220;font-weight:650}
+[data-layout=phone] .checkb .dl{display:none}
 .nav .checkb{box-shadow:inset 0 0 0 1.5px rgba(238,242,234,.55)}
 body.in-focus .nav .checkb{display:none}
 body.in-ritual .ui .anchor{visibility:hidden}
-[data-layout=phone] .rstrip{left:10px;right:10px;width:auto;top:auto;bottom:10px;max-height:44dvh}
+[data-layout=phone] .rstrip{left:10px;right:10px;width:auto;top:auto;bottom:10px;max-height:50dvh}
 body.in-ritual .phone .rockhead{visibility:hidden}
 .glass .hnow{background:var(--glass-text);color:#182220;border:0;border-radius:99px;font-weight:650}

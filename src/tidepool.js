@@ -4,7 +4,7 @@ import {initDial} from './dial.js';
 import {store,WATER} from './data.js';
 import {initDataMenu} from './datamenu.js';
 import {anchorHTML,stripHTML} from './anchor.js';
-import {initCheckin} from './rituals.js';
+import {initCheckin,openRitual} from './rituals.js';
 import {focus,camAt,detail,initFocus,enter as focusEnter,tap as focusTap,step as focusStep,leave as focusLeave,paint as focusPaint} from './focus.js';
 const TAU=Math.PI*2,PI=Math.PI,{sin,cos,hypot,atan2,exp,min,max,pow}=Math;
 const lerp=(a,b,t)=>a+(b-a)*t,clamp=(x,a,b)=>max(a,min(b,x)),sm=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
@@ -237,7 +237,7 @@ class View{
    if(this.mode==='palm'){this.palm.drag=false;if(still){this.palm.ox=-.012*s;this.palm.oy=-.02*s;if(this.palm.peak>=1)tend('body');this.palm.peak=0;}}this.mode=null;this.drawing=false;};
   g.addEventListener('pointerup',up);g.addEventListener('pointercancel',up);g.addEventListener('pointerleave',()=>{this.ptr=null});
   this.el.querySelector('.anchor').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-   if(b.matches('.a-set,.a-add'))setAnchorUI(this.el);else if(b.matches('.a-go'))focusEnter(b.dataset.p);
+   if(b.matches('.a-set,.a-add'))openRitual('anchor','This week');else if(b.matches('.a-go'))focusEnter(b.dataset.p);
    else if(b.matches('.drop')){const it=S.card.items[+b.dataset.i];store.drop(clock.date,+b.dataset.i);if(it&&it.p){const f=this.fpos(it.p);this.ripple(f[0],f[1]);}}});
  }
 
@@ -433,10 +433,6 @@ const stateLine=k=>{const V=S.V.p[k];return V.look+((V.look==='resting'||V.look=
 function refreshS(){const T=store.today(clock.date),V=store.vital(clock.date);S.V=V;S.lv=V.level;S.small=store.small(clock.date);S.tide=S.small?0:1;S.anchor=!!(T.anchor&&T.anchor.dropped);S.A=T.anchor;S.card=store.anchors(clock.date);
  for(const k in NAMES){const l=V.p[k].look;S.look[k]=l;S.st[k]=l==='thriving'?'out':l==='steady'?'settled':'tucked';}}
 // No anchor yet: set one by hand, right on the paper card (the Sunday scene will do this too).
-function setAnchorUI(el){const card=el.querySelector('.anchor');if(card.querySelector('input'))return;const b=card.querySelector('.a-set,.a-add');
- const i=document.createElement('input');i.className='aset';i.placeholder='One big thing for the week';i.setAttribute('aria-label',"This week's anchor");b.hidden=true;b.after(i);i.focus();
- let fin=false;const done=save=>{if(fin)return;fin=true;const v=i.value.trim();i.remove();b.hidden=false;if(save&&v)store.setAnchor(clock.date,v);else{sync();}};
- i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();done(true);}else if(e.key==='Escape'){e.preventDefault();done(false);}});i.addEventListener('blur',()=>done(true));}
 // Where the left column sits, for the panel and the ritual strip (measured at the surface, not while the page is scrolled).
 function measure(){const v=views[0];if(!v||scrollY>0)return;
  // the anchor card must stay clear of the creature labels: tighten it if it reaches one
@@ -467,7 +463,7 @@ initDial();
 const stillBtn=document.createElement('button');stillBtn.type='button';stillBtn.className='stillb';stillBtn.textContent='Still';stillBtn.title='Hold the pool still (reduced motion)';stillBtn.setAttribute('aria-pressed','false');
 document.querySelector('#chrome .nav').append(stillBtn);stillBtn.addEventListener('click',()=>setStill(!still));
 initDataMenu(store);
-checkRect=initCheckin({store,names:NAMES,still:()=>still,look:k=>S.look[k],revive,dirty:()=>{for(const v of views)v.dirty=true;}});
+checkRect=initCheckin({store,names:NAMES,still:()=>still,look:k=>S.look[k],vital:k=>S.V.p[k],revive,lit:k=>{const v=views[0];if(v)for(const q in v.tg)v.tg[q].classList.toggle('lit',q===k);},dirty:()=>{for(const v of views)v.dirty=true;}});
 initFocus({strip:()=>stripHTML(S.card,S.tide===0),model:k=>store.panel(k,clock.date),edit:(k,f,v)=>store.edit(k,f,v,clock.date),addLine:(k,v)=>store.addLine(k,v,clock.date),log:id=>{for(const k of store.log(id,clock.date))revive(k);},names:NAMES,tips:TIPS,state:k=>stateLine(k),still:()=>still,fpos:k=>views[0]?views[0].fpos(k):[0,0],tend:k=>{const v=views[0];v&&v.tapTend(k);},
  tag:k=>views[0]&&k?views[0].tg[k]:null,dirty:()=>{for(const v of views)v.dirty=true;},cut:()=>{app.classList.remove('cut');void app.offsetWidth;app.classList.add('cut');}});
 window.__tidepool={views,S,clock,store}; // handle for tests and reference captures
