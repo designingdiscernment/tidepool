@@ -468,7 +468,7 @@ const stillBtn=document.createElement('button');stillBtn.type='button';stillBtn.
 document.querySelector('#chrome .nav').append(stillBtn);stillBtn.addEventListener('click',()=>setStill(!still));
 initDataMenu(store);
 checkRect=initCheckin({store,names:NAMES,still:()=>still,look:k=>S.look[k],revive,dirty:()=>{for(const v of views)v.dirty=true;}});
-initFocus({strip:()=>stripHTML(S.card,S.tide===0),model:k=>store.panel(k,clock.date),edit:(k,f,v)=>store.edit(k,f,v,clock.date),addLine:(k,v)=>store.addLine(k,v,clock.date),names:NAMES,tips:TIPS,state:k=>stateLine(k),still:()=>still,fpos:k=>views[0]?views[0].fpos(k):[0,0],tend:k=>{const v=views[0];v&&v.tapTend(k);},
+initFocus({strip:()=>stripHTML(S.card,S.tide===0),model:k=>store.panel(k,clock.date),edit:(k,f,v)=>store.edit(k,f,v,clock.date),addLine:(k,v)=>store.addLine(k,v,clock.date),log:id=>{for(const k of store.log(id,clock.date))revive(k);},names:NAMES,tips:TIPS,state:k=>stateLine(k),still:()=>still,fpos:k=>views[0]?views[0].fpos(k):[0,0],tend:k=>{const v=views[0];v&&v.tapTend(k);},
  tag:k=>views[0]&&k?views[0].tg[k]:null,dirty:()=>{for(const v of views)v.dirty=true;},cut:()=>{app.classList.remove('cut');void app.offsetWidth;app.classList.add('cut');}});
 window.__tidepool={views,S,clock,store}; // handle for tests and reference captures
 mount(pick());addEventListener('resize',()=>{const n=pick();if(n!==cur)mount(n);else measure();});if(still)setStill(true);

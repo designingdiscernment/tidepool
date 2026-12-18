@@ -346,3 +346,7 @@ The planner works if Beth is still using it in April. The 2025 monthly ritual la
 ## Built December 18: activities and vitality (redesign phase 2)
 
 Care is the only thing that moves the water. Each pillar's hidden vitality rises with a logged activity or a tending gesture and fades by half in about eight days, to a floor. Four looks: thriving, steady (the designed pool), resting, dormant. One activity from the floor reaches steady, and the creature gets its water and color back in about three seconds. Small day replaces the tide control. The check-in asks "Did any of these happen today?" and does the sorting. No number is shown anywhere.
+
+## Built December 18: pillar panels (redesign phase 3)
+
+Each panel answers, in order: Today (one action, one tap to mark it done), This week (what happened, the anchor in full, the plan, one small next step), Toward (the 2027 compass), History (her lines, each rest and return said gently, activities not started yet), and How this tends the pool (one plain line that names the creature, how it is, and what one more does).

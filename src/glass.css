@@ -149,6 +149,30 @@ html.scrolls body{overflow:visible;height:auto;min-height:100%}
 .p-stages li{grid-template-columns:1fr auto}
 .p-stages em{font:italic 15px/1.35 var(--serif);color:var(--glass-quiet)}
 .panel :focus-visible{outline:2px solid #FAF6EC;outline-offset:2px}
+/* the five sections */
+.p-content h4{margin:0 0 4px;font:600 13px/1.25 var(--sans);color:var(--glass-quiet)}
+.p-field{margin-top:14px}.p-content section>.p-field:first-of-type:nth-child(2){margin-top:0}
+.p-content .p-act{font:500 23px/1.25 var(--serif);margin-bottom:4px}
+.panel .p-do{display:block;width:100%;margin-top:12px;background:#FAF6EC;color:#23261F;border:0;border-radius:999px;padding:13px 18px;min-height:44px;font:650 15px/1 var(--sans);cursor:pointer}
+.p-content .p-did{margin-top:12px;padding:12px 16px;border-radius:999px;border:1px solid rgba(238,242,234,.35);font:600 15px/1 var(--sans);text-align:center}
+.p-did::before{content:"✓ "}
+.p-or{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px}
+.p-or span{flex:0 0 100%;font:600 12.5px/1.2 var(--sans);color:var(--glass-quiet)}
+.p-or button{background:rgba(238,242,234,.07);border:1px solid rgba(238,242,234,.3);border-radius:99px;padding:.45em .9em;min-height:34px;font:500 14px/1.15 var(--sans);color:var(--glass-text);cursor:pointer}
+.p-or button[aria-pressed=true]{background:#FAF6EC;color:#23261F;border-color:#FAF6EC;cursor:default}
+.p-or button[aria-pressed=true]::before{content:"✓ "}
+.p-days li{grid-template-columns:6.4em 1fr}
+/* the anchor is a commitment, so it stays paper, in full */
+.p-anchor{margin-top:12px;padding:12px 14px;border-radius:8px;background:#FFFDF7;color:#23261F;rotate:-.3deg}
+.p-anchor .lab{font:600 11.5px/1.2 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:#5d6152;margin:0 0 4px}
+.p-content .p-anchor .p-atext{font:500 18px/1.3 var(--serif)}
+.p-content .p-anchor .p-asmall,.p-content .p-anchor .p-awhere,.p-anchor li{font:italic 14.5px/1.4 var(--serif);color:#4b4f42}
+.p-anchor ul{margin:6px 0 0;padding:0;list-style:none}
+.p-content .p-drift p:last-child{font:italic 15.5px/1.4 var(--serif);color:var(--glass-quiet)}
+.p-content .p-seeds{color:var(--glass-quiet)}
+.p-more{margin-top:10px}
+.p-tends .pmark{width:20px;height:20px;vertical-align:-3px;margin-right:8px}
+.p-content .p-tends .p-big{font:400 20px/1.4 var(--serif)}
 /* narrow: the pool slides up and the panel becomes cards below it, two columns at tablet widths and one on phones */
 body[data-layout=phone] .panel{margin:42dvh 12px 0;width:auto}
 body[data-layout=phone] .panel .p-glass{display:none}

@@ -26,12 +26,12 @@ const empty = () => ({ app: 'tidepool', version: 1, entries: [], days: {}, weeks
 // ---------- activities and vitality ----------
 // Beth picks activities, never pillars: each activity knows which pillar (or two) it feeds.
 export const DEFAULT_ACTIVITIES = [
-  { id: 'strength', name: 'Strength session', feeds: ['body'] }, { id: 'pilates', name: 'Pilates', feeds: ['body'] }, { id: 'run-rue', name: 'Run with Rue', feeds: ['body'] },
-  { id: 'write15', name: '15 minutes writing', feeds: ['voice'] }, { id: 'idea', name: 'Moved an idea forward', feeds: ['voice'] }, { id: 'publish', name: 'Published something', feeds: ['voice'] },
-  { id: 'move', name: 'Made a deliberate move', feeds: ['lead'] }, { id: 'mentor', name: 'Mentored someone', feeds: ['lead'] }, { id: 'ask', name: 'Asked for what I need', feeds: ['lead'] },
-  { id: 'money', name: 'Money ritual', feeds: ['wealth'] }, { id: 'spend', name: 'Looked at spending', feeds: ['wealth'] },
-  { id: 'outside', name: 'Time outside with someone', feeds: ['play'] }, { id: 'silly', name: 'Built something silly', feeds: ['play'] }, { id: 'pilates-friend', name: 'Pilates with a friend', feeds: ['body', 'play'] },
-  { id: 'move-step', name: 'One move step', feeds: ['home'] }, { id: 'tidy', name: 'Tidied one space', feeds: ['home'] }, { id: 'cook', name: 'Cooked at home', feeds: ['home'] },
+  { id: 'strength', name: 'Strength session', small: 'Ten minutes of strength', feeds: ['body'] }, { id: 'pilates', name: 'Pilates', small: 'Five minutes on the mat', feeds: ['body'] }, { id: 'run-rue', name: 'Run with Rue', small: 'A walk with Rue', feeds: ['body'] },
+  { id: 'write15', name: '15 minutes writing', small: 'One sentence', feeds: ['voice'] }, { id: 'idea', name: 'Moved an idea forward', small: 'One note on the idea', feeds: ['voice'] }, { id: 'publish', name: 'Published something', small: 'One paragraph, shared', feeds: ['voice'] },
+  { id: 'move', name: 'Made a deliberate move', small: 'One thing said out loud', feeds: ['lead'] }, { id: 'mentor', name: 'Mentored someone', small: 'One kind note to someone', feeds: ['lead'] }, { id: 'ask', name: 'Asked for what I need', small: 'One small ask', feeds: ['lead'] },
+  { id: 'money', name: 'Money ritual', small: 'One look at the accounts', feeds: ['wealth'] }, { id: 'spend', name: 'Looked at spending', small: 'One look at this week', feeds: ['wealth'] },
+  { id: 'outside', name: 'Time outside with someone', small: 'A walk with someone', feeds: ['play'] }, { id: 'silly', name: 'Built something silly', small: 'Ten minutes of tinkering', feeds: ['play'] }, { id: 'pilates-friend', name: 'Pilates with a friend', small: 'A stretch with a friend', feeds: ['body', 'play'] },
+  { id: 'move-step', name: 'One move step', small: 'One email about the move', feeds: ['home'] }, { id: 'tidy', name: 'Tidied one space', small: 'One surface cleared', feeds: ['home'] }, { id: 'cook', name: 'Cooked at home', small: 'One simple meal', feeds: ['home'] },
 ];
 // Each pillar has a hidden vitality, 0 to 1. Care raises it at once; days without care let it fade, by half in about eight days,
 // down to a floor, so nothing ever dies. A Small day does not fade. It is never shown as a number: only as one of four looks.
@@ -42,6 +42,38 @@ export const WATER = { thriving: .74, steady: .60, resting: .44, dormant: .30 };
 const CARE = ['tend', 'act'];
 const FORCE = new URLSearchParams(location.search).get('looks');   // ?looks=steady holds every pillar at one look (for the reference frame)
 
+/** Walk the days from the pool's start to s. A gesture counts once a day; each logged activity counts.
+    Returns looks, last care, the water level, and each pillar's finished rests (drifts): [{ from, to }]. */
+function walk(s) {
+  const care = {}; let first = data.born || s;
+  for (const e of data.entries) if (CARE.includes(e.k) && e.d <= s) { const c = care[e.d] = care[e.d] || {}, q = c[e.p] = c[e.p] || [0, 0]; q[e.k === 'act' ? 1 : 0]++; if (e.d < first) first = e.d; }
+  const v = {}, last = {}, lv = [], open = {}, drifts = {}; for (const p of PILLARS) { v[p] = START; drifts[p] = []; }
+  for (let d = parse(first); ; d.setDate(d.getDate() + 1)) {
+    const k = iso(d); if (k > s) break; const c = care[k] || {}, small = !!data.days[k]?.small; let sum = 0;
+    for (const p of PILLARS) {
+      const n = c[p] ? Math.max(1, c[p][1]) : 0;
+      if (n) { if (open[p]) { drifts[p].push({ from: open[p], to: k }); open[p] = null; } v[p] = Math.min(1, v[p] + GAIN + .1 * Math.min(2, n - 1)); last[p] = k; }
+      else if (!small && k !== first) { v[p] = Math.max(FLOOR, v[p] * FADE); if (!open[p] && last[p] && v[p] < .3) open[p] = last[p]; }
+      sum += WATER[lookOf(v[p])];
+    }
+    lv.push(sum / PILLARS.length); if (lv.length > 4) lv.shift();
+  }
+  const out = { p: {}, drifts, level: lv.length ? lv.reduce((a, b) => a + b, 0) / lv.length : WATER.steady };
+  for (const p of PILLARS) {
+    const look = FORCE in WATER ? FORCE : lookOf(v[p]), l = last[p] || null, n = l ? ago(l, s) : null;
+    out.p[p] = { look, last: l, today: l === s, since: l === null ? '' : n === 0 ? 'today' : n === 1 ? 'yesterday' : n < 7 ? DAYN[parse(l).getDay()] : longDay(l) };
+  }
+  if (FORCE in WATER) out.level = WATER[FORCE];
+  return out;
+}
+const longDay = k => parse(k).toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+// The sample year logs an activity wherever it tended, so the panels have something to show. A few are left as seeds.
+const SEEDS = ['ask', 'silly', 'cook', 'pilates-friend'];
+function sampleActs(o) {
+  const add = [];
+  for (const e of o.entries) if (e.k === 'tend') { const L = DEFAULT_ACTIVITIES.filter(a => a.feeds[0] === e.p && !SEEDS.includes(a.id)), d = parse(e.d), w = e.p === 'body' && o.entries.find(x => x.k === 'workout' && x.d === e.d), A = w ? L.find(a => a.id === (/pilates/i.test(w.t) ? 'pilates' : /strength|carries|body/i.test(w.t) ? 'strength' : 'run-rue')) : L[(d.getDate() + d.getMonth() * 3 + e.p.length) % L.length]; add.push({ d: e.d, p: e.p, k: 'act', a: A.id, t: A.name }); }
+  o.entries = o.entries.concat(add).sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0); return o;
+}
 function valid(o) { return o && o.app === 'tidepool' && Array.isArray(o.entries) && o.entries.every(e => e && typeof e.d === 'string' && PILLARS.includes(e.p) && typeof e.k === 'string'); }
 function read() {
   try { const o = JSON.parse(localStorage.getItem(KEY)); if (valid(o)) { o.days = o.days || {}; o.weeks = o.weeks || {}; return o; } } catch (_) { }
@@ -67,7 +99,7 @@ export const store = {
   mode: DEMO ? 'demo' : 'private',
   get problem() { return problem; },
   on(f) { subs.add(f); return () => subs.delete(f); },
-  load() { base = DEMO ? sampleYear() : read(); if (!base.born) base.born = DEMO ? '2026-11-29' : iso(new Date()); data = base; },
+  load() { base = DEMO ? sampleActs(sampleYear()) : read(); if (!base.born) base.born = DEMO ? '2026-11-29' : iso(new Date()); data = base; },
   /** Preview writes to a copy that is dropped when it ends. */
   sandbox(on) { const want = on ? (data === base ? JSON.parse(JSON.stringify(base)) : data) : base; if (want !== data) { data = want; emit(); } },
   get sandboxed() { return data !== base; },
@@ -79,26 +111,7 @@ export const store = {
     return { tide: data.days[s]?.tide ?? 1, st, anchor: A ? { text: A.t, small: A.s || A.t, head: wk.h || A.h || null, dropped: !!(A.dropped && A.dropped <= s) } : null };
   },
   /** Care on a given date: each pillar's look and when it was last cared for, and the pool's water level. No numbers leave here except the level. */
-  vital(date) {
-    const s = at(date), care = {}; let first = data.born || s;
-    for (const e of data.entries) if (CARE.includes(e.k) && e.d <= s) { (care[e.d] = care[e.d] || {})[e.p] = (care[e.d][e.p] || 0) + 1; if (e.d < first) first = e.d; }
-    const v = {}, last = {}, lv = []; for (const p of PILLARS) v[p] = START;
-    for (let d = parse(first); ; d.setDate(d.getDate() + 1)) {
-      const k = iso(d); if (k > s) break; const c = care[k] || {}, small = !!data.days[k]?.small; let sum = 0;
-      for (const p of PILLARS) {
-        if (c[p]) { v[p] = Math.min(1, v[p] + GAIN + .1 * Math.min(2, c[p] - 1)); last[p] = k; } else if (!small && k !== first) v[p] = Math.max(FLOOR, v[p] * FADE);
-        sum += WATER[lookOf(v[p])];
-      }
-      lv.push(sum / PILLARS.length); if (lv.length > 4) lv.shift();
-    }
-    const out = { p: {}, level: lv.length ? lv.reduce((a, b) => a + b, 0) / lv.length : WATER.steady };
-    for (const p of PILLARS) {
-      const look = FORCE in WATER ? FORCE : lookOf(v[p]), l = last[p] || null, n = l ? ago(l, s) : null;
-      out.p[p] = { look, last: l, today: l === s, since: l === null ? '' : n === 0 ? 'today' : n === 1 ? 'yesterday' : n < 7 ? DAYN[parse(l).getDay()] : parse(l).toLocaleDateString('en-US', { month: 'long', day: 'numeric' }) };
-    }
-    if (FORCE in WATER) out.level = WATER[FORCE];
-    return out;
-  },
+  vital(date) { const w = walk(at(date)); return { p: w.p, level: w.level }; },
   /** The activity list: hers once she edits it, the defaults until then. */
   activities() { return data.activities || DEFAULT_ACTIVITIES; },
   /** Log an activity for the day. It feeds each of its pillars. Returns the pillars it fed (none if it was already logged today). */
@@ -117,25 +130,43 @@ export const store = {
     if (shown.length) return { state: 'set', ahead, last: [], items: shown.map((A, i) => {
       const dr = A.dropped && A.dropped <= s ? DAYN[parse(A.dropped).getDay()] : null; let where = '';
       for (const [d, t] of A.log || []) if (d <= s) where = t;
-      return { i, text: A.t, small: A.s || A.t, p: A.p || null, dropped: dr, where: dr ? '' : where || (ahead ? 'Starts Monday.' : 'Not started yet.') };
+      return { i, text: A.t, small: A.s || A.t, p: A.p || null, log: (A.log || []).filter(x => x[0] <= s), dropped: dr, where: dr ? '' : where || (ahead ? 'Starts Monday.' : 'Not started yet.') };
     }) };
     const prev = ahead ? monday(date) : iso(new Date(parse(tw).getTime() - 7 * 864e5 + 36e5));
     return { state: 'invite', ahead, items: [], last: anchorsOf(data.weeks[prev]).map(A => ({ text: A.t, p: A.p || null, done: !!(A.dropped && A.dropped <= s) })) };
   },
-  /** One pillar's panel on a given date. */
+  /** One pillar's panel on a given date: today's one action, this week, toward, history, and how it stands in the pool. */
   panel(p, date) {
-    const s = at(date), mon = monday(date), wk = data.weeks[mon];
-    let week = wk?.notes?.[p];
-    if (!week) { const ds = []; for (const e of data.entries) if (e.p === p && CARE.includes(e.k) && e.d >= mon && e.d <= s) { const n = DAYN[parse(e.d).getDay()]; if (!ds.includes(n)) ds.push(n); } week = ds.length ? WEEKLINE[p](list(ds)) : 'Not yet this week.'; }
-    const traces = mine(p, Object.keys(TRACE), s).slice(-80).reverse().map(e => ({ d: e.d, kind: TRACE[e.k], t: e.t }));
-    let linked;
+    const s = at(date), mon = monday(date), wk = data.weeks[mon], end = iso(new Date(parse(mon).getTime() + 6 * 864e5)), W = walk(s), V = W.p[p], small = this.small(date);
+    // today: one concrete action. The activity for this pillar that has waited longest; the day picks among ties.
+    const acts = this.activities().filter(a => a.feeds.includes(p)), done = this.logged(date), lastOf = {};
+    for (const e of data.entries) if (e.k === 'act' && e.p === p && e.d <= s) lastOf[e.a] = e.d;
+    const dn = parse(s).getDate(), order = acts.map((a, i) => ({ a, i })).sort((x, y) => (y.a.feeds[0] === p) - (x.a.feeds[0] === p) || (lastOf[x.a.id] || '').localeCompare(lastOf[y.a.id] || '') || ((x.i + dn) % acts.length) - ((y.i + dn) % acts.length)).map(x => x.a);
+    const pickA = order.find(a => done.includes(a.id) && lastOf[a.id] === s) || order.find(a => lastOf[a.id]) || order[0];
+    const plan = data.entries.find(e => e.p === p && e.k === 'workout' && e.d === s);
+    const action = pickA ? { id: pickA.id, name: small ? pickA.small || pickA.name : pickA.name, done: done.includes(pickA.id), note: plan ? 'On the plan today: ' + plan.t + '.' : '' } : null;
+    const others = order.filter(a => a !== pickA).map(a => ({ id: a.id, name: a.name, done: done.includes(a.id) }));
+    // this week
+    const did = []; for (const e of data.entries) if (e.p === p && e.k === 'act' && e.d >= mon && e.d <= s) did.push([e.d, e.t]);
+    const tended = []; if (!did.length) for (const e of data.entries) if (e.p === p && e.k === 'tend' && e.d >= mon && e.d <= s) { const n = DAYN[parse(e.d).getDay()]; if (!tended.includes(n)) tended.push(n); }
+    const C = this.anchors(date), anchors = C.items.filter(a => a.p === p).map(a => ({ ...a, ahead: C.ahead }));
+    const workouts = p === 'body' ? data.entries.filter((e, i, a) => e.p === 'body' && e.k === 'workout' && e.d >= mon && e.d <= end && a.findIndex(x => x.k === 'workout' && x.d === e.d && x.t === e.t) === i) : null;
+    const week = { note: wk?.notes?.[p] || '', did, tended: tended.length ? WEEKLINE[p](list(tended)) : '', anchors, next: latest(p, 'next', s)?.t || '',
+      plan: workouts && workouts.length ? { title: "This week's workouts", note: workouts.some(e => e.x === 'reset') ? 'From the weekly reset' : null, items: workouts.map(e => [e.d, e.t]) } : null };
+    // toward
+    let linked = null;
     if (p === 'lead') linked = { title: 'Moves made this month', items: mine('lead', ['move'], s).filter(e => e.d.slice(0, 7) === s.slice(0, 7)).map(e => [e.d, e.t]), none: 'None logged this month yet.' };
-    else if (p === 'body') { const end = iso(new Date(parse(mon).getTime() + 6 * 864e5)); const w = data.entries.filter(e => e.p === 'body' && e.k === 'workout' && e.d >= mon && e.d <= end); linked = { title: "This week's workouts", note: w.some(e => e.x === 'reset') ? 'From the weekly reset' : null, items: w.map(e => [e.d, e.t]), none: 'No workouts planned this week.' }; }
     else if (p === 'voice') { const st = staged('voice', 'stage', s); linked = { title: 'Ideas by stage', note: st.length ? 'From the Notion Content database' : null, stages: st, none: 'Idea stages show up here once the Notion link is on.' }; }
     else if (p === 'wealth') linked = { title: null, note: 'Nothing else lives here. No balances, ever.' };
     else if (p === 'play') linked = { title: 'Recent outings and builds', items: mine('play', ['outing'], s).slice(-4).reverse().map(e => [e.d, e.t]), none: 'Nothing logged yet.' };
-    else linked = { title: 'Move steps, in order', stages: staged('home', 'step', s), none: 'No move steps yet.' };
-    return { compass: latest(p, 'compass', s)?.t || '', next: latest(p, 'next', s)?.t || '', week, traces, linked };
+    else if (p === 'home') linked = { title: 'Move steps, in order', stages: staged('home', 'step', s), none: 'No move steps yet.' };
+    // history: her own lines, the times it rested and came back, and what has not been started
+    const traces = mine(p, Object.keys(TRACE), s).map(e => ({ d: e.d, kind: TRACE[e.k], t: e.t }));
+    for (const r of W.drifts[p]) traces.push({ d: r.to, kind: 'Came back', t: `Back after resting since ${longDay(r.from)}.`, drift: true });
+    traces.sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : 0);
+    const ever = new Set(data.entries.filter(e => e.k === 'act' && e.d <= s).map(e => e.a));
+    return { look: V.look, since: V.since, today: V.today, small, action, others, week, compass: latest(p, 'compass', s)?.t || '', next: week.next, linked,
+      traces: traces.slice(0, 80), seeds: acts.filter(a => !ever.has(a.id)).map(a => a.name) };
   },
 
   // ---------- writes: dated by the clock, saved unless this is the demo or a preview ----------
