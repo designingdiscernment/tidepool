@@ -6,12 +6,14 @@
 <meta name="theme-color" content="#1c1d1b">
 <title>Beth's Tidepool</title>
 <meta name="description" content="A private planner where six ambition pillars live in a tide pool.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Doto:wght@700;900&family=Hanken+Grotesk:wght@400;550;650&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
+<link rel="preload" href="./src/fonts/Onest-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./src/fonts/YoungSerif-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./src/tokens.css">
+<link rel="stylesheet" href="./src/bundle.css">
 <link rel="stylesheet" href="./src/styles.css">
 <link rel="stylesheet" href="./src/glass.css">
 </head>
-<body>
+<body class="tp-root">
 <h1 class="vh">Beth's Tidepool: today</h1>
 <main id="app" class="dev" aria-label="Today"></main>
 
@@ -19,7 +21,7 @@
 <template id="t-desk">
       <canvas class="cr" aria-hidden="true"></canvas><canvas class="gl" role="img" aria-label="A rocky tide pool seen from above, with an octopus, a sea palm, a sea star, an anemone with its clownfish, an abalone and a hermit crab"></canvas>
       <div class="frame"><div class="ui">
-        <div class="leftcol"><div class="rockhead"><p>Wednesday, January 6</p><h2><span class="h-a">One essay, out of your head.</span><em class="h-b">The rest can float today.</em></h2><button class="smallb" type="button" aria-pressed="false" title="Less to give today: smallest versions, and nothing fades">Small day</button></div>
+        <div class="leftcol"><div class="rockhead"><p>Wednesday, January 6</p><h2><span class="h-a">One essay, out of your head.</span><span class="h-b">The rest can float today.</span></h2><button class="smallb" type="button" aria-pressed="false" title="Less to give today: smallest versions, and nothing fades">Small day</button></div>
           <div class="anchor paper"></div></div>
       </div></div>
       <div class="landing" aria-hidden="true"><p class="l1">Beth's Tidepool</p><p class="l2">Inhabit</p></div>
@@ -29,7 +31,7 @@
 <template id="t-phone">
       <canvas class="cr" aria-hidden="true"></canvas><canvas class="gl" role="img" aria-label="The same tide pool, arranged for a phone"></canvas>
       <div class="frame"><div class="ui">
-        <div class="rockhead"><p>Wednesday, January 6</p><h2><span class="h-a">One essay, out of your head.</span><em class="h-b">The rest can float today.</em></h2><button class="smallb" type="button" aria-pressed="false" title="Less to give today: smallest versions, and nothing fades">Small day</button></div>
+        <div class="rockhead"><p>Wednesday, January 6</p><h2><span class="h-a">One essay, out of your head.</span><span class="h-b">The rest can float today.</span></h2><button class="smallb" type="button" aria-pressed="false" title="Less to give today: smallest versions, and nothing fades">Small day</button></div>
         <div class="anchor paper"></div>
       </div></div>
       <div class="landing" aria-hidden="true"><p class="l1">Beth's Tidepool</p><p class="l2">Inhabit</p></div>

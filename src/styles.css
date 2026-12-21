@@ -1,8 +1,9 @@
 /* The pool fills the window. .frame is the pool's own rectangle inside it; everything in .ui is placed against that. */
 :root{--page:#131517;--page2:#1b1e20;--text:#ece7d8;--quiet:#a7ab9c;--paper:#f4efe1;--ink:#22251d;--olive:#5c6b2f;--olive-lit:#b3c074;--line:#34383a;
---sans:"Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;--serif:"Newsreader",Georgia,"Times New Roman",serif;--dot:"Doto","Courier New",monospace;color-scheme:dark}
+color-scheme:dark}
 *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
-body{background:var(--page);color:var(--text);font:400 16px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+body{background:var(--page);color:var(--text);font:400 15px/1.45 var(--font-sans);-webkit-font-smoothing:antialiased}
+i,em{font-style:normal}
 button{font:inherit;cursor:pointer}
 :focus-visible{outline:2px solid var(--olive-lit);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -18,11 +19,12 @@ button{font:inherit;cursor:pointer}
 .leftcol>*{position:static}
 .rockhead{color:#f3eee0;text-shadow:0 1px 2px rgba(0,0,0,.7),0 0 22px rgba(0,0,0,.55);background:radial-gradient(closest-side,rgba(12,12,10,.42),transparent)}
 .rockhead p{margin:0 0 .5em;color:#d9d6c6}
-.rockhead h2{margin:0;font-weight:650;line-height:1.06;letter-spacing:-.02em;text-wrap:balance}
-.rockhead h2 em{display:block;font:italic 400 1.02em/1.1 var(--serif);letter-spacing:-.01em}
+/* Headline: a Young Serif line, then a light Onest line at the same size. */
+.rockhead h2{margin:0;font:400 1em/1.06 var(--font-serif);letter-spacing:-.015em;text-wrap:balance}
+.rockhead h2 .h-b{display:block;font:350 1em/1.06 var(--font-sans);letter-spacing:-.01em}
 .paper{background:linear-gradient(175deg,#f8f3e5,#ebe4d1);color:var(--ink);border-radius:3px 6px 4px 7px;box-shadow:.25em .6em 1.3em rgba(0,0,0,.42),inset 0 0 0 1px rgba(60,70,50,.14),inset 0 -.7em 1.1em rgba(92,118,110,.16);transform:rotate(var(--r,0deg))}
 .lab{margin:0 0 .35em;color:#5a5e4f}
-.atext{margin:0;font:500 1em/1.18 var(--serif);text-wrap:balance}
+.atext{margin:0;font:500 1em/1.18 var(--font-sans);text-wrap:balance}
 /* The anchor card: one or two big things for the week. Paper, in a fixed place; it never floats over the pool. */
 .anchor{pointer-events:auto}
 .alist{list-style:none;margin:0;padding:0;display:grid;gap:.75em}
@@ -32,33 +34,34 @@ button{font:inherit;cursor:pointer}
 button.a-go:hover .atext{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
 .pmark{width:1.15em;height:1.15em;flex:none;fill:none;stroke:var(--olive);stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round;margin-top:.12em}
 .a-go .pmark{font-size:1.25em}
-.a-where{margin:0;font:italic 400 1.04em/1.3 var(--serif);color:#4d5143}
+.a-where{margin:0;font:400 1.04em/1.3 var(--font-sans);color:#4d5143}
 .a-item .drop{padding:.3em .95em;min-height:30px;font-size:.92em}
 .is-done .atext{color:#5a5e4f}.is-done .a-where{color:var(--olive)}
 .a-set{background:var(--ink);color:var(--paper);border:0;border-radius:99px;padding:.6em 1.2em;font-weight:550;min-height:38px}
 .a-add{display:block;background:none;border:0;padding:.7em 0 0;color:#4d5143;font-weight:550;text-decoration:underline;text-underline-offset:3px}
 .a-lastlab{margin-top:1.1em}
 .alast{list-style:none;margin:0;padding:0;display:grid;gap:.35em;opacity:.66}
-.alast li{display:flex;gap:.45em;align-items:flex-start}.alast span{flex:1;font-family:var(--serif);font-size:1.08em;line-height:1.25}.alast em{font:italic 400 1.04em/1.25 var(--serif);white-space:nowrap}
+.alast li{display:flex;gap:.45em;align-items:flex-start}.alast span{flex:1;font-family:var(--font-sans);font-size:1.08em;line-height:1.25}.alast em{font:400 1.04em/1.25 var(--font-sans);white-space:nowrap}
 .a-stretch{margin:.8em 0 0;padding-top:.7em;border-top:1px solid rgba(35,38,31,.15);line-height:1.35}
 .drop{pointer-events:auto;background:var(--ink);color:var(--paper);border:0;border-radius:99px;padding:.55em 1.1em;font-weight:550;min-height:36px}
-.drop:disabled{background:none;color:var(--olive);box-shadow:inset 0 0 0 1.5px var(--olive);cursor:default;font-family:var(--serif);font-style:italic}
+.drop:disabled{background:none;color:var(--olive);box-shadow:inset 0 0 0 1.5px var(--olive);cursor:default;font-family:var(--font-sans);font-style:normal}
 .week{list-style:none;margin:0;display:grid;grid-template-columns:repeat(7,1fr);text-align:center}
 .week li{display:flex;flex-direction:column;align-items:center;gap:.1em;border-radius:.5em;padding:.3em 0}
-.week span{font:900 1em/1 var(--dot);font-variant-numeric:tabular-nums}
+.week span{font:900 1em/1 var(--font-dot);font-variant-numeric:tabular-nums}
 .week .on{background:var(--ink);color:#d9e26a}.week .on small{color:#d8d5c8}
 .tide{margin:0;padding:.28em;border:0;display:flex;pointer-events:auto;gap:.2em}
 .tide legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .tide button{flex:1;background:none;border:0;color:var(--ink);border-radius:.45em;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;min-height:40px;padding:.3em .5em}
-.tide button b{font-weight:650}.tide button small{font:700 .82em/1.2 var(--dot);color:#555a49;white-space:nowrap}
+.tide button b{font-weight:650}.tide button small{font:900 .82em/1.2 var(--font-dot);color:#555a49;white-space:nowrap}
 .tide button[aria-pressed=true]{background:var(--olive);color:#fffdf7}.tide button[aria-pressed=true] small{color:#e6ebcf}
 .tag{display:flex;align-items:center;gap:.45em;transform:translate(-50%,-50%);background:rgba(244,239,225,.94);color:var(--ink);border:0;border-radius:99px;padding:.22em .7em .22em .5em;white-space:nowrap;box-shadow:0 .2em .6em rgba(0,0,0,.4);transition:opacity .8s}
-.tag b{font-weight:650}.tag i{font:italic 400 1em var(--serif);color:#4d5143}
+.tag b{font-weight:650}.tag i{font:400 1em var(--font-sans);color:#4d5143}
 button.tag{pointer-events:auto;box-shadow:0 .2em .6em rgba(0,0,0,.4),inset 0 0 0 1.5px var(--olive)}
 .pip{width:.62em;height:.62em;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--olive);flex:none}
 [data-st=out] .pip{background:var(--olive)}[data-st=settled] .pip{background:linear-gradient(90deg,var(--olive) 50%,transparent 50%)}
 .landing{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:.2em;background:linear-gradient(160deg,#dfe6e0,#bfcdc6);color:#1c2520;opacity:0;pointer-events:none}
-.landing p{margin:0}.landing .l1{font:500 1em/1.05 var(--serif);letter-spacing:-.015em}.landing .l2{font:italic 400 .5em var(--serif);color:#44523f}
+/* The wordmark is the one place Syne appears. */
+.landing p{margin:0}.landing .l1{font:700 1em/.95 var(--font-mark)}.landing .l2{font:350 .42em/1.3 var(--font-sans);color:#44523f}
 .play .landing{animation:land 3.6s ease both}.play .ui{animation:uiin 3.6s ease both}
 @keyframes land{0%,42%{opacity:1}100%{opacity:0}}@keyframes uiin{0%,58%{opacity:0}100%{opacity:1}}
 
@@ -70,7 +73,7 @@ button.tag{pointer-events:auto;box-shadow:0 .2em .6em rgba(0,0,0,.4),inset 0 0 0
 .desk .rockhead h2{font-size:clamp(19px,3.25cqw,46px)}
 .desk .anchor{width:max(72%,270px);padding:.9em 1.15em 1em;--r:-.6deg}
 .desk .atext{font-size:clamp(15px,1.5cqw,21px)}
-.desk .landing{font-size:clamp(30px,6cqw,84px)}
+.desk .landing{font-size:clamp(30px,4.45cqw,64px)}
 
 .phone .ui{font-size:clamp(10.5px,3.3cqw,13px)}
 .phone .rockhead{left:6%;top:7.4%;width:88%}
@@ -81,9 +84,9 @@ button.tag{pointer-events:auto;box-shadow:0 .2em .6em rgba(0,0,0,.4),inset 0 0 0
 .phone .atext{font-size:clamp(15px,4.7cqw,18px)}
 .phone .alist{gap:.55em}.phone .a-item+.a-item{padding-top:.55em}
 .phone .tag i{display:none}.phone .tag{padding:.2em .65em .2em .45em}
-.phone .landing{font-size:clamp(28px,11.5cqw,44px)}
+.phone .landing{font-size:clamp(28px,10cqw,40px)}
 
-.anchor .aset{display:block;width:100%;box-sizing:border-box;margin:.35em 0 .5em;font:400 1.1em/1.3 var(--serif);color:inherit;background:rgba(35,38,31,.06);border:1px solid rgba(35,38,31,.25);border-radius:6px;padding:.4em .5em}
+.anchor .aset{display:block;width:100%;box-sizing:border-box;margin:.35em 0 .5em;font:400 1.1em/1.3 var(--font-sans);color:inherit;background:rgba(35,38,31,.06);border:1px solid rgba(35,38,31,.25);border-radius:6px;padding:.4em .5em}
 /* tight: when the card would reach a creature label it drops its label line and sets smaller */
 .desk .anchor.tight{font-size:.9em;padding:.7em 1em .75em}
 .desk .anchor.tight>.lab:first-child{display:none}
