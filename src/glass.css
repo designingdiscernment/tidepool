@@ -2,6 +2,14 @@
    Wet, dark-tinted glass that blurs the pool behind it. Text on glass never moves.
    The tint is dark enough that pale text keeps 4.5:1 over the brightest caustic behind it. */
 :root{--fw:min(100vw,160dvh)}
+/* Light. data-theme (morning, noon, golden, night) is set on <html> from the clock or the time dial; tokens.css holds each theme's colors.
+   The lit edge is drawn from --tp-cx / --tp-cy, which tidepool.js sets from the shader's sun direction. bundle.css has four fixed directions as the fallback. */
+html:root{--edge-c:rgba(228,250,240,.55);--edge-t:rgba(228,250,240,.248);
+  --glass-edge:inset calc(var(--tp-cx)*1.8px) calc(var(--tp-cy)*1.8px) 0 var(--edge-c),inset 0 0 0 1px rgba(190,230,215,.08);
+  --tile-edge:inset calc(var(--tp-cx)*1px) calc(var(--tp-cy)*1px) 0 var(--edge-t),inset 0 0 0 1px rgba(190,230,215,.08)}
+html[data-theme=morning]{--edge-c:rgba(255,214,206,.55);--edge-t:rgba(255,214,206,.248)}
+html[data-theme=golden]{--edge-c:rgba(255,204,140,.62);--edge-t:rgba(255,204,140,.279)}
+html[data-theme=night]{--edge-c:rgba(170,198,255,.34);--edge-t:rgba(170,198,255,.153)}
 
 .glass{position:relative;color:var(--ink);background:linear-gradient(var(--tp-wash-angle),var(--sun-wash),rgba(0,0,0,0) 44%),linear-gradient(180deg,var(--glass-top),var(--glass-bottom) 55%);
   -webkit-backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-saturate));backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-saturate));box-shadow:var(--glass-edge)}

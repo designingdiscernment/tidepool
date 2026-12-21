@@ -126,7 +126,7 @@ const REF_DOY = 6; // January 6: the reference frame's day, where the season add
 const doy = d => Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(d.getFullYear(), 0, 1)) / 864e5) + 1;
 const height = n => .5 - .5 * Math.cos(2 * Math.PI * (n + 10) / 365); // 0 at the winter solstice, 1 at the summer one
 
-/** Light for a moment. Returns the keys above, blended, plus `phase` in words. */
+/** Light for a moment. Returns the keys above, blended, plus `phase` in words and `theme` (morning, noon, golden, night). */
 export function lightAt(d) {
   const h = d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
   let i = 0; while (i < KEYS.length - 2 && h >= KEYS[i + 1][0]) i++;
@@ -143,5 +143,7 @@ export function lightAt(d) {
     out.caust = out.caust.map(v => v * (1 + .2 * s));
   }
   out.phase = h < 4.9 || h >= 19.6 ? 'night' : h < 8 ? 'dawn' : h < 16 ? 'day' : h < 19 ? 'golden hour' : 'dusk';
+  // The design system's four light themes (docs/design-system/light.md). Glass takes its edge, wash and caustic from this.
+  out.theme = h < 5 || h >= 19 ? 'night' : h < 8 ? 'morning' : h < 16 ? 'noon' : 'golden';
   return out;
 }

@@ -439,7 +439,11 @@ function measure(){const v=views[0];if(!v||scrollY>0)return;
  const card=v.el.querySelector('.anchor');if(v.name==='desk'){card.classList.remove('tight');const c=card.getBoundingClientRect();for(const k in v.tg){const t=v.tg[k].getBoundingClientRect();if(c.bottom>t.top-10&&c.right>t.left-6&&c.top<t.bottom){card.classList.add('tight');break;}}}
  const h=v.el.querySelector('.rockhead').getBoundingClientRect(),R=document.documentElement.style,pw=max(320,min(440,innerWidth*.36));
  R.setProperty('--colx',h.left+'px');R.setProperty('--coly',h.bottom+'px');R.setProperty('--pw',pw+'px');focus.x0=h.left+pw;}
-function sync(){for(const v of views){const el=v.el,low=S.small;el.dataset.tide=low?'small':'mid';
+// Glass takes its light from the hour: the theme names the colors, and the lit edge, wash and caustic
+// follow the same sun direction the shader gets (uLd), so the glass and the pool always agree.
+function relight(){const R=document.documentElement,l=LIGHT.ld,n=hypot(l[0],l[1])||1,cx=-l[0]/n,cy=-l[1]/n;R.dataset.theme=LIGHT.theme;
+ R.style.setProperty('--tp-cx',cx.toFixed(3));R.style.setProperty('--tp-cy',cy.toFixed(3));R.style.setProperty('--tp-wash-angle',(Math.atan2(cx,-cy)*180/PI).toFixed(1)+'deg');}
+function sync(){relight();for(const v of views){const el=v.el,low=S.small;el.dataset.tide=low?'small':'mid';
   el.querySelectorAll('.tide button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.t===S.tide)));
   el.querySelector('.rockhead p').textContent=fmtDay(clock.date);
   const rt=rituals(clock.date);el.dataset.rituals=Object.keys(rt).filter(k=>rt[k]).join(' ');el.dataset.phase=LIGHT.phase;el.classList.toggle('dim',LIGHT.paper<.995);el.style.setProperty('--paper-dim',LIGHT.paper.toFixed(3));
