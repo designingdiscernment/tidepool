@@ -181,7 +181,7 @@ export const store = {
     for (const r of W.drifts[p]) traces.push({ d: r.to, kind: 'Came back', t: `Back after resting since ${longDay(r.from)}.`, drift: true });
     traces.sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : 0);
     const ever = new Set(data.entries.filter(e => e.k === 'act' && e.d <= s).map(e => e.a));
-    return { look: V.look, since: V.since, today: V.today, small, action, others, week, compass: latest(p, 'compass', s)?.t || '', next: week.next, linked,
+    return { look: V.look, since: V.since, today: V.today, back: W.drifts[p].some(r => r.to === s), small, action, others, week, compass: latest(p, 'compass', s)?.t || '', next: week.next, linked,
       traces: traces.slice(0, 80), seeds: acts.filter(a => !ever.has(a.id)).map(a => a.name) };
   },
 
