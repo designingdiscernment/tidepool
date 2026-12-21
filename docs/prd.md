@@ -223,6 +223,8 @@ The mockups below show the first layout only. The live build is at [designingdis
 
 ### Visual language
 
+> Replaced on December 20 by the design system in `docs/design-system/` (type, color, materials, light, layout, components). The table below is the starting point it grew from, kept for history.
+
 | Element | Choice | Where it comes from |
 | --- | --- | --- |
 | Page | Parchment `#FAF6EC`, cards `#FFFDF7`, ink `#23261F` | Light theme of bethdoes.design, warmth of Routine Tracker |
