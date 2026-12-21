@@ -1,15 +1,15 @@
 /* The pool fills the window. .frame is the pool's own rectangle inside it; everything in .ui is placed against that. */
-:root{--page:#131517;--page2:#1b1e20;--text:#ece7d8;--quiet:#a7ab9c;--paper:#f4efe1;--ink:#22251d;--olive:#5c6b2f;--olive-lit:#b3c074;--line:#34383a;
-color-scheme:dark}
+:root{color-scheme:dark}
+/* Colors, type, spacing and radii come from tokens.css (docs/design-system). Paper is for commitments; glass is in glass.css. */
 *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
-body{background:var(--page);color:var(--text);font:400 15px/1.45 var(--font-sans);-webkit-font-smoothing:antialiased}
+body{background:var(--pool-bench);color:var(--ink);font:400 15px/1.45 var(--font-sans);-webkit-font-smoothing:antialiased}
 i,em{font-style:normal}
 button{font:inherit;cursor:pointer}
-:focus-visible{outline:2px solid var(--olive-lit);outline-offset:2px}
+:focus-visible{outline:2px solid var(--seafoam);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.dev{position:fixed;inset:0;height:100dvh;container-type:inline-size;overflow:hidden;background:#1c1d1b radial-gradient(120% 90% at 60% 60%,#17302f 0,#16211f 38%,#262623 62%,#34322c 100%);isolation:isolate;user-select:none;-webkit-user-select:none}
+.dev{position:fixed;inset:0;height:100dvh;container-type:inline-size;overflow:hidden;background:var(--pool-bench) radial-gradient(120% 90% at 60% 60%,var(--pool-deep) 0,#16211f 38%,#262623 62%,#34322c 100%);isolation:isolate;user-select:none;-webkit-user-select:none}
 .frame{position:absolute;container-type:inline-size;pointer-events:none}
 .dev canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .dev .cr{visibility:hidden}.dev.nogl .cr{visibility:visible}.dev.nogl .gl{display:none}
@@ -17,14 +17,15 @@ button{font:inherit;cursor:pointer}
 .ui{position:absolute;inset:0;pointer-events:none}
 .ui>*{position:absolute}
 .leftcol>*{position:static}
-.rockhead{color:#f3eee0;text-shadow:0 1px 2px rgba(0,0,0,.7),0 0 22px rgba(0,0,0,.55);background:radial-gradient(closest-side,rgba(12,12,10,.42),transparent)}
-.rockhead p{margin:0 0 .5em;color:#d9d6c6}
+.rockhead{color:var(--ink);text-shadow:0 1px 2px rgba(0,0,0,.7),0 0 22px rgba(0,0,0,.55);background:radial-gradient(closest-side,rgba(12,12,10,.42),transparent)}
+.rockhead p{margin:0 0 .5em;color:var(--ink-soft)}
 /* Headline: a Young Serif line, then a light Onest line at the same size. */
 .rockhead h2{margin:0;font:400 1em/1.06 var(--font-serif);letter-spacing:-.015em;text-wrap:balance}
 .rockhead h2 .h-b{display:block;font:350 1em/1.06 var(--font-sans);letter-spacing:-.01em}
-.paper{background:linear-gradient(175deg,#f8f3e5,#ebe4d1);color:var(--ink);border-radius:3px 6px 4px 7px;box-shadow:.25em .6em 1.3em rgba(0,0,0,.42),inset 0 0 0 1px rgba(60,70,50,.14),inset 0 -.7em 1.1em rgba(92,118,110,.16);transform:rotate(var(--r,0deg))}
-.lab{margin:0 0 .35em;color:#5a5e4f}
-.atext{margin:0;font:500 1em/1.18 var(--font-sans);text-wrap:balance}
+/* Paper: matte, uneven corners, a half-degree tilt, and the one real drop shadow in the app. */
+.paper{background:linear-gradient(175deg,var(--paper),var(--paper-shade));color:var(--paper-ink);border-radius:6px 8px 7px 9px;box-shadow:var(--paper-lift),inset 0 0 0 1px rgba(60,70,50,.14);transform:rotate(var(--r,-.5deg))}
+.lab{margin:0 0 4px;font:400 12px/1.3 var(--font-sans);color:var(--paper-muted)}
+.atext{margin:0;font:550 15px/1.35 var(--font-sans);text-wrap:balance}
 /* The anchor card: one or two big things for the week. Paper, in a fixed place; it never floats over the pool. */
 .anchor{pointer-events:auto}
 .alist{list-style:none;margin:0;padding:0;display:grid;gap:.75em}
@@ -32,33 +33,25 @@ button{font:inherit;cursor:pointer}
 .a-item+.a-item{border-top:1px solid rgba(35,38,31,.15);padding-top:.75em}
 .a-go{grid-column:1/-1;display:flex;align-items:flex-start;gap:.5em;margin:0;padding:0;background:none;border:0;color:inherit;text-align:left;font:inherit}
 button.a-go:hover .atext{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
-.pmark{width:1.15em;height:1.15em;flex:none;fill:none;stroke:var(--olive);stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round;margin-top:.12em}
-.a-go .pmark{font-size:1.25em}
-.a-where{margin:0;font:400 1.04em/1.3 var(--font-sans);color:#4d5143}
+.pmark{width:16px;height:16px;flex:none;display:block;margin-top:.12em}
+
+.a-where{margin:0;font:400 13px/1.35 var(--font-sans);color:var(--paper-muted)}
 .a-item .drop{padding:.3em .95em;min-height:30px;font-size:.92em}
-.is-done .atext{color:#5a5e4f}.is-done .a-where{color:var(--olive)}
-.a-set{background:var(--ink);color:var(--paper);border:0;border-radius:99px;padding:.6em 1.2em;font-weight:550;min-height:38px}
-.a-add{display:block;background:none;border:0;padding:.7em 0 0;color:#4d5143;font-weight:550;text-decoration:underline;text-underline-offset:3px}
+.is-done .atext{color:var(--paper-muted);text-decoration:line-through;text-decoration-color:var(--paper-muted)}.is-done .a-where{color:var(--paper-muted)}
+.a-set{background:var(--paper-ink);color:var(--paper);border:0;border-radius:var(--radius-control);padding:.6em 1.2em;font-weight:550;min-height:38px}
+.a-add{display:block;background:none;border:0;padding:.7em 0 0;color:var(--paper-muted);font-weight:550;text-decoration:underline;text-underline-offset:3px}
 .a-lastlab{margin-top:1.1em}
 .alast{list-style:none;margin:0;padding:0;display:grid;gap:.35em;opacity:.66}
-.alast li{display:flex;gap:.45em;align-items:flex-start}.alast span{flex:1;font-family:var(--font-sans);font-size:1.08em;line-height:1.25}.alast em{font:400 1.04em/1.25 var(--font-sans);white-space:nowrap}
+.alast li{display:flex;gap:.45em;align-items:flex-start}.alast span{flex:1;line-height:1.3}.alast em{color:var(--paper-muted);white-space:nowrap}
 .a-stretch{margin:.8em 0 0;padding-top:.7em;border-top:1px solid rgba(35,38,31,.15);line-height:1.35}
-.drop{pointer-events:auto;background:var(--ink);color:var(--paper);border:0;border-radius:99px;padding:.55em 1.1em;font-weight:550;min-height:36px}
-.drop:disabled{background:none;color:var(--olive);box-shadow:inset 0 0 0 1.5px var(--olive);cursor:default;font-family:var(--font-sans);font-style:normal}
-.week{list-style:none;margin:0;display:grid;grid-template-columns:repeat(7,1fr);text-align:center}
-.week li{display:flex;flex-direction:column;align-items:center;gap:.1em;border-radius:.5em;padding:.3em 0}
-.week span{font:900 1em/1 var(--font-dot);font-variant-numeric:tabular-nums}
-.week .on{background:var(--ink);color:#d9e26a}.week .on small{color:#d8d5c8}
-.tide{margin:0;padding:.28em;border:0;display:flex;pointer-events:auto;gap:.2em}
-.tide legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.tide button{flex:1;background:none;border:0;color:var(--ink);border-radius:.45em;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;min-height:40px;padding:.3em .5em}
-.tide button b{font-weight:650}.tide button small{font:900 .82em/1.2 var(--font-dot);color:#555a49;white-space:nowrap}
-.tide button[aria-pressed=true]{background:var(--olive);color:#fffdf7}.tide button[aria-pressed=true] small{color:#e6ebcf}
-.tag{display:flex;align-items:center;gap:.45em;transform:translate(-50%,-50%);background:rgba(244,239,225,.94);color:var(--ink);border:0;border-radius:99px;padding:.22em .7em .22em .5em;white-space:nowrap;box-shadow:0 .2em .6em rgba(0,0,0,.4);transition:opacity .8s}
-.tag b{font-weight:650}.tag i{font:400 1em var(--font-sans);color:#4d5143}
-button.tag{pointer-events:auto;box-shadow:0 .2em .6em rgba(0,0,0,.4),inset 0 0 0 1.5px var(--olive)}
-.pip{width:.62em;height:.62em;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--olive);flex:none}
-[data-st=out] .pip{background:var(--olive)}[data-st=settled] .pip{background:linear-gradient(90deg,var(--olive) 50%,transparent 50%)}
+.drop{pointer-events:auto;background:var(--paper-ink);color:var(--paper);border:0;border-radius:var(--radius-control);padding:.55em 1.1em;font-weight:550;min-height:36px}
+.drop:disabled{background:none;color:var(--paper-muted);box-shadow:inset 0 0 0 1.5px var(--paper-muted);cursor:default}
+.tag{display:flex;align-items:center;gap:.45em;transform:translate(-50%,-50%);background:color-mix(in srgb,var(--paper) 94%,transparent);color:var(--paper-ink);border:0;border-radius:var(--radius-chip);padding:.22em .7em .22em .5em;white-space:nowrap;box-shadow:0 .2em .6em rgba(0,0,0,.4);transition:opacity .8s}
+.tag b{font-weight:600}.tag i{color:var(--paper-muted)}
+button.tag{pointer-events:auto;box-shadow:0 .2em .6em rgba(0,0,0,.4),inset 0 0 0 1px rgba(60,70,50,.3)}
+/* The dot beside each label is the state, in the creature's color (darkened for paper): filled, half, or an empty ring. */
+.pip{width:.62em;height:.62em;border-radius:50%;--pc:color-mix(in srgb,var(--c,var(--paper-ink)) 55%,var(--paper-ink));box-shadow:inset 0 0 0 1.5px var(--pc);flex:none}
+[data-st=out] .pip{background:var(--pc)}[data-st=settled] .pip{background:linear-gradient(90deg,var(--pc) 50%,transparent 50%)}
 .landing{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:.2em;background:linear-gradient(160deg,#dfe6e0,#bfcdc6);color:#1c2520;opacity:0;pointer-events:none}
 /* The wordmark is the one place Syne appears. */
 .landing p{margin:0}.landing .l1{font:700 1em/.95 var(--font-mark)}.landing .l2{font:350 .42em/1.3 var(--font-sans);color:#44523f}
@@ -86,7 +79,7 @@ button.tag{pointer-events:auto;box-shadow:0 .2em .6em rgba(0,0,0,.4),inset 0 0 0
 .phone .tag i{display:none}.phone .tag{padding:.2em .65em .2em .45em}
 .phone .landing{font-size:clamp(28px,10cqw,40px)}
 
-.anchor .aset{display:block;width:100%;box-sizing:border-box;margin:.35em 0 .5em;font:400 1.1em/1.3 var(--font-sans);color:inherit;background:rgba(35,38,31,.06);border:1px solid rgba(35,38,31,.25);border-radius:6px;padding:.4em .5em}
+.anchor .aset{display:block;width:100%;box-sizing:border-box;margin:.35em 0 .5em;font:400 15px/1.3 var(--font-sans);color:inherit;background:rgba(35,38,31,.06);border:1px solid rgba(35,38,31,.25);border-radius:6px;padding:.4em .5em}
 /* tight: when the card would reach a creature label it drops its label line and sets smaller */
 .desk .anchor.tight{font-size:.9em;padding:.7em 1em .75em}
 .desk .anchor.tight>.lab:first-child{display:none}
@@ -94,7 +87,10 @@ button.tag{pointer-events:auto;box-shadow:0 .2em .6em rgba(0,0,0,.4),inset 0 0 0
 .desk .anchor.tight .alist{gap:.5em}.desk .anchor.tight .a-item+.a-item{padding-top:.5em}
 .desk .anchor.tight .a-item .drop{min-height:26px;padding:.2em .8em}
 /* Small day: how Beth says she has less to give. On the rock, in the title zone. */
-.smallb{pointer-events:auto;margin-top:.9em;background:rgba(18,20,18,.5);color:#e6e2d2;border:1px solid rgba(236,231,216,.34);border-radius:99px;padding:.3em 1em;min-height:32px;font-weight:550;text-shadow:none}
-.smallb[aria-pressed=true]{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+.smallb{pointer-events:auto;margin-top:.9em;background:rgba(18,20,18,.5);color:var(--ink);border:1px solid var(--glass-hairline);border-radius:var(--radius-control);padding:.3em 1em;min-height:32px;font-weight:550;text-shadow:none}
+.smallb[aria-pressed=true]{background:var(--paper);color:var(--paper-ink);border-color:var(--paper)}
 .smallb[aria-pressed=true]::before{content:"✓ "}
 [data-st=tucked] .pip{background:none}
+/* Each pillar owns one creature color: --c wherever a pillar is named. */
+.k-lead,[data-p=lead]{--c:var(--creature-star)}.k-body,[data-p=body]{--c:var(--creature-palm)}.k-voice,[data-p=voice]{--c:var(--creature-octopus)}
+.k-wealth,[data-p=wealth]{--c:var(--creature-abalone)}.k-play,[data-p=play]{--c:var(--creature-anemone)}.k-home,[data-p=home]{--c:var(--creature-crab)}
