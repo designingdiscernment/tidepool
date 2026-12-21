@@ -12,21 +12,14 @@ const hourAngle = h => ((h - 12) / 24) * TAU;                         // noon at
 const css = c => `rgb(${c.map(v => Math.round(Math.min(1, v) * 255)).join(',')})`;
 const RITUAL_WORDS = { anchor: 'Set the anchor', drift: 'Drift check', moon: 'Full moon', tide: 'Tide check' };
 
-// Small marks drawn at the origin, about 7 units across.
-const GLYPH = {
-  anchor: '<circle cy="-2.6" r="1"/><path d="M0-1.6V3M-2.6.6C-2.4 2.6-1 3 0 3s2.4-.4 2.6-2.4M-1.4-.4h2.8"/>',
-  wave: '<path d="M-3.2.6C-2.2-1.2-1-1.2 0 .2s2.2 1.4 3.2-.4"/>',
-  moon: '<path d="M1.4-2.8A3 3 0 1 0 1.4 2.8 2.3 2.3 0 0 1 1.4-2.8Z" fill="currentColor" stroke="none"/>',
-};
-
 export function initDial() {
   const root = document.getElementById('chrome');
   root.innerHTML = `
-    <div class="nav glass" role="group" aria-label="Time, rituals and your data">
-      <button type="button" class="clockface" aria-expanded="false" aria-controls="dial"><svg viewBox="-12 -12 24 24" aria-hidden="true"><circle r="9.5" class="cf-ring"/><path class="cf-hand" d="M0 0V-6.5"/><circle class="cf-dot" r="1.6"/></svg><span class="nav-time"><i class="nav-pre">Preview</i><span class="nav-day"></span><span class="nav-clock"></span></span></button>
-      <button type="button" class="bnow" hidden>Now</button>
+    <div class="nav tp-nav" role="group" aria-label="Time, rituals and your data">
+      <button type="button" class="clockface tp-clock" aria-expanded="false" aria-controls="dial"><svg viewBox="-12 -12 24 24" aria-hidden="true"><circle r="9.5" class="cf-ring"/><path class="cf-hand" d="M0 0V-6.5"/><circle class="cf-dot" r="1.6"/></svg><span class="nav-time"><span class="nav-pre">Preview</span><span class="nav-day"></span><span class="nav-clock"></span></span></button>
+      <button type="button" class="bnow tp-nb" hidden>Now</button>
     </div>
-    <div id="dial" class="dial glass" hidden>
+    <div id="dial" class="dial tp-glass" hidden>
       <svg class="rings" viewBox="-110 -110 220 220" tabindex="0" role="slider" aria-label="Time dial: arrow keys move by the hour, Shift and arrow keys by the day"></svg>
       <div class="hub">
         <div class="mrow"><button type="button" class="mprev" aria-label="Previous month">‹</button><b class="mname"></b><button type="button" class="mnext" aria-label="Next month">›</button></div>
@@ -55,7 +48,8 @@ export function initDial() {
     const d = clock.date, y = d.getFullYear(), m = d.getMonth(), day = d.getDate(), n = daysIn(y, m), h = d.getHours() + d.getMinutes() / 60;
     const preview = clock.mode === 'preview';
     $('.bnow').hidden = !preview; nav.classList.toggle('is-preview', preview);
-    $('.nav-day').textContent = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); $('.nav-clock').textContent = fmtTime(d);
+    // day, date in Doto, month, then the hour in Doto
+    $('.nav-day').innerHTML = `${d.toLocaleDateString('en-US', { weekday: 'short' })} <b>${d.getDate()}</b> ${d.toLocaleDateString('en-US', { month: 'short' })}`; { const [n, ap] = fmtTime(d).split(' '); $('.nav-clock').innerHTML = `<b>${n}</b>${ap || ''}`; }   // digits in Doto, AM / PM in Onest
     const ha = hourAngle(h), [fx, fy] = pt(6.5, ha), [dx, dy] = pt(9.5, ha), night = lightAt(d).night > .5;
     face.querySelector('.cf-hand').setAttribute('d', `M0 0L${fx.toFixed(2)} ${fy.toFixed(2)}`);
     const dot = face.querySelector('.cf-dot'); dot.setAttribute('cx', dx.toFixed(2)); dot.setAttribute('cy', dy.toFixed(2)); dot.classList.toggle('moon', night);
@@ -78,14 +72,14 @@ export function initDial() {
       const a = ((i - .5) / n) * TAU, on = i === day, mk = dayMark(y, m, i), [nx, ny] = pt(R.dayNum, a), [mx, my] = pt(R.mark, a);
       if (on) { const a0 = ((i - 1) / n) * TAU, a1 = (i / n) * TAU; g += `<path class="dsel" d="M${xy(R.dayOut, a0)}A${R.dayOut} ${R.dayOut} 0 0 1 ${xy(R.dayOut, a1)}L${xy(R.dayIn, a1)}A${R.dayIn} ${R.dayIn} 0 0 0 ${xy(R.dayIn, a0)}Z"/>`; }
       g += `<text class="dnum${on ? ' on' : ''}${mk ? ' mk' : ''}" x="${nx.toFixed(2)}" y="${(ny + 2.6).toFixed(2)}">${i}</text>`;
-      if (mk) g += `<g class="glyph${on ? ' on' : ''}" transform="translate(${mx.toFixed(2)} ${my.toFixed(2)}) scale(.82)">${GLYPH[mk]}</g>`;
+      if (mk) g += `<circle class="dmark${mk === 'moon' ? ' full' : ''}" cx="${mx.toFixed(2)}" cy="${my.toFixed(2)}" r="${mk === 'moon' ? 2.3 : 1.9}"/>`;   // open ring: Sunday and Wednesday; filled disc: full moon
     }
     // hour handle
     const [hx, hy] = pt(R.hourMid, ha);
     g += `<circle class="hhandle${night ? ' moon' : ''}" cx="${hx.toFixed(2)}" cy="${hy.toFixed(2)}" r="7.5"/>`;
     svg.innerHTML = `<circle r="${R.dayOut}" class="ringbg"/><circle r="${R.dayIn - 2}" class="gap"/>` + g;
     svg.setAttribute('aria-valuetext', fmtMoment(d));
-    $('.mname').textContent = monthName(m); $('.htime').textContent = fmtTime(d);
+    $('.mname').textContent = monthName(m); { const [n, ap] = fmtTime(d).split(' '); $('.htime').innerHTML = `${n}<small>${ap || ''}</small>`; }
     const rt = rituals(d), openR = ['moon', 'anchor', 'drift'].filter(k => rt[k]).map(k => RITUAL_WORDS[k]);
     $('.hrit').textContent = openR[0] || '';
     $('.hnow').hidden = !preview; $('.mprev').disabled = m === 0 && y === YEAR; $('.mnext').disabled = m === 11 && y === YEAR;

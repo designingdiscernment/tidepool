@@ -36,10 +36,10 @@ button.a-go:hover .atext{text-decoration:underline;text-decoration-thickness:1px
 .pmark{width:16px;height:16px;flex:none;display:block;margin-top:.12em}
 
 .a-where{margin:0;font:400 13px/1.35 var(--font-sans);color:var(--paper-muted)}
-.a-item .drop{padding:.3em .95em;min-height:30px;font-size:.92em}
+.a-item .drop{padding:6px 12px;min-height:30px;font:550 13px/1 var(--font-sans)}
 .is-done .atext{color:var(--paper-muted);text-decoration:line-through;text-decoration-color:var(--paper-muted)}.is-done .a-where{color:var(--paper-muted)}
-.a-set{background:var(--paper-ink);color:var(--paper);border:0;border-radius:var(--radius-control);padding:.6em 1.2em;font-weight:550;min-height:38px}
-.a-add{display:block;background:none;border:0;padding:.7em 0 0;color:var(--paper-muted);font-weight:550;text-decoration:underline;text-underline-offset:3px}
+.a-set{background:var(--paper-ink);color:var(--paper);border:0;border-radius:var(--radius-control);padding:10px 16px;font:550 14px/1 var(--font-sans);min-height:40px}
+.a-add{display:block;background:none;border:0;padding:10px 0 0;color:var(--paper-muted);font:550 13px/1.3 var(--font-sans);text-decoration:underline;text-underline-offset:3px}
 .a-lastlab{margin-top:1.1em}
 .alast{list-style:none;margin:0;padding:0;display:grid;gap:.35em;opacity:.66}
 .alast li{display:flex;gap:.45em;align-items:flex-start}.alast span{flex:1;line-height:1.3}.alast em{color:var(--paper-muted);white-space:nowrap}
@@ -58,38 +58,36 @@ button.tag{pointer-events:auto;box-shadow:0 .2em .6em rgba(0,0,0,.4),inset 0 0 0
 .play .landing{animation:land 3.6s ease both}.play .ui{animation:uiin 3.6s ease both}
 @keyframes land{0%,42%{opacity:1}100%{opacity:0}}@keyframes uiin{0%,58%{opacity:0}100%{opacity:1}}
 
-.desk .ui{font-size:clamp(11px,1.12cqw,15px)}
-/* The title zone hangs from the window's top left corner (like the nav bar on the right), not from the pool's frame,
-   so a tall window gives the anchor card the spare room above the pool. */
-.desk .leftcol{left:calc(max(4.5cqw,40px) - var(--fx,0px));top:calc(max(6.5dvh,44px) - var(--fy,0px));width:41%;display:flex;flex-direction:column;align-items:flex-start;gap:1.1em}
-.desk .rockhead{width:100%}
-.desk .rockhead h2{font-size:clamp(19px,3.25cqw,46px)}
-.desk .anchor{width:max(72%,270px);padding:.9em 1.15em 1em;--r:-.6deg}
-.desk .atext{font-size:clamp(15px,1.5cqw,21px)}
+.desk .ui{font-size:clamp(11px,1.05cqw,15px)}
+/* Desktop (layout.md, at 1440 by 900): title zone at left 56, top 44, 620 wide; anchor card at left 56, top 226, 460 wide.
+   Both hang from the window's corner, not from the pool's frame. The title zone keeps a floor so the card lands at 226
+   under a two-line headline and moves down, never under, a longer one. */
+.desk .leftcol{left:calc(56px - var(--fx,0px));top:calc(44px - var(--fy,0px));width:min(620px,43cqw);display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+.desk .rockhead{width:100%;min-height:clamp(96px,11.8cqw,170px)}
+.desk .rockhead h2{font-size:clamp(19px,3.2cqw,46px)}
+.desk .anchor{width:min(460px,100%);padding:10px 14px 12px}
 .desk .landing{font-size:clamp(30px,4.45cqw,64px)}
 
+/* Phone (at 390 by 844): nav bar across the top at 14, the title zone under it, the pool behind.
+   The anchor card sits below the pool, full width minus 36, so it never covers a creature or its label. */
 .phone .ui{font-size:clamp(10.5px,3.3cqw,13px)}
-.phone .rockhead{left:6%;top:7.4%;width:88%}
-.phone .rockhead h2{font-size:clamp(20px,7.6cqw,28px)}
-.phone .anchor{left:5%;right:5%;bottom:2.2%;padding:.8em 1em .85em;--r:-.4deg}
+.phone .rockhead{left:calc(18px - var(--fx,0px));top:calc(74px - var(--fy,0px));width:calc(100vw - 36px)}
+.phone .rockhead p{font-size:15px}
+.phone .rockhead h2{font-size:clamp(20px,7.2cqw,28px)}
+.phone .rockhead h2 .h-b{font-size:.82em}
+.phone .anchor{left:calc(18px - var(--fx,0px));width:calc(100vw - 36px);bottom:calc(16px - var(--fy,0px));padding:10px 14px 12px}
 .phone .drop .dl{display:none}
-.phone .a-where{font-size:1em}
-.phone .atext{font-size:clamp(15px,4.7cqw,18px)}
 .phone .alist{gap:.55em}.phone .a-item+.a-item{padding-top:.55em}
 .phone .tag i{display:none}.phone .tag{padding:.2em .65em .2em .45em}
 .phone .landing{font-size:clamp(28px,10cqw,40px)}
 
 .anchor .aset{display:block;width:100%;box-sizing:border-box;margin:.35em 0 .5em;font:400 15px/1.3 var(--font-sans);color:inherit;background:rgba(35,38,31,.06);border:1px solid rgba(35,38,31,.25);border-radius:6px;padding:.4em .5em}
 /* tight: when the card would reach a creature label it drops its label line and sets smaller */
-.desk .anchor.tight{font-size:.9em;padding:.7em 1em .75em}
+.desk .anchor.tight{padding:8px 12px 9px}
 .desk .anchor.tight>.lab:first-child{display:none}
-.desk .anchor.tight .atext{font-size:clamp(14px,1.3cqw,18px)}
+.desk .anchor.tight .atext{font-size:14px}
 .desk .anchor.tight .alist{gap:.5em}.desk .anchor.tight .a-item+.a-item{padding-top:.5em}
 .desk .anchor.tight .a-item .drop{min-height:26px;padding:.2em .8em}
-/* Small day: how Beth says she has less to give. On the rock, in the title zone. */
-.smallb{pointer-events:auto;margin-top:.9em;background:rgba(18,20,18,.5);color:var(--ink);border:1px solid var(--glass-hairline);border-radius:var(--radius-control);padding:.3em 1em;min-height:32px;font-weight:550;text-shadow:none}
-.smallb[aria-pressed=true]{background:var(--paper);color:var(--paper-ink);border-color:var(--paper)}
-.smallb[aria-pressed=true]::before{content:"✓ "}
 [data-st=tucked] .pip{background:none}
 /* Each pillar owns one creature color: --c wherever a pillar is named. */
 .k-lead,[data-p=lead]{--c:var(--creature-star)}.k-body,[data-p=body]{--c:var(--creature-palm)}.k-voice,[data-p=voice]{--c:var(--creature-octopus)}

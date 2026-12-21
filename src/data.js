@@ -165,7 +165,9 @@ export const store = {
     const tended = []; if (!did.length) for (const e of data.entries) if (e.p === p && e.k === 'tend' && e.d >= mon && e.d <= s) { const n = DAYN[parse(e.d).getDay()]; if (!tended.includes(n)) tended.push(n); }
     const C = this.anchors(date), anchors = C.items.filter(a => a.p === p).map(a => ({ ...a, ahead: C.ahead }));
     const workouts = p === 'body' ? data.entries.filter((e, i, a) => e.p === 'body' && e.k === 'workout' && e.d >= mon && e.d <= end && a.findIndex(x => x.k === 'workout' && x.d === e.d && x.t === e.t) === i) : null;
-    const week = { note: wk?.notes?.[p] || '', did, tended: tended.length ? WEEKLINE[p](list(tended)) : '', anchors, next: latest(p, 'next', s)?.t || '',
+    // the week as seven days, Monday first: was this pillar cared for (a gesture or an activity)? No totals are kept.
+    const days = [0, 0, 0, 0, 0, 0, 0].map(() => false); for (const e of data.entries) if (e.p === p && (e.k === 'act' || e.k === 'tend') && e.d >= mon && e.d <= s) days[(parse(e.d).getDay() + 6) % 7] = true;
+    const week = { days, todayIx: (parse(s).getDay() + 6) % 7, note: wk?.notes?.[p] || '', did, tended: tended.length ? WEEKLINE[p](list(tended)) : '', anchors, next: latest(p, 'next', s)?.t || '',
       plan: workouts && workouts.length ? { title: "This week's workouts", note: workouts.some(e => e.x === 'reset') ? 'From the weekly reset' : null, items: workouts.map(e => [e.d, e.t]) } : null };
     // toward
     let linked = null;
@@ -175,7 +177,7 @@ export const store = {
     else if (p === 'play') linked = { title: 'Recent outings and builds', items: mine('play', ['outing'], s).slice(-4).reverse().map(e => [e.d, e.t]), none: 'Nothing logged yet.' };
     else if (p === 'home') linked = { title: 'Move steps, in order', stages: staged('home', 'step', s), none: 'No move steps yet.' };
     // history: her own lines, the times it rested and came back, and what has not been started
-    const traces = mine(p, Object.keys(TRACE), s).map(e => ({ d: e.d, kind: TRACE[e.k], t: e.t }));
+    const traces = mine(p, Object.keys(TRACE), s).map(e => ({ d: e.d, kind: TRACE[e.k], t: e.t, ritual: e.k === 'wednesday' || e.k === 'fullmoon' }));
     for (const r of W.drifts[p]) traces.push({ d: r.to, kind: 'Came back', t: `Back after resting since ${longDay(r.from)}.`, drift: true });
     traces.sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : 0);
     const ever = new Set(data.entries.filter(e => e.k === 'act' && e.d <= s).map(e => e.a));

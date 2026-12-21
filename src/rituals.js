@@ -33,7 +33,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&am
 const both = a => a.length < 2 ? a[0] : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
 const cap = s => s[0].toUpperCase() + s.slice(1);
 const The = k => cap(CREATURE[k]);
-let api = null, btn = null, card = null, R = null;   // R: the running ritual { id, steps, i, c }
+let api = null, btn = null, card = null, wrap = null, R = null;   // R: the running ritual { id, steps, i, c }
 const st = () => api.store, D = () => clock.date;
 const V = k => api.vital(k);
 const how = k => { const v = V(k); return v.look + ((v.look === 'resting' || v.look === 'dormant') && v.since ? ' since ' + v.since : ''); };
@@ -214,7 +214,7 @@ function label() { if (!btn) return; const id = due(); btn.innerHTML = BTN[id]; 
 
 function render(focus) {
   if (!R) return; const s = R.steps[R.i], c = R.c, last = !R.steps.slice(R.i + 1).some(x => !x.skip || !x.skip(c)), many = R.steps.length > 1;
-  card.innerHTML = `<p class="r-kick">${R.title || TITLE[R.id] + (many ? ` · ${esc(s.name)}` : '')}</p>${s.view(c)}
+  card.innerHTML = `<div class="tp-tile r-tile"><p class="r-kick tp-label">${R.title || TITLE[R.id] + (many ? ` · ${esc(s.name)}` : '')}</p>${s.view(c)}</div>
     <div class="r-acts">${R.i > 0 ? '<button type="button" class="r-back">Back</button>' : ''}${many ? '<button type="button" class="r-close">Finish later</button>' : ''}<button type="button" class="r-next r-done">${last ? 'Done' : 'Next'}</button></div>`;
   api.lit(s.lit ? s.lit(c) : null); api.dirty();
   const f = focus && card.querySelector(focus) || card.querySelector('.r-step'); f && f.focus({ preventScroll: true });
@@ -231,17 +231,20 @@ export function openRitual(id, from) {
   id = id || due(); R = { id, steps: FLOW[id](), i: 0, c: { in: {} } };
   if (from) { R.steps = R.steps.slice(Math.max(0, R.steps.findIndex(s => s.name === from))); R.title = "This week's anchor"; R.part = true; }
   const s = R.steps[R.i]; s.enter && s.enter(R.c);
-  card.hidden = false; card.setAttribute('aria-label', TITLE[id]); btn.setAttribute('aria-expanded', 'true'); document.body.classList.add('in-ritual'); render();
+  wrap.hidden = false; card.setAttribute('aria-label', TITLE[id]); btn.setAttribute('aria-expanded', 'true'); document.body.classList.add('in-ritual'); render();
 }
-function close() { R = null; card.hidden = true; btn.setAttribute('aria-expanded', 'false'); document.body.classList.remove('in-ritual'); api.lit(null); api.dirty(); label(); }
+function close() { R = null; wrap.hidden = true; btn.setAttribute('aria-expanded', 'false'); document.body.classList.remove('in-ritual'); api.lit(null); api.dirty(); label(); }
 
 export function initCheckin(a) {
   api = a;
   const root = document.getElementById('chrome'), nav = root.querySelector('.nav');
-  btn = document.createElement('button'); btn.type = 'button'; btn.className = 'checkb'; btn.setAttribute('aria-expanded', 'false');
+  btn = document.createElement('button'); btn.type = 'button'; btn.className = 'checkb tp-nb'; btn.setAttribute('aria-expanded', 'false');
   nav.insertBefore(btn, nav.querySelector('.stillb,.databtn'));
-  card = document.createElement('div'); card.className = 'rstrip glass'; card.hidden = true; card.setAttribute('role', 'region');
-  root.append(card);
+  // the glass card and the caustic light it throws are siblings in one wrapper (design system: GlassPanel)
+  wrap = document.createElement('div'); wrap.className = 'rwrap tp-glass-wrap'; wrap.hidden = true;
+  wrap.innerHTML = '<div class="tp-caustic" aria-hidden="true"></div>';
+  card = document.createElement('div'); card.className = 'rstrip tp-glass'; card.setAttribute('role', 'region');
+  wrap.append(card); root.append(wrap);
   btn.onclick = () => R ? close() : openRitual();
   card.addEventListener('click', e => {
     if (!R) return; const b = e.target.closest('button'); if (!b) return;

@@ -7,20 +7,20 @@ import { iso } from './data.js';
 export function initDataMenu(store) {
   const demo = store.mode === 'demo', root = document.getElementById('chrome');
   const btn = document.createElement('button');
-  btn.type = 'button'; btn.className = 'databtn' + (demo ? ' is-demo' : '');
+  btn.type = 'button'; btn.className = 'databtn tp-nb' + (demo ? ' is-demo' : '');
   btn.setAttribute('aria-haspopup', 'dialog'); btn.setAttribute('aria-expanded', 'false');
-  btn.innerHTML = demo ? 'Sample<span class="dl2"> year</span>' : '<span aria-hidden="true">⋯</span>';
+  btn.innerHTML = demo ? '<span class="dl2">Sample year</span><span class="dots dl3" aria-hidden="true">⋯</span>' : '<span class="dots" aria-hidden="true">⋯</span>';
   if (!demo) btn.setAttribute('aria-label', 'Your data');
   const m = document.createElement('div');
-  m.className = 'dmenu glass'; m.hidden = true; m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', demo ? 'Sample year' : 'Your data');
+  m.className = 'dmenu tp-glass'; m.hidden = true; m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', demo ? 'Sample year' : 'Your data');
   m.innerHTML = `
-    <p class="dm-note">${demo ? 'This is a sample 2027. Nothing you do here is saved, and it never touches your own pool.' : 'Saved in this browser, on this device. Download a copy to keep it safe or move it.'}</p>
+    <p class="dm-note tp-tile">${demo ? 'This is a sample 2027. Nothing you do here is saved, and it never touches your own pool.' : 'Saved in this browser, on this device. Download a copy to keep it safe or move it.'}</p>
     <button type="button" class="dm-export">${demo ? 'Download the sample year' : 'Download my data'}</button>
     <button type="button" class="dm-import">Load from a file</button>
     <input type="file" accept="application/json,.json" hidden>
     ${demo ? '<a class="dm-link" href="./">Go to my pool</a>' : '<a class="dm-link" href="./?demo">See the sample year</a><button type="button" class="dm-wipe">Delete everything on this device</button>'}
-    <div class="dm-confirm" hidden><p></p><div class="dm-row"><button type="button" class="dm-yes"></button><button type="button" class="dm-no">Cancel</button></div></div>
-    <p class="dm-msg" role="status"></p>`;
+    <div class="dm-confirm tp-tile" hidden><p></p><div class="dm-row"><button type="button" class="dm-yes"></button><button type="button" class="dm-no">Cancel</button></div></div>
+    <p class="dm-msg tp-well" role="status"></p>`;
   (root.querySelector('.nav') || root).append(btn); root.append(m);
   const $ = s => m.querySelector(s), msg = t => { $('.dm-msg').textContent = t || ''; };
   const place = () => { const r = btn.getBoundingClientRect(), w = Math.min(300, innerWidth - 24); m.style.width = w + 'px'; m.style.top = (r.bottom + 8) + 'px'; m.style.left = Math.max(12, Math.min(innerWidth - w - 12, r.right - w)) + 'px'; };

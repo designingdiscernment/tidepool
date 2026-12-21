@@ -1,41 +1,77 @@
-// Glass pillar panels: the left column beside the pool on wide screens, a grid of cards below it on narrow ones.
-// The page scrolls through them; the pool is the landscape behind.
-// Each panel answers, in order: Today (one action, one tap), This week, Toward, History, How this tends the pool.
+// The pillar panel (design system: PillarPanel). One sea glass panel in the left column beside the pool on wide screens,
+// rising from below the creature on phones. The page scrolls through it; the pool is the landscape behind.
+// Order, always: header (creature mark, name, state chip, close), the pillar switcher, Today, This week beside Compass,
+// Traces, Seed for later. Every piece of text sits on a tile, never on the clear glass.
 // Words and dates only. Never counts, streaks, scores or percentages.
 
 // Content comes from the store (data.js) through cb.model(k): what was true on the clock's date.
 import { tendsLine } from './tends.js';
-import { mark } from './marks.js';
+import { mark, markSrc } from './marks.js';
 
 const TEND = { lead: 'Hold the sea star', body: 'Send a wave', voice: 'Ink a line', wealth: 'Catch the shine', play: 'Brush the anemone', home: 'Offer the spare shell' };
+const ORDER = ['lead', 'body', 'voice', 'wealth', 'play', 'home'];
 const SHOW = 5;   // traces shown before "Show earlier"
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const date = iso => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); };
 const day = iso => date(iso).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 const wday = iso => date(iso).toLocaleDateString('en-US', { weekday: 'long' });
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 
-let el = null, cb = null, shown = null, editing = false, earlier = false;
+// Label icons: 14px, 1.8px stroke, beside each tile's label.
+const ico = d => `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICON = {
+  sun: ico('<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/>'),
+  calendar: ico('<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'),
+  compass: ico('<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>'),
+  wave: ico('<path d="M2.5 9c2.2-2.6 4.2-2.6 6.3 0s4.2 2.6 6.4 0 4.1-2.6 6.3 0M2.5 16c2.2-2.6 4.2-2.6 6.3 0s4.2 2.6 6.4 0 4.1-2.6 6.3 0"/>'),
+  sprout: ico('<path d="M12 21v-9M12 12c0-3.6-2.4-6-6.5-6 0 3.8 2.4 6 6.5 6zM12 15c0-3 2-5 5.5-5 0 3.2-2 5-5.5 5z"/>'),
+};
+const CHECK = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const CLOSE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
+// ShardWeek: seven pieces of broken sea glass, Monday to Sunday. Each day keeps its own shape and tilt,
+// so the row reads as found glass, not a chart. Shapes sit in a 20 by 24 box.
+const SHARD = ['3,2 16,1 19,13 12,23 2,18', '5,1 18,4 17,19 8,23 1,12', '2,5 12,1 19,8 16,22 4,20', '6,1 17,3 19,16 10,23 2,14', '1,3 14,1 19,10 15,22 5,21', '4,2 15,2 19,12 13,22 3,19 1,9', '7,1 18,6 16,20 6,23 1,11'];
+const TILT = [-7, 5, -3, 9, -10, 4, -5], LETTER = ['M', 'T', 'W', 'T', 'F', 'S', 'S'], DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+function shards(days, today) {
+  const on = DAYS.filter((_, i) => days[i]);
+  // the label says it in words; no count, here or anywhere
+  const label = on.length ? `This week: tended ${list(on)}.` : 'This week: not tended yet.';
+  return `<div class="tp-shards" role="img" aria-label="${label}">${SHARD.map((pts, i) => {
+    const P = pts.split(' '), edge = P.slice(0, 3).join(' '), facet = `${P[0]} ${P[1]} ${P[P.length - 1]}`;
+    const body = days[i]
+      ? `<polygon points="${pts}" fill="var(--c)" fill-opacity=".82"/><polygon points="${facet}" fill="#fff" fill-opacity=".22"/><polyline points="${edge}" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.1" stroke-linejoin="round"/>${i === today ? `<polygon points="${pts}" fill="none" stroke="var(--ink)" stroke-width="1.3" stroke-linejoin="round"/>` : ''}`
+      : `<polygon points="${pts}" fill="none" stroke="${i === today ? 'var(--ink)' : 'rgba(190,230,215,.3)'}" stroke-width="1.2" stroke-linejoin="round"${i === today ? ' stroke-dasharray="2.6 2.4"' : ''}/>`;
+    return `<span${days[i] ? ' data-on' : ''}${i === today ? ' data-today' : ''} aria-hidden="true"><svg width="20" height="24" viewBox="0 0 20 24" style="transform:rotate(${TILT[i]}deg)">${body}</svg>${LETTER[i]}</span>`;
+  }).join('')}</div>`;
+}
+
+let el = null, cb = null, shown = null, editing = false, earlier = false, tipsNow = {};
 const root = document.documentElement;
 
 function body(k) {
   const P = cb.model(k), L = P.linked, W = P.week, A = P.action;
-  const field = (f, label, text, emptyText, big) => `<div class="p-field">${label ? `<h4>${label}</h4>` : ''}${text ? `<p class="${big ? 'p-big' : ''}" data-field="${f}">${esc(text)}</p>` : `<p class="p-note" data-field="${f}">${emptyText}</p>`}<button type="button" class="p-edit" data-edit="${f}">${text ? 'Change' : 'Write it'}</button></div>`;
+  const field = (f, label, text, emptyText, cls) => `<div class="p-field">${label ? `<h4>${label}</h4>` : ''}${text ? `<p class="${cls || ''}" data-field="${f}">${esc(text)}</p>` : `<p class="p-note" data-field="${f}">${emptyText}</p>`}<button type="button" class="p-edit" data-edit="${f}">${text ? 'Change' : 'Write it'}</button></div>`;
   const items = it => `<ul class="p-list">${it.map(([d, t]) => `<li><time datetime="${d}">${day(d)}</time><span>${esc(t)}</span></li>`).join('')}</ul>`;
+  const label = (icon, text) => `<h3 class="tp-label">${ICON[icon]}${text}</h3>`;
 
-  // Today: one concrete action, one tap to mark it done
-  const today = A ? `<p class="p-big p-act">${esc(A.name)}</p>${P.small ? '<p class="p-note">Small day. Still counts.</p>' : ''}${A.note ? `<p class="p-note">${esc(A.note)}</p>` : ''}
-      ${A.done ? '<p class="p-did">Done today.</p>' : `<button type="button" class="p-do" data-log="${esc(A.id)}">Mark it done</button>`}
+  // Today: one concrete action, one check, and the line that says how it tends the creature
+  const tends = `<p class="tp-tends"><img src="${markSrc(k)}" alt="" width="18" height="18"><span><span class="vh">How this tends the pool: </span>${esc(tendsLine(k, P))}</span></p>`;
+  const today = (A ? `<div class="tp-today"><p>${esc(A.name)}</p><button type="button" class="tp-check" data-log="${esc(A.id)}" aria-pressed="${A.done}" aria-label="${A.done ? 'Done today' : 'Mark it done'}: ${esc(A.name)}" title="${A.done ? 'Done today' : 'Mark it done'}">${CHECK}</button></div>
+      ${P.small ? '<p class="p-note">Small day. Still counts.</p>' : ''}${A.note ? `<p class="p-note">${esc(A.note)}</p>` : ''}
       ${P.others.length ? `<div class="p-or"><span>${A.done ? 'Also today' : 'Or this happened'}</span>${P.others.map(o => `<button type="button" data-log="${esc(o.id)}" aria-pressed="${o.done}">${esc(o.name)}</button>`).join('')}</div>` : ''}`
-    : '<p class="p-note">No activities set for this pillar yet.</p>';
+    : '<p class="p-note">No activities set for this pillar yet.</p>')
+    + tends + `<button type="button" class="p-tend" title="${esc(tipsNow[k] || '')}">Or tend it by hand: ${TEND[k].charAt(0).toLowerCase() + TEND[k].slice(1)}</button>`;
 
-  // This week: what has happened, the anchor in full, the plan, one small next step
+  // This week: the shards, what happened in words, the anchor in full, the plan, one small next step
   const happened = W.did.length ? `<ul class="p-list p-days">${W.did.map(([d, t]) => `<li><time datetime="${d}">${wday(d)}</time><span>${esc(t)}</span></li>`).join('')}</ul>` : `<p>${esc(W.tended || 'Not yet this week.')}</p>`;
   const anchors = W.anchors.map(a => `<div class="p-anchor paper"><p class="lab">${a.ahead ? "Next week's anchor" : "This week's anchor"}</p><p class="p-atext">${esc(a.text)}</p>
       ${a.small && a.small !== a.text ? `<p class="p-asmall">Smallest version: ${esc(a.small)}</p>` : ''}
       ${a.log.length ? `<ul>${a.log.map(([d, t]) => `<li>${esc(t)}</li>`).join('')}</ul>` : `<p class="p-awhere">${esc(a.where)}</p>`}${a.dropped ? `<p class="p-awhere">Dropped ${a.dropped}.</p>` : ''}</div>`).join('');
-  const week = (W.note ? `<p>${esc(W.note)}</p>` : '') + happened + anchors + (W.plan ? `<div class="p-field"><h4>${esc(W.plan.title)}</h4>${W.plan.note ? `<p class="p-note">${esc(W.plan.note)}</p>` : ''}${items(W.plan.items)}</div>` : '') + field('next', 'One small next step', P.next, 'Not set yet.');
+  const week = shards(W.days, W.todayIx) + (W.note ? `<p>${esc(W.note)}</p>` : '') + happened + anchors + (W.plan ? `<div class="p-field"><h4>${esc(W.plan.title)}</h4>${W.plan.note ? `<p class="p-note">${esc(W.plan.note)}</p>` : ''}${items(W.plan.items)}</div>` : '') + field('next', 'One small next step', P.next, 'Not set yet.');
 
-  // Toward: the 2027 compass, and what is linked to it
+  // Compass: the 2027 sentence, and what is linked to it
   let linked = '';
   if (L) {
     if (L.items) linked = L.items.length ? items(L.items) : `<p class="p-note">${esc(L.none)}</p>`;
@@ -43,17 +79,17 @@ function body(k) {
     linked = `<div class="p-field">${L.title ? `<h4>${esc(L.title)}</h4>` : ''}${L.note ? `<p class="p-note">${esc(L.note)}</p>` : ''}${linked}</div>`;
   }
 
-  // History: her lines, the times it rested and came back (said gently), and what has not been started
+  // Traces: her lines (filled dot), ritual answers (open ring), and the times it rested and came back, said in words
   const T = P.traces, vis = earlier ? T : T.slice(0, SHOW);
-  const traces = T.length ? `<ol class="p-traces">${vis.map(({ d, kind, t, drift }) => `<li${drift ? ' class="p-drift"' : ''}><p class="p-meta"><time datetime="${d}">${day(d)}</time> · ${esc(kind)}</p><p>${esc(t)}</p></li>`).join('')}</ol>${T.length > SHOW ? `<button type="button" class="p-edit p-more" aria-expanded="${earlier}">${earlier ? 'Show less' : 'Show earlier'}</button>` : ''}`
+  const traces = T.length ? `<ol class="tp-traces">${vis.map(({ d, kind, t, drift, ritual }) => `<li${ritual || drift ? ' data-kind="ritual"' : ''}><small><time datetime="${d}">${day(d)}</time> · ${esc(kind)}</small><p>${esc(t)}</p></li>`).join('')}</ol>${T.length > SHOW ? `<button type="button" class="p-edit p-more" aria-expanded="${earlier}">${earlier ? 'Show less' : 'Show earlier'}</button>` : ''}`
     : '<p class="p-note">Traces show up here as you tend, write and answer.</p>';
-  const seeds = P.seeds.length ? `<div class="p-field"><h4>Not started yet</h4><p class="p-seeds">${P.seeds.map(esc).join(' · ')}</p></div>` : '';
+  const seeds = P.seeds.length ? `<section class="tp-tile p-seed">${label('sprout', 'Seed for later')}<p>${P.seeds.map(esc).join(' · ')}</p><p class="p-note">Not started yet.</p></section>` : '';
 
-  return `<section class="p-today"><h3>Today</h3>${today}</section>
-    <section><h3>This week</h3>${week}</section>
-    <section><h3>Toward</h3>${field('compass', '', P.compass, 'One sentence for the year. Write it once, change it any time.', true)}${linked}</section>
-    <section><h3>History</h3><button type="button" class="p-edit p-add" data-edit="line">Add a line</button>${traces}${seeds}</section>
-    <section class="p-tends"><h3>How this tends the pool</h3><p class="p-big">${mark(k)}${esc(tendsLine(k, P))}</p></section>`;
+  return `<section class="tp-tile p-today">${label('sun', 'Today')}${today}</section>
+    <div class="p-two"><section class="tp-tile p-week">${label('calendar', 'This week')}${week}</section>
+    <section class="tp-tile p-compass">${label('compass', 'Compass')}${field('compass', '', P.compass, 'One sentence for the year. Write it once, change it any time.', 'tp-compass')}${linked}</section></div>
+    <section class="tp-tile p-hist">${label('wave', 'Traces')}<button type="button" class="p-edit p-add" data-edit="line">Add a line</button>${traces}</section>
+    ${seeds}`;
 }
 
 /** Write in place: the compass, the next step, or a new saved line. The store dates it by the clock. */
@@ -84,27 +120,29 @@ export function initPanels(callbacks) {
   cb = callbacks;
   el = document.createElement('aside');
   el.className = 'panel'; el.hidden = true; el.setAttribute('role', 'region');
-  el.innerHTML = `<div class="p-strip paper" hidden></div>
-    <div class="p-main"><div class="p-glass glass" aria-hidden="true"></div>
+  // the caustic and the glass are siblings: the glass throws its light on the pool beside it, never under the text
+  el.innerHTML = `<div class="p-main tp-glass-wrap">
+    <div class="p-strip paper" hidden></div>
+    <div class="tp-caustic" aria-hidden="true"></div>
+    <div class="p-glass tp-glass" aria-hidden="true"></div>
     <div class="p-body">
-      <div class="p-top">
-        <header class="p-head">
-          <button type="button" class="p-prev" aria-label="Previous pillar">‹</button>
-          <div class="p-name"><h2 tabindex="-1"></h2><p class="p-state"></p></div>
-          <button type="button" class="p-next" aria-label="Next pillar">›</button>
+      <div class="p-top tp-tile">
+        <header class="tp-head">
+          <span class="tp-mark"><img alt="" width="24" height="24"></span>
+          <div class="p-name"><h2 tabindex="-1"></h2><p class="p-state"><span class="tp-chip"><i></i><span class="p-look"></span></span><span class="p-since"></span></p></div>
+          <button type="button" class="tp-close p-back" aria-label="Back to the pool" title="Back to the pool">${CLOSE}</button>
         </header>
-        <div class="p-acts"><button type="button" class="p-tend"></button><button type="button" class="p-back">Back to the pool</button></div>
+        <nav class="tp-switcher" aria-label="Pillars"></nav>
       </div>
       <div class="p-content"></div>
     </div></div>`;
   document.getElementById('page').appendChild(el);
-  el.querySelector('.p-prev').onclick = () => cb.step(-1);
-  el.querySelector('.p-next').onclick = () => cb.step(1);
   el.querySelector('.p-back').onclick = () => cb.leave();
-  el.querySelector('.p-tend').onclick = () => shown && cb.tend(shown);
+  el.querySelector('.tp-switcher').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.k !== shown) cb.go(b.dataset.k); });
   el.querySelector('.p-content').addEventListener('click', e => {
     if (!shown) return; const g = e.target.closest('[data-log]'), b = e.target.closest('.p-edit');
-    if (g) { if (g.getAttribute('aria-pressed') !== 'true') { const id = g.dataset.log; cb.log(id); refreshPanel(); const n = el.querySelector(`.p-or [data-log="${id}"]`) || el.querySelector('.p-did'); n && n.focus && n.focus({ preventScroll: true }); } }
+    if (e.target.closest('.p-tend')) { cb.tend(shown); return; }
+    if (g) { if (g.getAttribute('aria-pressed') !== 'true') { const id = g.dataset.log; cb.log(id); refreshPanel(); const n = el.querySelector(`[data-log="${id}"]`); n && n.focus && n.focus({ preventScroll: true }); } }
     else if (b && b.matches('.p-more')) { earlier = !earlier; refreshPanel(); el.querySelector('.p-more').focus({ preventScroll: true }); }
     else if (b) edit(shown, b.dataset.edit);
   });
@@ -127,18 +165,20 @@ export function showPanel(k, state, tips, names, rise) {
   if (first) { scrollTo(0, 0); el.classList.remove('rise'); void el.offsetWidth; if (rise) el.classList.add('rise'); }
   if (k !== shown) {
     const swap = () => {
-      shown = k; earlier = false; el.setAttribute('aria-label', names[k]);
-      el.querySelector('h2').textContent = names[k];
+      shown = k; earlier = false; tipsNow = tips; el.setAttribute('aria-label', names[k]); el.dataset.p = k;   // data-p sets the pillar's creature color
+      el.querySelector('h2').textContent = names[k]; el.querySelector('.tp-mark img').src = markSrc(k);
       el.querySelector('.p-content').innerHTML = body(k);
       const st = el.querySelector('.p-strip'), h = cb.strip(); st.innerHTML = h; st.hidden = !h;
       scrollTo(0, 0); cb.drift(0, 0);
-      paintState(k, state, tips); el.classList.remove('swap');
+      paintState(k, state, names); el.classList.remove('swap');
     };
     if (first) swap(); else { el.classList.add('swap'); clearTimeout(el._s); el._s = setTimeout(swap, 180); }
-  } else paintState(k, state, tips);
+  } else paintState(k, state, names);
 }
-function paintState(k, state, tips) {
-  el.querySelector('.p-state').textContent = state;
-  const b = el.querySelector('.p-tend'); b.textContent = TEND[k]; b.title = tips[k];
+/** The state chip (always the word, never color alone) and the switcher, which dims with each pillar's look. */
+function paintState(k, state, names) {
+  const [look, since] = String(state).split(' since '), looks = cb.looks();
+  el.querySelector('.tp-chip').dataset.state = look; el.querySelector('.p-look').textContent = cap(look); el.querySelector('.p-since').textContent = since ? 'since ' + since : '';
+  el.querySelector('.tp-switcher').innerHTML = ORDER.map(q => `<button type="button" data-k="${q}" data-p="${q}" data-state="${looks[q]}"${q === k ? ' aria-current="true"' : ''} aria-label="${names[q]}, ${looks[q]}" title="${names[q]}"><img src="${markSrc(q)}" alt="" width="20" height="20"></button>`).join('');
 }
 export const panelHeading = () => el && el.querySelector('h2');

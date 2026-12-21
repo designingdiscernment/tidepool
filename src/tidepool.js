@@ -188,8 +188,8 @@ class View{
   c.save();c.globalCompositeOperation='source-atop';c.fillStyle=g;c.beginPath();c.arc(x,y,R,0,TAU);c.fill();c.restore();}
  fpos(k){const L=this.L;return k==='lead'?[L.star[0],L.star[1]]:k==='body'?[L.palm[0],L.palm[1]]:k==='voice'?[L.den[0],L.den[1]]:k==='wealth'?[L.abal[0],L.abal[1]]:k==='play'?[L.anem[0],L.anem[1]]:[this.herm.hb[0],this.herm.hb[1]];}
  camera(){const c=camAt(performance.now(),k=>this.fpos(k)),e=c.e,ph=this.name==='phone',cm=this.cssMd;let z,ax,ay,dy;
-  if(ph){z=1+(c.Z-1)*.5*e;ax=(.5*this.W-this.cox)/cm;ay=(.2*this.H-this.coy)/cm;dy=(focus.key?focus.scroll:focus.carry)/cm*e;} // the pool slides up and scrolls away with the page
-  else{z=(1+(c.Z-1)*.3*e)*(1-.04*c.d*e);const x0=focus.x0||.4*this.W,hx=c.F[0]*cm+this.cox,tx=clamp(max((x0+this.W)/2,hx),x0+130,this.W-150);ax=(tx-this.cox)/cm;ay=(.5*this.H-this.coy)/cm;dy=.05*c.d*e;} // the pool slides right, clear of the left column
+  if(ph){z=1+(c.Z-1)*.5*e;ax=(.5*this.W-this.cox)/cm;ay=(.232*this.H-this.coy)/cm;dy=(focus.key?focus.scroll:focus.carry)/cm*e;} // the pool slides up and scrolls away with the page
+  else{z=(1+(c.Z-1)*.3*e)*(1-.04*c.d*e);const x0=focus.x0||.4*this.W,tx=clamp(x0+(this.W-x0)*.52,x0+130,this.W-150);ax=(tx-this.cox)/cm;ay=(.522*this.H-this.coy)/cm;dy=.05*c.d*e;} // the pool pans so the creature sits right of the panel column: (1010, 470) at 1440 by 900
   const Sx=c.F[0]+(ax-c.F[0])*e,Sy=c.F[1]+(ay-c.F[1])*e-dy;
   this.cz=z;this.T=[c.F[0]-Sx/z,c.F[1]-Sy/z];this.ce=e;this.cF=c.F;
   // the check-in: the whole pool steps aside (and back a little) so every creature stays in view beside the list
@@ -437,8 +437,9 @@ function refreshS(){const T=store.today(clock.date),V=store.vital(clock.date);S.
 function measure(){const v=views[0];if(!v||scrollY>0)return;
  // the anchor card must stay clear of the creature labels: tighten it if it reaches one
  const card=v.el.querySelector('.anchor');if(v.name==='desk'){card.classList.remove('tight');const c=card.getBoundingClientRect();for(const k in v.tg){const t=v.tg[k].getBoundingClientRect();if(c.bottom>t.top-10&&c.right>t.left-6&&c.top<t.bottom){card.classList.add('tight');break;}}}
- const h=v.el.querySelector('.rockhead').getBoundingClientRect(),R=document.documentElement.style,pw=max(320,min(440,innerWidth*.36));
- R.setProperty('--colx',h.left+'px');R.setProperty('--coly',h.bottom+'px');R.setProperty('--pw',pw+'px');focus.x0=h.left+pw;}
+ const h=v.el.querySelector('.rockhead').getBoundingClientRect(),R=document.documentElement.style,pw=max(320,min(500,innerWidth*.36)),cx=max(8,h.left-12);
+ // the glass column (panel, ritual card) hangs 12px left of the title so its tiles line up with the headline: left 44, 500 wide at 1440
+ R.setProperty('--colx',cx+'px');R.setProperty('--coly',h.bottom+'px');R.setProperty('--pw',pw+'px');focus.x0=cx+pw;}
 // Glass takes its light from the hour: the theme names the colors, and the lit edge, wash and caustic
 // follow the same sun direction the shader gets (uLd), so the glass and the pool always agree.
 function relight(){const R=document.documentElement,l=LIGHT.ld,n=hypot(l[0],l[1])||1,cx=-l[0]/n,cy=-l[1]/n;R.dataset.theme=LIGHT.theme;
@@ -450,7 +451,7 @@ function sync(){relight();for(const v of views){const el=v.el,low=S.small;el.dat
   const A=S.A,hd=low?['Small day.','Still counts.']:A?(A.head||[A.text.replace(/[.!]$/,'')+'.','The rest can float today.']):['Nothing set yet.','The pool can wait.'];el.querySelector('.h-a').textContent=hd[0];el.querySelector('.h-b').textContent=hd[1];
   const card=el.querySelector('.anchor'),html=anchorHTML(S.card,{small:low,stretch:null,names:NAMES,sunday:clock.date.getDay()===0});
   if(card._h!==html&&!card.querySelector('input')){card._h=html;card.innerHTML=html;}card.dataset.state=S.card.state;
-  stillBtn.setAttribute('aria-pressed',String(still));for(const k in NAMES){v.tg[k].dataset.st=S.st[k];v.tg[k].querySelector('i').textContent=S.look[k];}el.querySelector('.smallb').setAttribute('aria-pressed',String(S.small));v.dirty=true;}measure();focusPaint();}
+  stillBtn.setAttribute('aria-pressed',String(still));stillBtn2.setAttribute('aria-pressed',String(still));stillBtn2.textContent=still?'Let the pool move':'Hold the pool still';for(const k in NAMES){v.tg[k].dataset.st=S.st[k];v.tg[k].querySelector('i').textContent=S.look[k];}smallBtn.setAttribute('aria-pressed',String(S.small));v.dirty=true;}measure();focusPaint();}
 function opening(){if(still)return;for(const v of views){v.landT=v.t;v.el.classList.remove('play');void v.el.offsetWidth;v.el.classList.add('play');}}
 
 const app=document.getElementById('app');let cur=null;
@@ -458,17 +459,23 @@ const pick=()=>innerWidth<640||innerWidth/innerHeight<.86?'phone':'desk';
 const setStill=on=>{still=on;document.body.classList.toggle('is-still',on);for(const v of views){v.dirty=true;v.el.classList.remove('play');v.landT=-99;}sync();};
 function mount(name){document.body.dataset.layout=name;for(const v of views)v.dispose();views.length=0;cur=name;app.className='dev '+name;app.dataset.layout=name;app.replaceChildren(document.getElementById('t-'+name).content.cloneNode(true));
  try{views.push(new View(app))}catch(e){console.error(e);app.classList.add('nogl')}
- app.querySelector('.smallb').addEventListener('click',()=>store.setSmall(clock.date,!S.small));sync();}
+ sync();}
 // The clock relights the pool. Preview is a sandbox: what changes there is put back on returning to now.
 store.load();store.sandbox(clock.mode==='preview');refreshS();
 store.on(()=>{refreshS();sync();});
 clock.on(()=>{LIGHT=lightAt(clock.date);store.sandbox(clock.mode==='preview');refreshS();sync();});
 initDial();
-const stillBtn=document.createElement('button');stillBtn.type='button';stillBtn.className='stillb';stillBtn.textContent='Still';stillBtn.title='Hold the pool still (reduced motion)';stillBtn.setAttribute('aria-pressed','false');
+// Small day lives in the nav bar: how Beth says she has less to give.
+const smallBtn=document.createElement('button');smallBtn.type='button';smallBtn.className='smallb tp-nb';smallBtn.textContent='Small day';smallBtn.title='Less to give today: smallest versions, and nothing fades';smallBtn.setAttribute('aria-pressed','false');
+document.querySelector('#chrome .nav').append(smallBtn);smallBtn.addEventListener('click',()=>store.setSmall(clock.date,!S.small));
+const stillBtn=document.createElement('button');stillBtn.type='button';stillBtn.className='stillb tp-nb';stillBtn.textContent='Still';stillBtn.title='Hold the pool still (reduced motion)';stillBtn.setAttribute('aria-pressed','false');
 document.querySelector('#chrome .nav').append(stillBtn);stillBtn.addEventListener('click',()=>setStill(!still));
 initDataMenu(store);
+// On phones the nav bar keeps the clock, Small day, the ritual and the data button; Still moves into the data menu.
+const stillBtn2=document.createElement('button');stillBtn2.type='button';stillBtn2.className='dm-still';stillBtn2.textContent='Hold the pool still';stillBtn2.setAttribute('aria-pressed','false');
+{const dm=document.querySelector('#chrome .dmenu'),at=dm&&dm.querySelector('.dm-confirm');if(dm){dm.insertBefore(stillBtn2,at);stillBtn2.addEventListener('click',()=>setStill(!still));}}
 checkRect=initCheckin({store,names:NAMES,still:()=>still,look:k=>S.look[k],vital:k=>S.V.p[k],revive,lit:k=>{const v=views[0];if(v)for(const q in v.tg)v.tg[q].classList.toggle('lit',q===k);},dirty:()=>{for(const v of views)v.dirty=true;}});
-initFocus({strip:()=>stripHTML(S.card,S.tide===0),model:k=>store.panel(k,clock.date),edit:(k,f,v)=>store.edit(k,f,v,clock.date),addLine:(k,v)=>store.addLine(k,v,clock.date),log:id=>{for(const k of store.log(id,clock.date))revive(k);},names:NAMES,tips:TIPS,state:k=>stateLine(k),still:()=>still,fpos:k=>views[0]?views[0].fpos(k):[0,0],tend:k=>{const v=views[0];v&&v.tapTend(k);},
+initFocus({strip:()=>stripHTML(S.card,S.tide===0),model:k=>store.panel(k,clock.date),edit:(k,f,v)=>store.edit(k,f,v,clock.date),addLine:(k,v)=>store.addLine(k,v,clock.date),log:id=>{for(const k of store.log(id,clock.date))revive(k);},names:NAMES,tips:TIPS,state:k=>stateLine(k),looks:()=>S.look,still:()=>still,fpos:k=>views[0]?views[0].fpos(k):[0,0],tend:k=>{const v=views[0];v&&v.tapTend(k);},
  tag:k=>views[0]&&k?views[0].tg[k]:null,dirty:()=>{for(const v of views)v.dirty=true;},cut:()=>{app.classList.remove('cut');void app.offsetWidth;app.classList.add('cut');}});
 window.__tidepool={views,S,clock,store}; // handle for tests and reference captures
 mount(pick());addEventListener('resize',()=>{const n=pick();if(n!==cur)mount(n);else measure();});if(still)setStill(true);
