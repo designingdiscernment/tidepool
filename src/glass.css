@@ -13,10 +13,16 @@ html[data-theme=golden]{--edge-c:rgba(255,204,140,.62);--edge-t:rgba(255,204,140
 html[data-theme=night]{--edge-c:rgba(170,198,255,.34);--edge-t:rgba(170,198,255,.153)}
 
 /* The caustic is the only thing glass casts: bent light on the pool beside the panel, on the side away from the sun.
-   It is clipped to the band outside the glass, so it is never under text. It stops in the still frame (and under reduced motion, in bundle.css). */
+   It is clipped to the band outside the glass, so it is never under text, and it thins out to nothing away from the glass and at its top and bottom,
+   so it reads as light on the water and never as a strip with an edge. It stops in the still frame (and under reduced motion, in bundle.css). */
 .tp-caustic{inset:20% -28px -28px -28px;--tx:calc(var(--tp-cx)*var(--caustic-offset));--ty:calc(var(--tp-cy)*var(--caustic-offset));
   --xl:calc(28px - var(--tx));--xr:calc(100% - 28px - var(--tx));--yb:calc(100% - 28px - var(--ty));
-  clip-path:polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,var(--xl) 0,var(--xr) 0,var(--xr) var(--yb),var(--xl) var(--yb),var(--xl) 0)}
+  clip-path:polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,var(--xl) 0,var(--xr) 0,var(--xr) var(--yb),var(--xl) var(--yb),var(--xl) 0);
+  background:color-mix(in srgb,var(--caustic) 60%,transparent);filter:none;animation-name:tp-drift3;
+  -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='c'%3E%3CfeTurbulence type='turbulence' baseFrequency='.026' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 -5 0 0 0 1.35'/%3E%3CfeGaussianBlur stdDeviation='2.6'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23c)'/%3E%3C/svg%3E"),linear-gradient(90deg,transparent 4px,rgba(0,0,0,.18) 26px,#000 58px,#000 calc(100% - 58px),rgba(0,0,0,.18) calc(100% - 26px),transparent calc(100% - 4px)),linear-gradient(180deg,transparent,#000 160px,#000 calc(100% - 200px),transparent);mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='c'%3E%3CfeTurbulence type='turbulence' baseFrequency='.026' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 -5 0 0 0 1.35'/%3E%3CfeGaussianBlur stdDeviation='2.6'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23c)'/%3E%3C/svg%3E"),linear-gradient(90deg,transparent 4px,rgba(0,0,0,.18) 26px,#000 58px,#000 calc(100% - 58px),rgba(0,0,0,.18) calc(100% - 26px),transparent calc(100% - 4px)),linear-gradient(180deg,transparent,#000 160px,#000 calc(100% - 200px),transparent);
+  -webkit-mask-size:300px 300px,100% 100%,100% 100%;mask-size:300px 300px,100% 100%,100% 100%;
+  -webkit-mask-composite:source-in,source-in;mask-composite:intersect,intersect}
+@keyframes tp-drift3{from{-webkit-mask-position:0 0,0 0,0 0;mask-position:0 0,0 0,0 0}to{-webkit-mask-position:300px 120px,0 0,0 0;mask-position:300px 120px,0 0,0 0}}
 .is-still .tp-caustic{animation:none}
 .tp-glass button{font:inherit;color:inherit;cursor:pointer}
 /* Tiles carry the words. They are a little deeper than the token so body text keeps 4.5:1 over the brightest water behind the glass. */
@@ -135,7 +141,7 @@ html.scrolls body{overflow:visible;height:auto;min-height:100%}
 .panel .tp-caustic{inset:90px -28px auto -28px;height:min(620px,100% - 90px);--yb:100%}
 .panel.rise .p-glass{animation:prise .75s cubic-bezier(.2,.7,.2,1) .25s both}
 .panel.rise .p-body,.panel.rise .p-strip,.panel.rise .tp-caustic{animation-name:pfade;animation-duration:.4s;animation-timing-function:ease;animation-delay:.7s;animation-fill-mode:both}
-.panel.rise .tp-caustic{animation:pfade .4s ease .7s both,tp-drift var(--caustic-drift) linear infinite}
+.panel.rise .tp-caustic{animation:pfade .4s ease .7s both,tp-drift3 var(--caustic-drift) linear infinite}
 .is-still .panel.rise .p-glass,.is-still .panel.rise .p-body,.is-still .panel.rise .p-strip,.is-still .panel.rise .tp-caustic{animation:pfade .3s ease both}
 @keyframes prise{0%{opacity:0;transform:translateY(46px) scaleY(.9);filter:blur(10px)}55%{opacity:1;filter:blur(3px)}100%{opacity:1;transform:none;filter:none}}
 @keyframes pfade{from{opacity:0}to{opacity:1}}
