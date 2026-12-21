@@ -1,6 +1,6 @@
 // The pillar panel (design system: PillarPanel). One sea glass panel in the left column beside the pool on wide screens,
 // rising from below the creature on phones. The page scrolls through it; the pool is the landscape behind.
-// Order, always: header (name, close, then the status: tide word, what it means, the creature), the pillar switcher, Today, This week beside Compass,
+// Order, always: header (name, close, then the status: one word and one sentence about the creature), the pillar switcher, Today, This week beside Compass,
 // Traces, Seed for later. Every piece of text sits on a tile, never on the clear glass.
 // Words and dates only. Never counts, streaks, scores or percentages.
 
@@ -131,7 +131,7 @@ export function initPanels(callbacks) {
           <h2 tabindex="-1"></h2>
           <button type="button" class="tp-close p-back" aria-label="Back to the pool" title="Back to the pool">${CLOSE}</button>
         </header>
-        <p class="p-state"><span class="tp-chip"><i></i><span class="p-look"></span></span><span class="p-track"></span></p>
+        <p class="p-state"><span class="tp-chip"><i></i><span class="p-look"></span></span></p>
         <p class="p-since"></p>
         <div class="p-sw">
         <nav class="tp-switcher" aria-label="Pillars"></nav></div>
@@ -178,11 +178,11 @@ export function showPanel(k, state, tips, names, rise) {
     if (first) swap(); else { el.classList.add('swap'); clearTimeout(el._s); el._s = setTimeout(swap, 180); }
   } else paintState(k, state, names);
 }
-/** The status (tide word in the chip, what it means beside it, the creature under it) and the switcher, which dims with each pillar's look.
-    When the six marks do not fit, the switcher scrolls sideways and fades at the edge that has more. */
+/** The status (the look in the chip, one sentence under it) and the switcher, which dims with each pillar's look.
+    The switcher always scrolls sideways: four and a half marks show, so one is cut at the edge, and it fades where there is more. */
 function paintState(k, state, names) {
   const V = cb.model(k), S = status(k, V), looks = cb.looks(), sw = el.querySelector('.tp-switcher'), moved = sw.dataset.k !== k;
-  el.querySelector('.tp-chip').dataset.state = V.look; el.querySelector('.p-look').textContent = S.word; el.querySelector('.p-track').textContent = S.track; el.querySelector('.p-since').textContent = S.line;
+  el.querySelector('.tp-chip').dataset.state = V.look; el.querySelector('.p-look').textContent = S.word; el.querySelector('.p-since').textContent = S.line;
   sw.innerHTML = ORDER.map(q => `<button type="button" data-k="${q}" data-p="${q}" data-state="${looks[q]}"${q === k ? ' aria-current="true"' : ''} aria-label="${names[q]}, ${looks[q]}" title="${names[q]}"><img src="${markSrc(q)}" alt="" width="20" height="20"></button>`).join('');
   if (moved) { sw.dataset.k = k; const b = sw.querySelector('[aria-current]'); sw.scrollLeft = b.offsetLeft - (sw.clientWidth - b.offsetWidth) / 2; }
   fades();

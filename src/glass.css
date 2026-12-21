@@ -155,19 +155,20 @@ html.scrolls body{overflow:visible;height:auto;min-height:100%}
 .p-top .tp-head{padding:2px 0 14px 2px;align-items:flex-start;gap:var(--space-2)}
 .p-state{margin:0 0 8px 2px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
 .p-state .tp-chip{padding:5px 13px 5px 10px;gap:8px;font:600 13.5px/1.3 var(--font-sans)}
-.p-track{font:500 14px/1.3 var(--font-sans);color:var(--ink)}
 .p-since{margin:0 0 16px 2px;font:400 14px/1.42 var(--font-sans);color:var(--ink-soft)}
 .tp-chip[data-state=thriving] i{box-shadow:0 0 0 2.5px color-mix(in srgb,var(--c) 35%,transparent)}
-/* the switcher: six marks share the row; when they do not fit it scrolls sideways and fades at the edge that has more */
-.p-sw{position:relative;min-width:0}
-.tp-switcher{overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity;overscroll-behavior-x:contain}
+/* the switcher: always a sideways scroll. Four and a half marks show at any width, so one is cut at the edge, and the row fades where there is more. */
+.p-sw{position:relative;min-width:0;container-type:inline-size}
+.tp-switcher{gap:8px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity;overscroll-behavior-x:contain}
 .tp-switcher::-webkit-scrollbar{display:none}
-.tp-switcher button{flex:1 0 44px;scroll-snap-align:center}
+.tp-switcher button{flex:0 0 calc((100cqw - 32px)/4.5);height:48px;scroll-snap-align:center;background:rgba(207,233,221,.1);box-shadow:inset 0 0 0 1px rgba(207,233,221,.2)}
+.tp-switcher button:hover{background:rgba(207,233,221,.18)}
+.tp-switcher button img{width:22px;height:22px}
+.tp-switcher button[aria-current=true]{background:color-mix(in srgb,var(--c) 30%,rgba(8,26,24,.4));box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c) 70%,transparent)}
 .p-sw[data-l] .tp-switcher{-webkit-mask-image:linear-gradient(90deg,transparent,#000 30px);mask-image:linear-gradient(90deg,transparent,#000 30px)}
 .p-sw[data-r] .tp-switcher{-webkit-mask-image:linear-gradient(270deg,transparent,#000 30px);mask-image:linear-gradient(270deg,transparent,#000 30px)}
 .p-sw[data-l][data-r] .tp-switcher{-webkit-mask-image:linear-gradient(90deg,transparent,#000 30px,#000 calc(100% - 30px),transparent);mask-image:linear-gradient(90deg,transparent,#000 30px,#000 calc(100% - 30px),transparent)}
 .tp-close:hover{background:rgba(207,233,221,.16)}
-.tp-switcher button:hover{background:rgba(8,26,24,.5)}
 /* tiles */
 .p-content{display:flex;flex-direction:column;gap:var(--space-2)}
 .p-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2);align-items:start}

@@ -10,18 +10,17 @@ const T = {
 };
 const on = s => /^[A-Z]/.test(s) ? 'on ' + s : s;
 const CREATURE = { lead: 'sea star', body: 'sea palm', voice: 'octopus', wealth: 'abalone', play: 'anemone', home: 'hermit crab' };
-// The pillar's status, in tide words. The creature's look says how it is; the status says what that means for her:
-// the water is in (on track) or going out (needs tending). Words only, never a count.
-const TIDE = { thriving: 'In full flow', steady: 'Holding', resting: 'Ebbing', dormant: 'Low water' };
-/** p: pillar key. V: { look, since, today } from the store. Returns the chip word, what it means, and one line about the creature. */
+// The pillar's status: one word (the creature's look) and one sentence that says what it means for her:
+// on track, or needs tending, and when it was last fed. Words only, never a count.
+/** p: pillar key. V: { look, since, today } from the store. Returns the chip word and the sentence. */
 export function status(p, V) {
-  const c = CREATURE[p], ok = V.look === 'thriving' || V.look === 'steady';
-  const line = V.today ? `You fed the ${c} today${V.look === 'thriving' ? ', and it is thriving' : ''}.`
+  const c = CREATURE[p], ok = V.look === 'thriving' || V.look === 'steady', fed = V.since ? `last fed ${on(V.since)}` : '';
+  const line = V.today ? `The ${c} is ${V.look} because you fed it today.`
     : !V.since ? `The ${c} is ${V.look} for now.`
-    : ok ? `The ${c} is ${V.look}, last fed ${on(V.since)}.`
-    : V.look === 'resting' ? `The ${c} has rested since ${V.since}.`
-    : `The ${c} has been dormant since ${V.since}, closed and whole.`;
-  return { word: TIDE[V.look], track: ok ? 'On track' : 'Needs tending', line };
+    : ok ? `The ${c} is ${V.look} because you're on track, ${fed}.`
+    : V.look === 'resting' ? `The ${c} is resting and needs tending, ${fed}.`
+    : `The ${c} is dormant, closed and whole, and needs tending. L${fed.slice(1)}.`;
+  return { word: V.look.charAt(0).toUpperCase() + V.look.slice(1), line };
 }
 /** The line under today's action: what feeds the creature, and what doing it now changes. The header already says how it is. */
 export function tendsLine(p, V) {
