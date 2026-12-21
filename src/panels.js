@@ -1,11 +1,11 @@
 // The pillar panel (design system: PillarPanel). One sea glass panel in the left column beside the pool on wide screens,
 // rising from below the creature on phones. The page scrolls through it; the pool is the landscape behind.
-// Order, always: header (creature mark, name, state chip, close), the pillar switcher, Today, This week beside Compass,
+// Order, always: header (name, close, then the status: tide word, what it means, the creature), the pillar switcher, Today, This week beside Compass,
 // Traces, Seed for later. Every piece of text sits on a tile, never on the clear glass.
 // Words and dates only. Never counts, streaks, scores or percentages.
 
 // Content comes from the store (data.js) through cb.model(k): what was true on the clock's date.
-import { tendsLine } from './tends.js';
+import { tendsLine, status } from './tends.js';
 import { mark, markSrc } from './marks.js';
 
 const TEND = { lead: 'Hold the sea star', body: 'Send a wave', voice: 'Ink a line', wealth: 'Catch the shine', play: 'Brush the anemone', home: 'Offer the spare shell' };
@@ -128,11 +128,13 @@ export function initPanels(callbacks) {
     <div class="p-body">
       <div class="p-top tp-tile">
         <header class="tp-head">
-          <span class="tp-mark"><img alt="" width="24" height="24"></span>
-          <div class="p-name"><h2 tabindex="-1"></h2><p class="p-state"><span class="tp-chip"><i></i><span class="p-look"></span></span><span class="p-since"></span></p></div>
+          <h2 tabindex="-1"></h2>
           <button type="button" class="tp-close p-back" aria-label="Back to the pool" title="Back to the pool">${CLOSE}</button>
         </header>
-        <nav class="tp-switcher" aria-label="Pillars"></nav>
+        <p class="p-state"><span class="tp-chip"><i></i><span class="p-look"></span></span><span class="p-track"></span></p>
+        <p class="p-since"></p>
+        <div class="p-sw">
+        <nav class="tp-switcher" aria-label="Pillars"></nav></div>
       </div>
       <div class="p-content"></div>
     </div></div>`;
@@ -146,6 +148,7 @@ export function initPanels(callbacks) {
     else if (b && b.matches('.p-more')) { earlier = !earlier; refreshPanel(); el.querySelector('.p-more').focus({ preventScroll: true }); }
     else if (b) edit(shown, b.dataset.edit);
   });
+  const sw = el.querySelector('.tp-switcher'); sw.addEventListener('scroll', fades, { passive: true }); new ResizeObserver(fades).observe(sw);
   addEventListener('scroll', onScroll, { passive: true });
 }
 
@@ -166,7 +169,7 @@ export function showPanel(k, state, tips, names, rise) {
   if (k !== shown) {
     const swap = () => {
       shown = k; earlier = false; tipsNow = tips; el.setAttribute('aria-label', names[k]); el.dataset.p = k;   // data-p sets the pillar's creature color
-      el.querySelector('h2').textContent = names[k]; el.querySelector('.tp-mark img').src = markSrc(k);
+      el.querySelector('h2').textContent = names[k];
       el.querySelector('.p-content').innerHTML = body(k);
       const st = el.querySelector('.p-strip'), h = cb.strip(); st.innerHTML = h; st.hidden = !h;
       scrollTo(0, 0); cb.drift(0, 0);
@@ -175,10 +178,14 @@ export function showPanel(k, state, tips, names, rise) {
     if (first) swap(); else { el.classList.add('swap'); clearTimeout(el._s); el._s = setTimeout(swap, 180); }
   } else paintState(k, state, names);
 }
-/** The state chip (always the word, never color alone) and the switcher, which dims with each pillar's look. */
+/** The status (tide word in the chip, what it means beside it, the creature under it) and the switcher, which dims with each pillar's look.
+    When the six marks do not fit, the switcher scrolls sideways and fades at the edge that has more. */
 function paintState(k, state, names) {
-  const [look, since] = String(state).split(' since '), looks = cb.looks();
-  el.querySelector('.tp-chip').dataset.state = look; el.querySelector('.p-look').textContent = cap(look); el.querySelector('.p-since').textContent = since ? 'since ' + since : '';
-  el.querySelector('.tp-switcher').innerHTML = ORDER.map(q => `<button type="button" data-k="${q}" data-p="${q}" data-state="${looks[q]}"${q === k ? ' aria-current="true"' : ''} aria-label="${names[q]}, ${looks[q]}" title="${names[q]}"><img src="${markSrc(q)}" alt="" width="20" height="20"></button>`).join('');
+  const V = cb.model(k), S = status(k, V), looks = cb.looks(), sw = el.querySelector('.tp-switcher'), moved = sw.dataset.k !== k;
+  el.querySelector('.tp-chip').dataset.state = V.look; el.querySelector('.p-look').textContent = S.word; el.querySelector('.p-track').textContent = S.track; el.querySelector('.p-since').textContent = S.line;
+  sw.innerHTML = ORDER.map(q => `<button type="button" data-k="${q}" data-p="${q}" data-state="${looks[q]}"${q === k ? ' aria-current="true"' : ''} aria-label="${names[q]}, ${looks[q]}" title="${names[q]}"><img src="${markSrc(q)}" alt="" width="20" height="20"></button>`).join('');
+  if (moved) { sw.dataset.k = k; const b = sw.querySelector('[aria-current]'); sw.scrollLeft = b.offsetLeft - (sw.clientWidth - b.offsetWidth) / 2; }
+  fades();
 }
+function fades() { const sw = el.querySelector('.tp-switcher'), w = sw.parentElement; w.toggleAttribute('data-l', sw.scrollLeft > 2); w.toggleAttribute('data-r', sw.scrollLeft < sw.scrollWidth - sw.clientWidth - 2); }
 export const panelHeading = () => el && el.querySelector('h2');
