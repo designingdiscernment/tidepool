@@ -59,16 +59,22 @@ Observations come from short screen recordings, so features that never appeared 
 
 ## Pillars and what gets tracked
 
-These are the six pillars for 2027. They start from the [2025 vision](https://app.notion.com/p/1ff0fbeacc0f807c8fcdf217691bbb9d) and shift toward what the [2026 reflection](https://app.notion.com/p/4360fbeacc0f8089a683d27f9c3b084c) says matters now.
+These are the six pillars for 2027. They start from the [2025 vision](https://app.notion.com/p/1ff0fbeacc0f807c8fcdf217691bbb9d) and shift toward what the [2026 reflection](https://app.notion.com/p/4360fbeacc0f8089a683d27f9c3b084c) says matters now. Each one answers three questions at three speeds:
 
-| Pillar | Creature | A daily touch could be | Weekly marker | Monthly question |
+- **Compass (the year):** what am I trying to make more true in my life?
+- **Weekly marker:** what action would move it forward this week?
+- **Daily touch:** what’s worth noticing today, if anything?
+
+A daily tap is evidence, not homework. Most pillars have no daily touch at all. The app gives its attention where Beth has said she needs help: strength, spending, writing, career steps, relationships and the move.
+
+| Pillar | Compass for 2027 | Weekly rhythm | Weekly prompt | Daily touch |
 | --- | --- | --- | --- | --- |
-| **Strong body** | Starfish, which rebuilds slowly | Any strength work, even ten minutes | Two strength sessions (three is ideal) | Do I trust my body more than last month? |
-| **Quiet wealth** | Oyster, making something in private | None needed | Money ritual done: on course or drifting | What did my money make possible? |
-| **Leadership** | Nautilus, which adds a room as it grows | One thing done as the leader I want to be | One deliberate career move | What came from appetite, and what was I trying to prove? |
-| **My voice** | Octopus, because ink | 15 minutes on Designing Discernment | One idea moved a stage forward | What is turning into a body of work? |
-| **Connection and play** | Clownfish and anemone, better together | Reached out, or did something silly | One sporty outing or creative coding session, one plan with someone I like | Who and what gave me energy? |
-| **Home and harbor** | Hermit crab, shopping for a bigger shell | Ten-minute tidy | One step toward the Bay Area, one thing that makes here feel lived in | What would make an ordinary Tuesday there feel good? |
+| **Strong body** (sea palm) | Build strength and trust in my body so I can keep saying yes to the activities that make me feel alive. | Two strength sessions, including the back and joint support work. A third is a stretch, not a requirement. Pilates stays a standing appointment, not a tracked goal. | “Did I make time for the strength work I planned? If I missed it, was the plan too big, or did I avoid it?” | Tap only on strength or body-support days. Low tide uses the smallest version of the program, and never becomes a reason to keep postponing a full session. |
+| **Quiet wealth** (abalone) | Build the financial freedom to choose where I live and leave work that isn’t serving me, while still enjoying the money I’ve earned. | The existing money ritual, including whether spending supports the move and a buffer. | “What did my money make possible this week? Did any spending trade a longer-term choice for a short-term mood?” | None. Pause before an unplanned purchase that’s mostly about soothing or FOMO. Planned fun belongs in the plan. |
+| **Leadership** (sea star) | Move into a better-fit leadership role where I can do meaningful design work, grow people well and use my judgment. | One deliberate career move: an application, a useful conversation, a sharper interview story, or a direct ask for scope or support. One, not a second job’s worth. | “What did I do this week to move toward better work? Where did I lead, and where did I take on a gap that wasn’t mine?” | No streak. Save a trace when she advocates, decides, repairs a team dynamic or chooses not to overfunction. Approval from above is not a goal. |
+| **My voice** (octopus) | Make Designing Discernment a steady body of work that helps me clarify my thinking, find my people and test what I might teach. | Protect one writing block and move one idea one stage: notes, outline, draft, revise, publish, or a small workshop. Start at one public piece most months and one paid-offering experiment this year, and review after a quarter. | “What idea moved forward? What’s its next step, and when have I protected time for it?” | Capture a line or question when it shows up. No daily writing quota. |
+| **Connection and play** (anemone) | Make room for the sports, silliness and reciprocal relationships that make me feel more alive. | One absorbing activity (a sport, the outdoors or creative coding) and one intentional connection. One activity can do both. Not every studio has to produce a friend. | “What did I do because I wanted to? Who did I enjoy being with? Was there room for my needs in the connection?” | None required. Log a reach-out or a playful moment when it happens. |
+| **Home and harbor** (hermit crab) | Move to the Bay Area in 2027 and build a home that works for Rue and me, with the ocean close enough to matter. | Before the move: one concrete step (housing, move money, Rue’s logistics, a visit, a date). During it, “get us through the week” is the anchor. After it: one thing that makes the place feel like ours, or one local routine near the water or people. | “What’s the next real step toward the move, or toward feeling at home where I am?” | None. The move is already a big project. |
 
 **What changed from 2025**
 
@@ -77,18 +83,19 @@ These are the six pillars for 2027. They start from the [2025 vision](https://ap
 - *Harmonious Home* grows to include the move planned for summer 2027.
 - *Emotional Balance* becomes Connection and play. Both loneliness and weekly creative play come up in the reflections, and both are things to act on.
 
-**Never tracked:** coffee and the calm first hour, weight, calories, dating, friendships by name, account balances. Rue's walk isn't tracked either, but she does get a cameo.
+**Never tracked:** the calm morning, Rue's walks and Pilates, because they already hold. Also never tracked: weight, calories, dating, friendships by name and account balances. Rue still gets a cameo.
 
 ## Rituals
 
-Four rituals run the planner. Each one feeds the next, so nothing is ever written twice.
+Four rituals run the planner, plus a tide turn each quarter. Each ritual asks questions that lead to a decision, not a report on six pillars. Each one feeds the next, so nothing is written twice.
 
 | Ritual | When | Time | What Beth does | What it leaves behind |
 | --- | --- | --- | --- | --- |
-| **Tide check** | Any time after the calm hour | Under 1 min | Set the tide, tap up to three creatures, add a line if she wants | A pool that shows the week so far |
-| **Set the anchor** | Sunday, 9 AM | 20 min, plus the existing 15 min money ritual | Read last week back, pick one anchor and up to three pillars to favor | A week plan sized to real energy |
-| **Drift check** | Wednesday | 3 min | Answer three prompts by text or voice | One adjustment for Thursday to Saturday |
-| **Full moon** | Last Sunday of the month | 45 min | The "vision date": one sentence per pillar, then keep, shift or let go | A one-page month and next month's theme |
+| **Tide check** | Any time after the calm hour | Under 1 min | Picks her energy, taps up to three pillars if something is worth recording, and moves on. A day with no tap is fine. | A pool that shows the week so far |
+| **Set the anchor** | Sunday, 9 AM | 20 min, plus the existing money ritual | Reads last week back. Picks one main anchor and its smallest version, the one to three pillars that deserve attention, and what she’s deliberately leaving out. | A week plan sized to real energy |
+| **Drift check** | Wednesday | 3 min | Answers what’s moving, what’s drifting (avoided, or planned too big), and what one change she’ll make before Sunday | One change: reschedule, shrink, ask for help, make a direct ask, or drop it |
+| **Full moon** | Last Sunday of the month | 45 min | For each pillar: what’s becoming more true, what’s in the way, and keep, shift or let go | A one-page month and next month's theme |
+| **Tide turn** | First Sunday of each quarter | 45 min | Checks each pillar’s compass against the quarter: keep, re-scope, or rest it on purpose | A quarter note per pillar and any planned rest seasons |
 
 ### How each ritual looks
 
@@ -107,20 +114,66 @@ Ritual invitations surface as a glass card in the water during their window and 
 
 Beth drags the waterline to low, middle or high. The plan resizes to match.
 
-- **Low tide:** the anchor shrinks to its smallest version and everything else hides. This counts as a full day.
-- **Middle tide:** the anchor and the favored pillars show.
+- **Low tide:** the anchor shrinks to its smallest version and everything else hides. This counts as a full day, and it never creates a debt to make up tomorrow.
+- **Middle tide:** the anchor and the pillars that deserve attention this week show.
 - **High tide:** the pool offers one stretch idea.
+- **No tap at all:** also fine. Some days have nothing worth recording.
 
 ### Prompts, mostly in Beth's own words
 
-- **Sunday:** "What does a successful and realistic week look like for you?"
-- **Wednesday:** "What's going well? What's drifting? Where do you need a reset?"
-- **After seven quiet days:** "Let's keep it real. You set goals, and they slipped. Why?" Then one button: *Start from today*. No backfill and no count of missed days.
-- **Full moon:** "How often did I feel playful, peaceful and inspired?" These are the three feelings she named in August 2025.
+- **Daily tide check:** "How much energy today?" Then up to three taps, and one optional line.
+- **Sunday:** "What has to move this week for the week to feel worthwhile? Which one to three pillars deserve attention? What's the smallest version of the anchor, and what am I deliberately leaving out?"
+- **Wednesday:** "What's moving? What's drifting because I’m avoiding it, or because the plan was too big? What one change will I make before Sunday?" Drift is information. It never gets a guilt speech.
+- **Weekly, per pillar:** the weekly prompt in the pillar table above. Only pillars Beth picked on Sunday ask theirs.
+- **Full moon:** for each pillar, "What's becoming more true? What's getting in the way? Keep, shift, or let go?" A changed goal is never a failure.
+- **After seven quiet days:** "Let's keep it real. What slipped?" Then one button: *Start from today*. No backfill and no count of missed days.
+- **Tide turn:** for each pillar, "Did this quarter move the compass? Keep it, re-scope it, or rest it on purpose?"
 
 ### The yearly payoff
 
 Beth writes an annual reflective essay every December. The planner gathers twelve full-moon pages, the anchors and the saved lines into one source document, in her words. It does not write the essay.
+
+## Prompt spaces: type or speak
+
+Every ritual question is a prompt space: one question, one answer, typed or spoken, saved as Beth goes. The demo hosts the full prompt set from the Rituals section, so every small interaction is built and tested on the iPhone home-screen app and on the laptop before January 3.
+
+### Anatomy
+
+- **The question** in Young Serif, with one helper line under it in Onest.
+- **Quick answers** as chips where a question has natural ones (“On course”, “Something slipped”, “Keep, shift, let go”). A chip can stand alone. Words are always optional.
+- **The answer field.** It grows with the text and has no character limit.
+- **The speak button**, 44px, at the field’s trailing edge.
+- **A save line** under the field, in words: “Saved”, “Saved on this phone, syncing” or “Saved everywhere”.
+- **Skip and Next.** Every prompt can be skipped, and skipping says nothing.
+
+### How it behaves
+
+| Moment | iPhone, from the home screen | Laptop |
+| --- | --- | --- |
+| A ritual opens | A bottom sheet, one prompt at a time. The keyboard waits for a tap on the field, so it never jumps up uninvited. | A glass card in the left column. The field takes focus, and Tab moves through chips, field and buttons. |
+| Typing | The sheet keeps the line being typed above the keyboard. Return makes a new line. | Return makes a new line. Command-Return goes to the next prompt. |
+| Speaking | The speak button tries the browser’s speech recognition first. If it’s missing or stalls, it falls back to the iPhone keyboard’s own mic, with the hint “Tap the mic on your keyboard”. | The speak button uses the browser’s speech recognition. Words appear in `ink-faint` while being heard and settle into `ink` when final. |
+| Stopping | Tap the button again, or pause for two seconds. | The same, or Escape. |
+| Saving | Every change saves to the device within half a second, then to the backend when there’s a signal. | The same. |
+| Leaving midway | The draft stays. Next time the ritual opens on “Pick up where you left off.” | The same, on either device: a draft started on the phone continues on the laptop. |
+| Offline | Answers queue on the phone. The save line says “Saved on this phone” until the signal returns, and nothing is lost. | The same. |
+| Editing later | Any answer can be edited from its pillar’s History. Edited answers keep their date and show “edited”. | The same. |
+
+Speech is the shakiest part. Browser speech recognition on iPhone has a history of not working, or stalling, in web apps added to the Home Screen ([WebKit bug 225298](https://bugs.webkit.org/show_bug.cgi?id=225298), [WebKit bug 321436](https://bugs.webkit.org/show_bug.cgi?id=321436)). The keyboard’s own mic always works, so the fallback is a design requirement, not a nice-to-have. A later option is recording audio and transcribing it on the backend.
+
+Answers are Beth’s words. The app never scores, summarizes or rewrites them, apart from the Sunday read-back she can switch off.
+
+## One backend, phone and laptop
+
+The phone and the laptop read and write the same private database, so Beth can use Tidepool for real and still show it off. The recommendation is Supabase: Postgres with row-level security, email sign-in and a free tier ([Supabase production checklist](https://supabase.com/docs/guides/deployment/going-into-prod)). GitHub Pages keeps hosting the site. GitHub never holds her data.
+
+- **Sign in with a six-digit email code, not a magic link.** A magic link opens in Safari, not in the home-screen app, so the session lands in the wrong place. Once signed in, she stays signed in for months.
+- **Local first.** Every write lands on the device first and syncs after, so a dead signal, a train or a flight loses nothing.
+- **Merges are boring.** Entries have ids and only add up, so most merges are unions. If the same answer is edited on both devices, the later edit wins and the earlier one stays in its history.
+- **One user, locked down.** Row-level security means only Beth’s account can read her rows. No analytics. Export and delete are always one menu away.
+- **The demo never signs in.** `?demo` runs on the sample year in memory. It shows every ritual and prompt space without touching the database. Her real pool lives at the same address, behind sign-in.
+- **Home screen.** Since iOS 26, a site added to the Home Screen opens as a web app ([iOS PWA notes](https://firt.dev/notes/pwa-ios/)). A manifest and icon make it open as Tidepool, full screen.
+- **Asleep databases.** Free Supabase projects pause after about a week with no use. Daily use keeps it awake. If it ever pauses, the app says so in one plain line and keeps saving on the device.
 
 ## Depth: pillar focus
 
@@ -260,11 +313,11 @@ Version one is a private, installable web app: plan on the MacBook, tend on the 
 | P0 | **Time dial:** preview any hour or day of 2027 | Any ritual is two moves away, and “Now” returns in one |
 | P0 | **Pillar focus:** touch a creature and the pool pulls in around it | The move takes under a second and works by tap, tag and keyboard |
 | P0 | **Glass panels:** compass, this week, traces and next step for each pillar | Every panel shows words and dates, never counts |
-| P0 | **Sunday scene:** read back, anchor, up to three favored pillars | The week is set in 20 minutes |
-| P0 | **Wednesday scene:** three prompts, typed or dictated | Three minutes, autosaved as she goes |
-| P0 | **Full moon scene:** one sentence per pillar, then keep, shift or let go | Produces a one-page month |
+| P0 | **Sunday scene:** read back, one main anchor and its smallest version, one to three pillars, and what’s left out | The week is set in 20 minutes |
+| P0 | **Prompt spaces:** every ritual question typed or spoken, with the keyboard-mic fallback on iPhone | The Wednesday check takes three minutes one-handed on the phone, or by keyboard alone on the laptop, and saves as she goes |
+| P0 | **Full moon scene:** per pillar, what’s becoming more true, what’s in the way, and keep, shift or let go | Produces a one-page month |
 | P0 | **Sample 2027:** a full year of example entries | Panels and rituals look lived in during the demo, and preview never touches real entries |
-| P0 | **Synced storage behind a login, plus offline use** | Phone and laptop match, and clearing the browser loses nothing |
+| P0 | **One backend:** email-code sign-in, local first, works offline | An answer spoken on the phone shows on the laptop within seconds, and a dead signal or a cleared browser loses nothing |
 | P0 | **Coming back:** seven quiet days opens the return prompt | One tap gets to today, with no missed-day count |
 | P0 | **Reduced motion for every scene** | Focus, dial and rituals all work as composed stills with fades |
 | P1 | **Notion link:** read idea stages from the [Content database](https://app.notion.com/p/3b20fbeacc0f80faadfdeff1e0bb9301) | Moving a draft in Notion brings the octopus out |
@@ -304,8 +357,8 @@ Meet WCAG 2.2 AA. Every creature state has a text label, the tide control works 
 
 | Release | Target | Contents |
 | --- | --- | --- |
-| First anchor | Jan 3, 2027 | Today, time of day, time dial, pillar focus with glass panels, Sunday scene |
-| First full moon | Jan 31, 2027 | Wednesday and full moon scenes, return flow, saved data |
+| First anchor | Jan 3, 2027 | Today, time of day, time dial, pillar focus with glass panels, Sunday scene, the shared backend with sign-in |
+| First full moon | Jan 31, 2027 | Prompt spaces with typing and speech, Wednesday and full moon scenes, return flow |
 | Connected | Feb 28, 2027 | P1, only if January held |
 
 Dates assume a few hours a week. If time runs short, cut creature animation before cutting a ritual.
@@ -325,7 +378,7 @@ The planner works if Beth is still using it in April. The 2025 monthly ritual la
 
 - More than 15 minutes a day in the app.
 - Tapping creatures to please the pool. If that happens, hide the pool for a week and see what's missed.
-- More than three favored pillars in a week.
+- More than one main anchor, or more than three pillars asked for attention, in a week.
 
 | Risk | Response |
 | --- | --- |
@@ -334,7 +387,7 @@ The planner works if Beth is still using it in April. The 2025 monthly ritual la
 | Glass and focus effects slow the phone down | Measure on an iPhone first. If live blur drops frames, draw the glass inside the water shader at lower resolution. |
 | The pool gets old once the novelty fades | Each full moon adds one small find to the pool, tied to that month's theme, and the light changes with the hour and season |
 | A fourth personal app splits attention with Shelf to Self and the health app | Make this the front door, and retire any screen it repeats |
-| Private reflections leak | One account, encrypted storage, no analytics, full export and delete. The demo runs only on sample data. |
+| Private reflections leak | One account with row-level security, no analytics, full export and delete. The demo runs only on sample data and never signs in. |
 
 ### Decisions, December 16
 
@@ -344,6 +397,14 @@ The planner works if Beth is still using it in April. The 2025 monthly ritual la
 - **Strength:** two sessions is the weekly marker, and three is ideal.
 - **Name:** Tidepool, with "Beth's Tidepool" on the landing page. Check it against existing apps before any public launch.
 - **Depth:** the surface stays a one-minute check. Pillar focus and glass panels hold the depth, every ritual gets its own scene, and the pool follows real time with a dial to preview any moment. The Still Water pool itself is not to change.
+
+### Decisions, December 21
+
+
+- **One main anchor a week.** Other pillar actions are options or next steps, not obligations.
+- **Daily touches only where help is needed.** Strength gets one. Wealth, play and home have none. Voice and leadership save a line when one appears.
+- **Prompt spaces everywhere.** Every ritual question can be typed or spoken, and the demo hosts the full set.
+- **One backend.** Supabase holds the real pool for both phone and laptop. GitHub Pages hosts the site and the demo, and holds no data.
 
 ## Built December 18: activities and vitality (redesign phase 2)
 
