@@ -132,7 +132,7 @@ Pure functions in `src/derive.js`, run on the local copy.
 | `run(ritual, date)` | The prompts for this ritual run, in order. Sunday's weekly prompts include only the `focus` pillars. Each prompt comes with its answer if one exists |
 | `forecast(date)` | Sentences with one lever each. Skips pillars in a season and pillars with touch `none` |
 | `shoreline(year)` | One shard per pillar per week |
-| `away(date)` | Days since the last check-in, if five or more. Used to open the return prompt; never shown as a number |
+| `away(date)` | Days since the last check-in, if seven or more. Used to open the return prompt; never shown as a number |
 
 ## Sync
 

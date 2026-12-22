@@ -43,7 +43,7 @@ begin
     (me, 'turn.decide', 'tideturn', null, 'Did this quarter move the compass? Keep it, re-scope it, or rest it on purpose?', null, '["Kept", "Met", "Re-scope", "Rest it on purpose"]', 1),
     (me, 'turn.note',   'tideturn', null, 'A line for the quarter, if you want.', null, null, 2),
 
-    -- Return, after five or more quiet days.
+    -- Return, after seven or more quiet days.
     (me, 'return.slipped', 'return', null, 'Let''s keep it real. What slipped?', null, null, 1),
 
     -- Weekly, per pillar. On Sunday only the pillars picked for attention ask theirs.

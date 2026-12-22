@@ -111,7 +111,7 @@ A second anchor gets the same treatment: "One main anchor a week. Should this re
 
 **Job:** Make coming back after a gap cost one tap.
 
-**Trigger:** Opening the app after five or more days with no check-in.
+**Trigger:** Opening the app after seven or more days with no check-in.
 
 **Anatomy:** The pool at its current water, with creatures where they really are. One glass card:
 - "Let's keep it real. What slipped?"
