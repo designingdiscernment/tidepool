@@ -6,6 +6,7 @@
 
 // Content comes from the store (data.js) through cb.model(k): what was true on the clock's date.
 import { tendsLine, status } from './tends.js';
+import { reminder } from './meet.js';
 import { mark, markSrc } from './marks.js';
 
 const TEND = { lead: 'Hold the sea star', body: 'Send a wave', voice: 'Ink a line', wealth: 'Catch the shine', play: 'Brush the anemone', home: 'Offer the spare shell' };
@@ -133,6 +134,7 @@ export function initPanels(callbacks) {
         </header>
         <p class="p-state"><span class="tp-chip"><i></i><span class="p-look"></span></span></p>
         <p class="p-since"></p>
+        <p class="p-rem" hidden></p>
         <div class="p-sw">
         <nav class="tp-switcher" aria-label="Pillars"></nav></div>
       </div>
@@ -183,6 +185,8 @@ export function showPanel(k, state, tips, names, rise) {
 function paintState(k, state, names) {
   const V = cb.model(k), S = status(k, V), looks = cb.looks(), sw = el.querySelector('.tp-switcher'), moved = sw.dataset.k !== k;
   el.querySelector('.tp-chip').dataset.state = V.look; el.querySelector('.p-look').textContent = S.word; el.querySelector('.p-since').textContent = S.line;
+  // a quiet pillar gets its creature's reminder, in the same words as its card in Meet the six
+  const rem = el.querySelector('.p-rem'), quiet = V.look === 'resting' || V.look === 'dormant'; rem.hidden = !quiet; rem.textContent = quiet ? reminder(k) : '';
   sw.innerHTML = ORDER.map(q => `<button type="button" data-k="${q}" data-p="${q}" data-state="${looks[q]}"${q === k ? ' aria-current="true"' : ''} aria-label="${names[q]}, ${looks[q]}" title="${names[q]}"><img src="${markSrc(q)}" alt="" width="20" height="20"></button>`).join('');
   if (moved) { sw.dataset.k = k; const b = sw.querySelector('[aria-current]'); sw.scrollLeft = b.offsetLeft - (sw.clientWidth - b.offsetWidth) / 2; }
   fades();
