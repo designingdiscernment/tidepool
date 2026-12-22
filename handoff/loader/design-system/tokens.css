@@ -1,0 +1,134 @@
+/* Tidepool — generated from tokens.json */
+:root, [data-theme="noon"] {
+  --pool-bench: #0d1716;
+  --pool-deep: #17302f;
+  --glass-top: rgba(58,104,94,0.30);
+  --glass-bottom: rgba(10,28,26,0.72);
+  --glass-solid: #12302c;
+  --glass-tile: rgba(8,26,24,0.38);
+  --glass-well: rgba(3,13,12,0.42);
+  --glass-hairline: rgba(190,230,215,0.10);
+  --ink: #e6eee8;
+  --ink-soft: #a9c2b8;
+  --ink-faint: #8faba1;
+  --seafoam: #cfe9dd;
+  --sun: #e4faf0;
+  --sun-wash: rgba(228,250,240,0.16);
+  --caustic: rgba(204,255,224,0.6);
+  --pool-tint: #00000000;
+  --paper: #f6f1e3;
+  --paper-shade: #e9e2cf;
+  --paper-ink: #22251d;
+  --paper-muted: #5d6153;
+  --creature-star: #a795e0;
+  --creature-palm: #b3c25e;
+  --creature-octopus: #e3805f;
+  --creature-abalone: #d9a08b;
+  --creature-anemone: #6fca95;
+  --creature-crab: #e3a771;
+  --on-creature: #0b1513;
+  --glass-edge: inset 0.63px 1.69px 0 rgba(228,250,240,0.55), inset 0 0 0 1px rgba(190,230,215,0.08);
+  --tile-edge: inset 0.35px 0.94px 0 rgba(228,250,240,0.248), inset 0 0 0 1px rgba(190,230,215,0.08);
+  --paper-lift: 0px 9px 20px rgba(0,0,0,0.42);
+  --seaglass-1: #acd8d6;
+  --seaglass-2: #c0e2ca;
+  --seaglass-3: #96c6e0;
+  --seaglass-4: #d0e6c0;
+  --seaglass-edge-1: #4694b0;
+  --seaglass-edge-2: #60a686;
+  --seaglass-edge-3: #2e7eb0;
+  --seaglass-edge-4: #7aac70;
+  --seaglass-ink: #10221f;
+  --seaglass-ink-soft: #2a3c35;
+  --seaglass-chip: rgba(16,34,31,0.82);
+}
+[data-theme="morning"] {
+  --sun: #ffd6ce;
+  --sun-wash: rgba(255,214,206,0.16);
+  --caustic: rgba(255,224,216,0.5);
+  --pool-tint: rgba(70,40,80,0.16);
+  --glass-edge: inset 1.44px 1.08px 0 rgba(255,214,206,0.55), inset 0 0 0 1px rgba(190,230,215,0.08);
+  --tile-edge: inset 0.80px 0.60px 0 rgba(255,214,206,0.248), inset 0 0 0 1px rgba(190,230,215,0.08);
+  --seaglass-1: #eaced6;
+  --seaglass-2: #d4cae8;
+  --seaglass-3: #cce0e0;
+  --seaglass-4: #f2d8c6;
+  --seaglass-edge-1: #ac7492;
+  --seaglass-edge-2: #7e6cac;
+  --seaglass-edge-3: #689ca6;
+  --seaglass-edge-4: #ba8874;
+}
+[data-theme="golden"] {
+  --sun: #ffcc8c;
+  --sun-wash: rgba(255,204,140,0.16);
+  --caustic: rgba(255,218,170,0.55);
+  --pool-tint: rgba(110,60,10,0.20);
+  --glass-edge: inset -1.55px 0.90px 0 rgba(255,204,140,0.62), inset 0 0 0 1px rgba(190,230,215,0.08);
+  --tile-edge: inset -0.86px 0.50px 0 rgba(255,204,140,0.279), inset 0 0 0 1px rgba(190,230,215,0.08);
+  --seaglass-1: #eecc92;
+  --seaglass-2: #f2dcb0;
+  --seaglass-3: #d0d8ac;
+  --seaglass-4: #dab68a;
+  --seaglass-edge-1: #b2762e;
+  --seaglass-edge-2: #b8924c;
+  --seaglass-edge-3: #889456;
+  --seaglass-edge-4: #946230;
+}
+[data-theme="night"] {
+  --sun: #aac6ff;
+  --sun-wash: rgba(170,198,255,0.16);
+  --caustic: rgba(170,198,255,0.3);
+  --pool-tint: rgba(4,10,32,0.52);
+  --glass-edge: inset 0.54px 1.71px 0 rgba(170,198,255,0.34), inset 0 0 0 1px rgba(190,230,215,0.08);
+  --tile-edge: inset 0.30px 0.95px 0 rgba(170,198,255,0.153), inset 0 0 0 1px rgba(190,230,215,0.08);
+  --seaglass-1: #a6bee2;
+  --seaglass-2: #aec0d0;
+  --seaglass-3: #a0ccd2;
+  --seaglass-4: #92a6de;
+  --seaglass-edge-1: #3c5c96;
+  --seaglass-edge-2: #4e6884;
+  --seaglass-edge-3: #34768a;
+  --seaglass-edge-4: #304494;
+}
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 56px;
+  --radius-panel: 16px;
+  --radius-tile: 12px;
+  --radius-inset: 9px;
+  --radius-control: 10px;
+  --radius-paper: 7px;
+  --radius-chip: 99px;
+  --glass-blur: 22px;
+  --glass-saturate: 1.35;
+  --caustic-offset: 26px;
+  --caustic-drift: 38s;
+  --focus-move: 0.85s;
+  --font-serif: "Young Serif", Georgia, serif;
+  --font-sans: "Onest", system-ui, sans-serif;
+  --font-dot: "Doto", "Courier New", monospace;
+  --font-mark: "Syne", "Onest", sans-serif;
+}
+.headline { font-family: var(--font-serif); font-size: 46px; line-height: 1.06; font-weight: 400; letter-spacing: -0.015em; }
+.headline-phone { font-family: var(--font-serif); font-size: 28px; line-height: 1.08; font-weight: 400; letter-spacing: -0.01em; }
+.panel-title { font-family: var(--font-serif); font-size: 23px; line-height: 1.1; font-weight: 400; }
+.compass { font-family: var(--font-serif); font-size: 16.5px; line-height: 1.4; font-weight: 400; }
+.aside { font-family: var(--font-sans); font-size: 46px; line-height: 1.06; font-weight: 350; letter-spacing: -0.01em; }
+.today { font-family: var(--font-sans); font-size: 19px; line-height: 1.28; font-weight: 560; }
+.body { font-family: var(--font-sans); font-size: 15px; line-height: 1.45; font-weight: 400; }
+.small { font-family: var(--font-sans); font-size: 14px; line-height: 1.42; font-weight: 400; }
+.label { font-family: var(--font-sans); font-size: 13px; line-height: 1.3; font-weight: 500; }
+.micro { font-family: var(--font-sans); font-size: 11px; line-height: 1.2; font-weight: 500; }
+.clock { font-family: var(--font-dot); font-size: 16px; line-height: 1; font-weight: 900; }
+.date-large { font-family: var(--font-dot); font-size: 24px; line-height: 1; font-weight: 900; }
+.wordmark { font-family: var(--font-mark); font-size: 64px; line-height: 0.95; font-weight: 700; }
+@font-face { font-family: "Young Serif"; src: url("fonts/YoungSerif-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Onest"; src: url("fonts/Onest-Variable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Doto"; src: url("fonts/Doto-Black.woff2") format("woff2"); font-weight: 900; font-display: swap; }
+@font-face { font-family: "Syne"; src: url("fonts/Syne-Variable.woff2") format("woff2"); font-weight: 400 800; font-display: swap; }

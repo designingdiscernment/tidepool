@@ -101,3 +101,19 @@
 .tp-nav button.tp-nb[aria-pressed="true"] { background: rgba(207,233,221,0.14); color: var(--ink); }
 
 @media (prefers-reduced-motion: reduce) { .tp-caustic { animation: none; } .tp-check { transition: none; } }
+
+/* SeaGlassCard: a frosted shard holding a creature, its field-guide label and a reminder */
+.tp-sg { position: relative; aspect-ratio: 3 / 4; color: var(--seaglass-ink); font-family: "Onest", system-ui, sans-serif; filter: drop-shadow(0 10px 14px rgba(0,0,0,0.35)); }
+.tp-sg > svg.tp-sg-shard { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tp-sg-art { position: absolute; inset: 3% 5% 18%; width: 90%; height: 79%; object-fit: contain; }
+.tp-sg-no { position: absolute; top: 9%; left: 12%; font: 900 13px "Doto", monospace; color: var(--seaglass-ink); }
+.tp-sg-cap { position: absolute; left: 12%; right: 10%; bottom: 9%; }
+.tp-sg-name { display: block; font: 400 24px/1.05 "Young Serif", serif; color: var(--seaglass-ink); }
+.tp-sg-lat { display: block; margin-top: 3px; font-size: 12.5px; color: var(--seaglass-ink-soft); }
+.tp-sg-chip { display: inline-flex; align-items: center; gap: 7px; margin-top: 8px; padding: 4px 10px 4px 8px; border-radius: 99px; font-size: 12.5px; font-weight: 500; color: #f2f8f4; background: var(--seaglass-chip); }
+.tp-sg-chip i { width: 8px; height: 8px; border-radius: 50%; background: var(--c, var(--seafoam)); }
+.tp-sg-back { position: absolute; inset: 11% 11% 10%; display: flex; flex-direction: column; gap: 8px; }
+.tp-sg-back h3 { margin: 4px 0 0; font: 400 21px/1.15 "Young Serif", serif; }
+.tp-sg-back p { margin: 0; font-size: 13.5px; line-height: 1.5; }
+.tp-sg-back .tp-sg-chip { margin-top: auto; align-self: flex-start; }
+.tp-sg-back .tp-sg-chip small { font-size: 11px; opacity: .75; }

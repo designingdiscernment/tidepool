@@ -30,6 +30,17 @@
   --glass-edge: inset 0.63px 1.69px 0 rgba(228,250,240,0.55), inset 0 0 0 1px rgba(190,230,215,0.08);
   --tile-edge: inset 0.35px 0.94px 0 rgba(228,250,240,0.248), inset 0 0 0 1px rgba(190,230,215,0.08);
   --paper-lift: 0px 9px 20px rgba(0,0,0,0.42);
+  --seaglass-1: #acd8d6;
+  --seaglass-2: #c0e2ca;
+  --seaglass-3: #96c6e0;
+  --seaglass-4: #d0e6c0;
+  --seaglass-edge-1: #4694b0;
+  --seaglass-edge-2: #60a686;
+  --seaglass-edge-3: #2e7eb0;
+  --seaglass-edge-4: #7aac70;
+  --seaglass-ink: #10221f;
+  --seaglass-ink-soft: #2a3c35;
+  --seaglass-chip: rgba(16,34,31,0.82);
 }
 [data-theme="morning"] {
   --sun: #ffd6ce;
@@ -38,6 +49,14 @@
   --pool-tint: rgba(70,40,80,0.16);
   --glass-edge: inset 1.44px 1.08px 0 rgba(255,214,206,0.55), inset 0 0 0 1px rgba(190,230,215,0.08);
   --tile-edge: inset 0.80px 0.60px 0 rgba(255,214,206,0.248), inset 0 0 0 1px rgba(190,230,215,0.08);
+  --seaglass-1: #eaced6;
+  --seaglass-2: #d4cae8;
+  --seaglass-3: #cce0e0;
+  --seaglass-4: #f2d8c6;
+  --seaglass-edge-1: #ac7492;
+  --seaglass-edge-2: #7e6cac;
+  --seaglass-edge-3: #689ca6;
+  --seaglass-edge-4: #ba8874;
 }
 [data-theme="golden"] {
   --sun: #ffcc8c;
@@ -46,6 +65,14 @@
   --pool-tint: rgba(110,60,10,0.20);
   --glass-edge: inset -1.55px 0.90px 0 rgba(255,204,140,0.62), inset 0 0 0 1px rgba(190,230,215,0.08);
   --tile-edge: inset -0.86px 0.50px 0 rgba(255,204,140,0.279), inset 0 0 0 1px rgba(190,230,215,0.08);
+  --seaglass-1: #eecc92;
+  --seaglass-2: #f2dcb0;
+  --seaglass-3: #d0d8ac;
+  --seaglass-4: #dab68a;
+  --seaglass-edge-1: #b2762e;
+  --seaglass-edge-2: #b8924c;
+  --seaglass-edge-3: #889456;
+  --seaglass-edge-4: #946230;
 }
 [data-theme="night"] {
   --sun: #aac6ff;
@@ -54,6 +81,14 @@
   --pool-tint: rgba(4,10,32,0.52);
   --glass-edge: inset 0.54px 1.71px 0 rgba(170,198,255,0.34), inset 0 0 0 1px rgba(190,230,215,0.08);
   --tile-edge: inset 0.30px 0.95px 0 rgba(170,198,255,0.153), inset 0 0 0 1px rgba(190,230,215,0.08);
+  --seaglass-1: #a6bee2;
+  --seaglass-2: #aec0d0;
+  --seaglass-3: #a0ccd2;
+  --seaglass-4: #92a6de;
+  --seaglass-edge-1: #3c5c96;
+  --seaglass-edge-2: #4e6884;
+  --seaglass-edge-3: #34768a;
+  --seaglass-edge-4: #304494;
 }
 :root {
   --space-1: 4px;

@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tidepool loading prototype</title>
+<meta name="claude:search" content="A prototype of a tide pool planner's opening sequence and its Meet the six cards. A field of shimmering light dots fills the screen while a sea glass card cycles through six tide pool creatures and a dot-matrix percentage counts up, then the card dissolves into the light and the painted pool fades in under the wordmark. Replay it, try the shorter returning-visit version, or change the time of day.">
+<style>
+@font-face{font-family:"Young Serif";src:url(fonts/YoungSerif-Regular.woff2) format("woff2");font-display:block}
+@font-face{font-family:"Onest";src:url(fonts/Onest-Variable.woff2) format("woff2");font-weight:100 900;font-display:block}
+@font-face{font-family:"Doto";src:url(fonts/Doto-Black.woff2) format("woff2");font-weight:900;font-display:block}
+@font-face{font-family:"Syne";src:url(fonts/Syne-Variable.woff2) format("woff2");font-weight:400 800;font-display:block}
+:root{color-scheme:dark;--bench:#0d1716;--ink:#e6eee8;--soft:#a9c2b8;--faint:#8faba1;--seafoam:#cfe9dd;--field:#0f3a35;--sun:228,250,240;--tint:transparent}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bench);color:var(--ink);font:400 15px/1.45 "Onest",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--seafoam);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#home{position:fixed;inset:0;opacity:0;pointer-events:none}
+#home.live{pointer-events:auto}
+#pool{position:absolute;inset:-3%;background:url(pool.jpg) 68% center/cover no-repeat;will-change:transform,filter}
+#home::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,rgba(9,18,17,.82) 0,rgba(9,18,17,.35) 38%,rgba(9,18,17,0) 62%),var(--tint)}
+.title{position:absolute;left:max(56px,env(safe-area-inset-left));bottom:max(104px,calc(env(safe-area-inset-bottom) + 96px));z-index:2;max-width:min(860px,calc(100vw - 32px))}
+.date{margin:0 0 10px;color:var(--soft);opacity:0}
+.mark{margin:0;font:700 clamp(52px,9vw,132px)/.92 "Syne",sans-serif;letter-spacing:-.02em;opacity:0;will-change:filter,opacity}
+.word{margin:14px 0 0;font:400 clamp(22px,2.6vw,34px)/1.1 "Young Serif",serif;opacity:0}
+.word span{font:350 1em/1.1 "Onest",sans-serif;color:var(--soft)}
+.nav{position:absolute;top:max(22px,env(safe-area-inset-top));right:max(28px,env(safe-area-inset-right));z-index:2;display:flex;gap:4px;padding:5px;border-radius:16px;background:rgba(14,34,31,.55);-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);box-shadow:inset 0 1.6px 0 rgba(var(--sun),.5),inset 0 0 0 1px rgba(190,230,215,.08);opacity:0}
+.nav span,.nav button{display:flex;align-items:center;gap:8px;padding:8px 12px;border:0;background:none;border-radius:11px;font-size:14px}
+.nav b{font:900 16px "Doto",monospace}
+.nav button{color:var(--soft);cursor:pointer}
+@media(max-width:640px){.title{left:20px;bottom:120px}.nav{left:12px;right:12px;justify-content:space-between}}
+</style>
+<div id="home" aria-hidden="true">
+  <div id="pool"></div>
+  <nav class="nav" id="nav"><span><b id="dd"></b><span id="dl"></span></span><button type="button" id="meetB">Meet the six</button><button type="button">Check in</button></nav>
+  <div class="title">
+    <p class="date" id="date"></p>
+    <h1 class="mark" id="mark">Beth's Tidepool</h1>
+    <p class="word" id="word">Inhabit. <span>The pool is awake.</span></p>
+  </div>
+</div>
+
+<style>
+#load{position:fixed;inset:0;z-index:5;background:var(--field);cursor:pointer;touch-action:manipulation}
+#dots{position:absolute;inset:0;width:100%;height:100%;display:block}
+.shard{position:absolute;inset:0;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 14px 20px rgba(0,0,0,.3)) drop-shadow(0 2px 3px rgba(0,0,0,.25))}
+.card{position:absolute;left:50%;top:47%;width:clamp(170px,19vw,250px);aspect-ratio:3/4;transform:translate(-50%,-50%);opacity:0;will-change:transform,opacity,filter;}
+.card img{position:absolute;inset:2% 4% 10%;width:92%;height:88%;object-fit:contain;opacity:0;z-index:1;will-change:transform,opacity}
+
+.cmark{position:absolute;left:0;right:0;bottom:9%;z-index:2;text-align:center;font:700 clamp(19px,2.1vw,28px)/.9 "Syne",sans-serif;letter-spacing:-.01em;color:#10221f}
+.sheen{position:absolute;inset:0;z-index:3;-webkit-mask-size:100% 100%;mask-size:100% 100%;pointer-events:none;opacity:0;background:linear-gradient(105deg,rgba(var(--sun),0) 30%,rgba(var(--sun),.55) 48%,rgba(var(--sun),0) 66%);background-size:220% 100%;mix-blend-mode:screen}
+.cname{position:absolute;left:0;right:0;top:7%;z-index:2;text-align:center;font-size:12px;color:#22362f;display:flex;justify-content:center;gap:6px;align-items:baseline}
+.cname b{font:900 12px "Doto",monospace;color:#22362f}
+.pct{position:absolute;right:max(32px,env(safe-area-inset-right));bottom:max(30px,calc(env(safe-area-inset-bottom) + 18px));font:900 clamp(28px,3vw,40px)/1 "Doto",monospace;color:var(--seafoam);font-variant-numeric:tabular-nums}
+.hint{position:absolute;left:max(32px,env(safe-area-inset-left));bottom:max(34px,calc(env(safe-area-inset-bottom) + 22px));font-size:12.5px;color:var(--faint);opacity:.0;transition:opacity .6s}
+</style>
+<div id="load" role="progressbar" aria-label="Opening the pool" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+  <canvas id="dots" aria-hidden="true"></canvas>
+  <div class="card" id="card" aria-hidden="true">
+    <div id="cglass"></div>
+    <p class="cname" id="cname"></p>
+    <div class="sheen" id="sheen"></div>
+    <div class="cmark">Beth's<br>Tidepool</div>
+  </div>
+  <div class="pct" id="pct">0%</div>
+  <div class="hint" id="hint">Tap to skip</div>
+</div>
+
+<style>
+.ctl{position:fixed;z-index:9;left:0;right:0;margin:0 auto;width:fit-content;bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:4px;flex-wrap:wrap;justify-content:center;padding:5px;border-radius:14px;background:rgba(10,24,22,.72);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:inset 0 0 0 1px rgba(190,230,215,.1);opacity:0;transition:opacity .5s;max-width:calc(100vw - 16px)}
+.ctl.on{opacity:1}
+.ctl button{min-height:40px;border:0;border-radius:10px;padding:0 12px;background:none;color:var(--soft);font-size:13.5px;cursor:pointer}
+.ctl button[aria-pressed=true]{background:rgba(207,233,221,.14);color:var(--ink)}
+.ctl .go{background:var(--seafoam);color:#0b1513;font-weight:600}
+.ctl i{width:1px;margin:6px 2px;background:rgba(190,230,215,.15)}
+.proto{position:fixed;z-index:9;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 58px);left:0;right:0;text-align:center;font-size:11.5px;color:var(--faint);opacity:0;transition:opacity .5s}
+.proto.on{opacity:1}
+@media(max-width:640px){.proto{display:none}}
+</style>
+
+<style>
+#meet{position:fixed;inset:0;z-index:20;display:none;overflow-y:auto;background:rgba(8,20,19,.72);-webkit-backdrop-filter:blur(22px) saturate(1.2);backdrop-filter:blur(22px) saturate(1.2);padding:max(28px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) 64px max(24px,env(safe-area-inset-left))}
+#meet.open{display:block;animation:mIn .45s ease-out}
+@keyframes mIn{from{opacity:0}to{opacity:1}}
+.mh{max-width:1040px;margin:0 auto 22px;display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.mh h2{margin:0;font:400 clamp(28px,3.4vw,42px)/1.06 "Young Serif",serif}
+.mh p{margin:8px 0 0;color:var(--soft);max-width:520px}
+.mx{flex:none;width:44px;height:44px;border:0;border-radius:12px;background:rgba(207,233,221,.1);cursor:pointer;font-size:20px}
+.grid{max-width:1040px;margin:0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+.fcard{position:relative;aspect-ratio:3/4;perspective:1100px;border:0;padding:0;background:none;cursor:pointer;text-align:left;border-radius:10px}
+.fin{position:absolute;inset:0;transition:transform .7s cubic-bezier(.3,.7,.2,1);transform-style:preserve-3d}
+.fcard[aria-pressed=true] .fin{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.front img{position:absolute;inset:3% 5% 18%;width:90%;height:79%;object-fit:contain;display:block;z-index:1}
+
+.front .cap{position:absolute;left:12%;right:10%;bottom:9%;z-index:2;color:#10221f}
+.front .cap b{display:block;font:400 clamp(21px,2vw,26px)/1.05 "Young Serif",serif;color:#10221f}
+.front .cap .lat{display:block;margin-top:3px;font-size:12.5px;color:#34483f}
+.front .no{position:absolute;top:9%;left:12%;z-index:2;font:900 13px "Doto",monospace;color:#22362f}
+.front .cap .pil{display:inline-flex;align-items:center;gap:7px;margin-top:8px;padding:4px 10px 4px 8px;border-radius:99px;font-size:12.5px;font-weight:500;color:#f2f8f4;background:rgba(16,34,31,.82)}
+.front .cap .pil i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.front .turn{position:absolute;top:9%;right:11%;z-index:2;font-size:12px;color:#f2f8f4;padding:4px 10px;border-radius:99px;background:rgba(16,34,31,.82)}
+.back{transform:rotateY(180deg);padding:14% 12% 12% 14%;display:flex;flex-direction:column;gap:10px;}
+.back>*:not(.shard){position:relative;z-index:1}
+.back .shard{z-index:0}
+.back .pl{display:flex;align-items:center;gap:7px;font-size:13px;color:#2a3d37}
+.back .pl i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.back h3{margin:0;font:400 clamp(19px,1.7vw,22px)/1.15 "Young Serif",serif;color:#10221f}
+.back p{margin:0;font-size:14px;line-height:1.45;color:#10221f}
+.back .me{color:#2f4440}
+.back .me b{color:#10221f;font-weight:600}
+.back .rem{margin-top:auto;align-self:flex-start;display:inline-flex;gap:8px;align-items:center;padding:7px 12px 7px 10px;border-radius:99px;font-size:13.5px;font-weight:600;background:rgba(16,34,31,.86);color:#f2f8f4}
+.back .rem i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.back .rem small{font-weight:400;color:#a9c2b8}
+.note2{max-width:1040px;margin:18px auto 0;font-size:12.5px;color:var(--faint)}
+@media(max-width:860px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.grid{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:14px;margin:0 -24px;padding:4px 24px 12px}.fcard{flex:none;width:78vw;scroll-snap-align:center}}
+</style>
+<section id="meet" role="dialog" aria-modal="true" aria-labelledby="meetT">
+  <div class="mh"><div><h2 id="meetT">Meet the six</h2><p>Each pillar lives as a creature in the pool. Tap a card to see why, and the reminder the app uses when that pillar needs a nudge.</p></div><button class="mx" id="meetX" type="button" aria-label="Close">×</button></div>
+  <div class="grid" id="grid"></div>
+  <p class="note2">The portraits are the creatures from the pool, lifted out of the water. Facts are general natural history.</p>
+</section>
+
+
+<style>
+#day{position:fixed;inset:0;z-index:21;display:none;overflow-y:auto;background:var(--dfield);transition:background .2s linear;padding:max(28px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) 64px max(24px,env(safe-area-inset-left))}
+#day.open{display:block;animation:mIn .45s ease-out}
+#day::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse 70% 55% at var(--sx) 0%,rgba(var(--rim),.22),transparent 70%)}
+#day>*{position:relative;max-width:1040px;margin-left:auto;margin-right:auto}
+#day>.dbg{position:fixed;inset:-40px;max-width:none;margin:0;background:url(pool.jpg) center/cover;filter:blur(18px) saturate(.7);opacity:.28;mix-blend-mode:luminosity;pointer-events:none}
+#day::after,#meet::after{content:"";position:fixed;inset:0;pointer-events:none;opacity:.1;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");mix-blend-mode:overlay}
+.dtop{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.dtop h2{margin:0;font:400 clamp(28px,3.4vw,42px)/1.06 "Young Serif",serif}
+.dtop p{margin:8px 0 0;color:var(--soft);max-width:560px}
+.dnow{display:flex;align-items:baseline;gap:16px;margin:26px auto 6px;flex-wrap:wrap}
+.dnow b{font:900 clamp(40px,5vw,64px)/1 "Doto",monospace;color:rgb(var(--rim))}
+.dnow span{font:400 clamp(20px,2vw,26px)/1.1 "Young Serif",serif}
+.dnow small{flex-basis:100%;color:var(--soft);font-size:14.5px}
+.drow{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px;margin-top:22px}
+.dsh{position:relative;aspect-ratio:3/4}
+.dsh img{position:absolute;inset:6% 7% 12%;width:86%;height:82%;object-fit:contain;z-index:1}
+.dsh em{position:absolute;left:0;right:0;bottom:7%;z-index:2;text-align:center;font:normal 400 14px "Young Serif",serif;color:#10221f}
+.dscrub{margin-top:30px}
+.dtrack{position:relative;height:44px;display:flex;align-items:center}
+.dtrack input{position:relative;z-index:1;width:100%;height:44px;margin:0;background:transparent;-webkit-appearance:none;appearance:none;cursor:pointer}
+.dtrack input::-webkit-slider-runnable-track{height:14px;border-radius:99px;background:var(--dgrad);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+.dtrack input::-moz-range-track{height:14px;border-radius:99px;background:var(--dgrad)}
+.dtrack input::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-7px;border-radius:50%;background:rgb(var(--rim));box-shadow:0 0 0 4px rgba(0,0,0,.25),0 2px 10px rgba(0,0,0,.4)}
+.dtrack input::-moz-range-thumb{width:28px;height:28px;border:0;border-radius:50%;background:rgb(var(--rim))}
+.dmarks{position:relative;height:40px;margin-top:4px}
+.dmarks button{position:absolute;transform:translateX(-50%);border:0;background:none;color:var(--soft);font-size:12.5px;cursor:pointer;padding:6px 4px;line-height:1.2;text-align:center;white-space:nowrap}
+.dmarks button b{display:block;font:900 12px "Doto",monospace;color:var(--faint)}
+.dmarks button[aria-current=true]{color:var(--ink)}
+.dbar{display:flex;gap:8px;align-items:center;margin-top:18px;flex-wrap:wrap}
+.dbar button{min-height:44px;border:0;border-radius:12px;padding:0 16px;background:rgba(207,233,221,.12);cursor:pointer;font-weight:500}
+.dbar .go{background:rgb(var(--rim));color:#0b1513;font-weight:600}
+.dbar small{color:var(--faint);font-size:12.5px;margin-left:6px}
+@media(max-width:760px){.drow{grid-template-columns:repeat(3,minmax(0,1fr))}.dmarks{height:48px}.dmarks button{font-size:11.5px;padding:4px 2px}.dmarks button b{display:none}.dmarks button:nth-child(even){top:20px}.dmarks button:first-child{transform:none}}
+</style>
+<section id="day" role="dialog" aria-modal="true" aria-labelledby="dayT">
+  <div class="dbg" aria-hidden="true"></div>
+  <div class="dtop"><div><h2 id="dayT">Sea glass through the day</h2><p>The glass takes its color from the light outside. Drag through the day, or press play to watch a full day pass in fifteen seconds.</p></div><button class="mx" id="dayX" type="button" aria-label="Close">×</button></div>
+  <div class="dnow" aria-live="polite"><b id="dClock">12:00</b><span id="dPhase">Day</span><small id="dLine"></small></div>
+  <div class="drow" id="drow"></div>
+  <div class="dscrub">
+    <div class="dtrack"><input type="range" id="dRange" min="0" max="1439" step="5" value="720" aria-label="Time of day"></div>
+    <div class="dmarks" id="dMarks"></div>
+  </div>
+  <div class="dbar"><button class="go" type="button" id="dPlay">Play the day</button><button type="button" id="dNow">Now</button><small>The app blends between these as the real clock moves.</small></div>
+</section>
+
+<p class="proto" id="proto">Prototype. The counter follows real asset loading, held to a calm pace.</p>
+<div class="ctl" id="ctl" role="group" aria-label="Prototype controls">
+  <button class="go" type="button" data-a="replay">Replay</button><i></i>
+  <button type="button" data-a="mode" id="modeB">First open today</button><i></i>
+  <button type="button" data-a="light" id="lightB">Light: now</button><i></i>
+  <button type="button" id="dayB">Through the day</button>
+</div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const C=[['sea-star','Sea star'],['sea-palm','Sea palm'],['octopus','Octopus'],['abalone','Abalone'],['anemone','Anemone'],['hermit-crab','Hermit crab']];
+const cnameHTML=i=>`<b>No. 0${i+1}</b>${C[i][1]}`;
+const LIGHT={
+ morning:{field:'#26304a',sun:'255,214,206',tint:'rgba(70,40,80,.16)',g1:'rgba(226,186,206,.86)',g2:'rgba(96,62,96,.9)',rim:'255,228,234',pal:'dawn'},
+ noon:{field:'#0f3a35',sun:'228,250,240',tint:'transparent',g1:'rgba(150,212,186,.86)',g2:'rgba(26,84,72,.9)',rim:'216,252,236',pal:'day'},
+ golden:{field:'#33301f',sun:'255,204,140',tint:'rgba(110,60,10,.2)',g1:'rgba(240,198,128,.86)',g2:'rgba(112,66,24,.9)',rim:'255,232,186',pal:'golden'},
+ night:{field:'#0a1830',sun:'170,198,255',tint:'rgba(4,10,32,.52)',g1:'rgba(160,188,236,.8)',g2:'rgba(20,34,74,.92)',rim:'216,230,255',pal:'night'}};
+// sea glass shards: six tumbled outlines in a 300 x 400 box, one per creature
+const GP={
+ night:   [[166,190,226],[60,92,150],[174,192,208],[78,104,132],[160,204,210],[52,118,138],[146,166,222],[48,68,148]],
+ dawn:    [[234,206,214],[172,116,146],[212,202,232],[126,108,172],[204,224,224],[104,156,166],[242,216,198],[186,136,116]],
+ day:     [[172,216,214],[70,148,176],[192,226,202],[96,166,134],[150,198,224],[46,126,176],[208,230,192],[122,172,112]],
+ golden:  [[238,204,146],[178,118,46],[242,220,176],[184,146,76],[208,216,172],[136,148,86],[218,182,138],[148,98,48]],
+ twilight:[[198,188,230],[108,94,168],[178,190,234],[82,102,176],[216,190,216],[146,98,148],[182,208,216],[88,128,150]]};
+function setGlass(el,P){for(let k=0;k<4;k++){el.style.setProperty('--gl'+k,`rgb(${P[2*k].map(v=>v|0)})`);el.style.setProperty('--ge'+k,`rgb(${P[2*k+1].map(v=>v|0)})`)}}
+const SHARDS=["M17.2,56.0Q18,40 33.3,35.2L104.7,12.8Q120,8 135.9,9.7L239.1,20.3Q255,22 260.7,37.0L286.3,105.0Q292,120 290.9,136.0L281.1,284.0Q280,300 272.4,314.1L237.6,377.9Q230,392 214.0,391.2L76.0,384.8Q60,384 54.2,369.1L13.8,264.9Q8,250 8.8,234.0Z", "M35.7,25.4Q40,10 56.0,9.4L194.0,4.6Q210,4 222.7,13.7L283.3,60.3Q296,70 295.2,86.0L286.8,244.0Q286,260 281.9,275.5L254.1,380.5Q250,396 234.0,395.4L106.0,390.6Q90,390 79.1,378.3L16.9,311.7Q6,300 6.5,284.0L11.5,126.0Q12,110 16.3,94.6Z", "M7.6,76.0Q8,60 21.4,51.2L76.6,14.8Q90,6 106.0,6.7L254.0,13.3Q270,14 272.3,29.8L291.7,164.2Q294,180 291.7,195.8L270.3,344.2Q268,360 252.7,364.7L165.3,391.3Q150,396 134.4,392.6L45.6,373.4Q30,370 27.4,354.2L6.6,225.8Q4,210 4.4,194.0Z", "M28.2,33.9Q30,18 45.9,16.7L164.1,7.3Q180,6 195.3,10.7L274.7,35.3Q290,40 290.5,56.0L295.5,214.0Q296,230 290.7,245.1L245.3,372.9Q240,388 224.0,388.6L56.0,395.4Q40,396 33.5,381.4L12.5,334.6Q6,320 6.9,304.0L15.1,156.0Q16,140 17.8,124.1Z", "M12.2,45.9Q14,30 29.7,27.0L134.3,7.0Q150,4 165.6,7.7L270.4,32.3Q286,36 286.5,52.0L293.5,284.0Q294,300 282.7,311.3L211.3,382.7Q200,394 184.0,392.8L86.0,385.2Q70,384 62.2,370.0L13.8,284.0Q6,270 5.8,254.0L4.2,136.0Q4,120 5.8,104.1Z", "M23.3,23.8Q26,8 42.0,8.3L244.0,11.7Q260,12 264.0,27.5L292.0,134.5Q296,150 294.2,165.9L277.8,314.1Q276,330 263.3,339.7L202.7,386.3Q190,396 174.0,395.4L36.0,390.6Q20,390 18.3,374.1L5.7,255.9Q4,240 4.9,224.0L11.1,106.0Q12,90 14.7,74.2Z"];
+let sid=0;
+function shardSVG(i,{mirror=false,back=false}={}){const d=SHARDS[i%6],u='s'+(sid++),h=i%4;
+ return `<svg class="shard" viewBox="0 0 300 400" preserveAspectRatio="none" aria-hidden="true" style="--sh:var(--gl${h});--se:var(--ge${h})${mirror?';transform:scaleX(-1)':''}"><defs>
+ <filter id="d${u}" x="-4%" y="-4%" width="108%" height="108%"><feTurbulence type="fractalNoise" baseFrequency=".022" numOctaves="2" seed="${i+5}"/><feDisplacementMap in="SourceGraphic" scale="9" xChannelSelector="R" yChannelSelector="G"/></filter>
+ <filter id="m${u}" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".011 .016" numOctaves="3" seed="${i*7+2}"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 2.4 -1.05"/><feComposite in="SourceGraphic" operator="in"/></filter>
+ <filter id="g${u}" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".95" numOctaves="2" seed="${i+11}"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .55 -.18"/><feComposite in="SourceGraphic" operator="in"/></filter>
+ <filter id="b${u}"><feGaussianBlur stdDeviation="7"/></filter>
+ <radialGradient id="l${u}" cx=".3" cy=".22" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".42"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+ <clipPath id="c${u}"><path d="${d}"/></clipPath></defs>
+ <g filter="url(#d${u})">
+  <path d="${d}" style="fill:var(--sh)"/>
+  <g clip-path="url(#c${u})">
+   <rect width="300" height="400" style="fill:var(--se)" filter="url(#m${u})" opacity=".55"/>
+   <path d="${d}" fill="none" style="stroke:var(--se)" stroke-width="30" filter="url(#b${u})" opacity=".8"/>
+   <rect width="300" height="400" fill="url(#l${u})"/>
+   ${back?`<rect width="300" height="400" fill="#fff" opacity=".34"/>`:''}
+   <rect width="300" height="400" fill="#fff" filter="url(#g${u})" opacity=".55"/>
+  </g>
+  <path d="${d}" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+ </g></svg>`}
+const shardMask=i=>`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 400' preserveAspectRatio='none'><path d='${SHARDS[i%6]}'/></svg>`)}")`;
+const byHour=h=>h<5||h>=19?'night':h<8?'morning':h<16?'noon':'golden';
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let mode='first',light='now',run=0;
+
+// ---------- card images ----------
+const card=$('card'),imgs=C.map(([k])=>{const i=new Image();i.src=`p-${k}.webp`;i.alt='';card.insertBefore(i,card.firstChild);return i});
+
+// ---------- real loading progress ----------
+let loaded=0;const want=['pool.jpg',...C.map(c=>`p-${c[0]}.webp`)];
+const assets=want.map(u=>new Promise(r=>{const i=new Image();i.onload=i.onerror=()=>{loaded++;r()};i.src=u}));
+const fonts=document.fonts?document.fonts.ready.then(()=>loaded++):Promise.resolve();
+const total=want.length+1;
+
+// ---------- dot field ----------
+const cv=$('dots'),cx=cv.getContext('2d');let W=0,H=0,DPR=1,SP=10,sprites=[],sunRGB='228,250,240';
+function sizeCanvas(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;SP=W<640?8:10;makeSprites()}
+function makeSprites(){sprites=[];for(let s=0;s<8;s++){const r=(.6+s*.36)*DPR,c=document.createElement('canvas'),d=Math.ceil(r*2+2);c.width=c.height=d;const g=c.getContext('2d');g.fillStyle=`rgba(${sunRGB},${(.13+s*.085).toFixed(3)})`;g.beginPath();g.arc(d/2,d/2,r,0,7);g.fill();sprites.push(c)}}
+addEventListener('resize',sizeCanvas);
+let ripple=-1,rippleAt=0,fieldA=1;
+// One or two real waves, seen from above: a surge washes up the sand, slows, and slides back,
+// leaving lace foam and a wet glimmer; a smaller wave follows. Times are ms since the loader began.
+const EV=[{t0:0,up:1700,dn:2200,r:.8},{t0:3400,up:1500,dn:2000,r:.55},{t0:6200,up:1600,dn:2100,r:.7},{t0:9000,up:1400,dn:1900,r:.5}];
+const RES=.06;
+function waveAt(t){let R=RES,P=RES,since=9e9;for(const e of EV){const l=t-e.t0;if(l<0)continue;
+  if(l<e.up){const r=RES+(e.r-RES)*out(l/e.up);if(r>R){R=r;P=r;since=0}}
+  else{const k=clamp((l-e.up)/e.dn),r=RES+(e.r-RES)*(1-ease(k));if(r>=R){R=r;P=e.r;since=l-e.up}}}
+ return{R,P,since}}
+const wob=(x,t)=>.07*Math.sin(x*.0036+1.3+t*.00016)+.03*Math.sin(x*.011-t*.0006)+.014*Math.sin(x*.027+t*.001);
+const sparkle=(x,y,t)=>.5+.5*Math.sin(x*.19+y*.23+t*.006)*Math.sin(x*.07-y*.11-t*.004);
+function lace(x,y,t){const v=Math.sin(x*.045+y*.03+t*.0006)+Math.sin(x*.083-y*.061-t*.0009)+Math.sin(y*.05+x*.02);return clamp((v-.2)/1.6)}
+let WV={R:RES,P:RES,since:0},Tw=0;
+function caustic(x,y,t,H){
+ const w=wob(x,Tw),front=H*(1-WV.R*(1+w)),d=y-front;
+ if(d<0){const peak=H*(1-WV.P*(1+w));
+  if(y>peak){const f=clamp(1-WV.since/2600),g=clamp((y-peak)/40);return .08+.5*f*g*(.3+.7*sparkle(x,y,t))}
+  return .06+.035*Math.sin(x*.9+y*1.3)*Math.sin(x*.37-y*.21)}
+ const foam=Math.exp(-(d*d)/(2*20*20))*(.72+.28*sparkle(x,y,t));
+ const trail=d<420?.7*Math.exp(-d/150)*lace(x,y-WV.R*40,t):0;
+ const body=.1+.16*Math.exp(-d/240)+.07*Math.sin(x*.018+y*.013+t*.0011)*Math.sin(x*.007-t*.0008);
+ return clamp(body+Math.max(foam,trail))}
+function drawDots(t,tl){cx.clearRect(0,0,cv.width,cv.height);Tw=tl;WV=waveAt(tl);const mx=W/2,my=H*.47;
+ for(let y=SP/2;y<H;y+=SP)for(let x=SP/2;x<W;x+=SP){let c=caustic(x,y,RM?0:t,H);
+  if(ripple>=0){const d=Math.hypot(x-mx,y-my),k=1-Math.min(1,Math.abs(d-ripple)/70);c=Math.min(1,c+k*k*(1-ripple/Math.max(W,H)))}
+  const s=sprites[Math.min(7,Math.floor(c*8))];cx.drawImage(s,x*DPR-s.width/2,y*DPR-s.height/2)}}
+
+// ---------- timeline helpers ----------
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,out=t=>1-Math.pow(1-t,3);
+const seg=(t,a,b)=>clamp((t-a)/(b-a));
+function setLight(){const k=light==='now'?byHour(new Date().getHours()):light,L=LIGHT[k];const r=document.documentElement.style;r.setProperty('--field',L.field);r.setProperty('--sun',L.sun);r.setProperty('--tint',L.tint);r.setProperty('--g1',L.g1);r.setProperty('--g2',L.g2);r.setProperty('--rim',L.rim);setGlass(document.documentElement,GP[L.pal]);sunRGB=L.sun;makeSprites()}
+function setHome(){const d=new Date();$('date').textContent=d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});$('dd').textContent=d.getDate();$('dl').textContent=d.toLocaleDateString('en-US',{weekday:'short'})+' · '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}
+
+// beats in ms; returning visits and reduced motion skip the loader
+const FULL={fieldIn:[0,380],cardIn:[250,700],count:[420,5500],hold:5650,dissolve:[5650,6250],ripple:[5650,6650],poolIn:[6000,6900],fieldOut:[6250,6900],markIn:[6550,7450],wordIn:[7100,7700],navIn:[7400,7900],end:7950};
+function play(){const id=++run;setLight();setHome();const ret=mode==='return'||RM;
+ const L=$('load'),cardS=card.style,pct=$('pct'),home=$('home'),pool=$('pool').style,mark=$('mark').style,word=$('word').style,date=$('date').style,nav=$('nav').style;
+ $('ctl').classList.remove('on');$('proto').classList.remove('on');
+ L.style.display=ret?'none':'block';home.classList.remove('live');L.style.opacity=1;home.style.opacity=ret?0:0;ripple=-1;
+ [mark,word,date,nav].forEach(s=>{s.opacity=0;s.filter='';s.transform=''});
+ imgs.forEach(i=>i.style.opacity=0);cardS.opacity=0;pct.textContent='0%';pct.style.opacity=1;$('hint').style.opacity=0;
+ let t0=performance.now(),skip=false,shown=0,cur=-1,fl=null,show=0;$('cname').innerHTML=cnameHTML(0);setShard(0);imgs.forEach((im,k)=>im.style.opacity=k===0?1:0);const onSkip=()=>{if(!skip){skip=true;const now=performance.now()-t0;if(now<FULL.hold)t0-=FULL.hold-now}};
+ L.onclick=onSkip;addEventListener('keydown',onSkip,{once:true});
+ const B=ret?{poolIn:[0,600],markIn:[200,800],wordIn:[450,950],navIn:[600,1000],end:1050}:FULL;
+ function frame(now){if(id!==run)return;const t=now-t0;
+  if(!ret){
+   L.style.opacity=1-out(seg(t,...B.fieldOut));
+   if(t<B.fieldOut[1])drawDots(now,RM?1500:t);
+   // counter: calm pace, never ahead of real loading
+   const pace=1-Math.pow(1-seg(t,...B.count),1.25),real=skip?1:loaded/total;let p;
+   if(real<1&&!skip&&t>B.count[1])t0+=16; // hold the timeline until assets are in
+   p=Math.max(shown,Math.min(100,Math.floor(100*Math.min(pace,real>=1?1:real))));shown=p;pct.textContent=p+'%';L.setAttribute('aria-valuenow',p);
+   if(t>1400&&p<100)$('hint').style.opacity=.9;
+   // card: rise in, cycle creatures by progress, slow drift inside
+   const ci=out(seg(t,...B.cardIn)),dz=out(seg(t,...B.dissolve));
+   // card flip: turn away to edge-on, swap the creature, turn back; light catches the glass at the edge
+   const n=Math.max(0,Math.min(5,Math.floor((t-B.count[0])/((B.count[1]-B.count[0])/6)))),FL=440;let ang=0,lift=0;
+   if(!fl&&n!==show)fl={s:t,to:n,sw:false};
+   if(fl){const k=clamp((t-fl.s)/FL);
+    if(RM){show=fl.to;fl.sw=true}
+    if(k<.5)ang=90*Math.pow(k*2,2);
+    else{if(!fl.sw){fl.sw=true;show=fl.to;$('cname').innerHTML=cnameHTML(show);setShard(show);imgs.forEach((im,j)=>im.style.opacity=j===show?1:0)}ang=-90*Math.pow(1-(k-.5)*2,2)}
+    lift=Math.sin(k*Math.PI);$('sheen').style.opacity=(lift*.9).toFixed(3);$('sheen').style.backgroundPosition=`${100-k*100}% 0`;
+    if(k>=1){fl=null;ang=0;lift=0;$('sheen').style.opacity=0}}
+   if(RM)ang=0;
+   cardS.opacity=ci*(1-dz);cardS.transform=`translate(-50%,calc(-50% + ${(1-ci)*14 - lift*6}px)) perspective(900px) rotateY(${ang}deg) scale(${.97+ci*.03+dz*.05+lift*.04})`;cardS.filter=dz?`blur(${dz*12}px)`:'';
+   imgs.forEach((im,k)=>{const born=B.count[0]+k/6*(B.count[1]-B.count[0]);im.style.transform=`scale(${1.1-.08*clamp((t-born)/900)})`});
+   pct.style.opacity=1-out(seg(t,B.hold,B.hold+350));
+   ripple=t>=B.ripple[0]&&t<B.ripple[1]?ease(seg(t,...B.ripple))*Math.max(W,H)*.75:-1;
+  }
+  // reveal: pool sharpens, wordmark blurs in, then the word and the bar
+  const pi=out(seg(t,...B.poolIn));home.style.opacity=pi;pool.transform=`scale(${1.06-.06*pi})`;pool.filter=RM?'':`blur(${(1-pi)*20}px)`;
+  const mi=out(seg(t,...B.markIn));mark.opacity=mi;mark.filter=RM?'':`blur(${(1-mi)*14}px)`;mark.transform=`translateY(${(1-mi)*10}px)`;
+  const wi=out(seg(t,...B.wordIn));word.opacity=wi;date.opacity=wi;word.transform=date.transform=`translateY(${(1-wi)*8}px)`;
+  nav.opacity=out(seg(t,...B.navIn));
+  if(t<B.end)requestAnimationFrame(frame);else{L.style.display='none';home.classList.add('live');$('ctl').classList.add('on');$('proto').classList.add('on')}}
+ requestAnimationFrame(frame)}
+
+const LS=['now','morning','noon','golden','night'];
+document.addEventListener('click',e=>{const b=e.target.closest('.ctl button');if(!b)return;const a=b.dataset.a;
+ if(a==='mode'){mode=mode==='first'?'return':'first';b.textContent=mode==='first'?'First open today':'Returning visit'}
+ if(a==='light'){light=LS[(LS.indexOf(light)+1)%LS.length];b.textContent='Light: '+(light==='now'?'now':light)}
+ play()});
+
+const MEET=[
+ {k:'sea-star',lat:'Pisaster ochraceus',n:'Sea star',p:'Leadership',c:'#a795e0',why:'A keystone species. Take the ochre star away and the whole pool loses its variety. It also regrows lost arms.',me:'Hold the shape of the whole without doing all of it.',rem:'Keystone, not everything.'},
+ {k:'sea-palm',lat:'Postelsia palmaeformis',n:'Sea palm',p:'Strong body',c:'#b3c25e',why:'It lives where the surf hits hardest, and stays standing by bending with each wave.',me:'Strength I trust, built flexible, a session at a time.',rem:"Bend, don't brace."},
+ {k:'octopus',lat:'Octopus rubescens',n:'Octopus',p:'My voice',c:'#e3805f',why:'It thinks with its whole body. Most of its neurons are in its arms. And it leaves a mark in ink.',me:'Writing is thinking I can see. One idea, one stage.',rem:'Leave a mark.'},
+ {k:'abalone',lat:'Haliotis rufescens',n:'Abalone',p:'Quiet wealth',c:'#d9a08b',why:'It builds mother-of-pearl in thin layers, out of sight, year after year.',me:"Freedom built by habits that keep running when no one's watching.",rem:'Layer by layer.'},
+ {k:'anemone',lat:'Anthopleura xanthogrammica',n:'Anemone',p:'Connection and play',c:'#6fca95',why:'It shelters a clownfish in its tentacles, and the clownfish keeps it clean and chases off fish that would eat it. Each keeps the other going.',me:'Time with people that feeds both sides.',rem:'Both sides fed.'},
+ {k:'hermit-crab',lat:'Pagurus samuelis',n:'Hermit crab',p:'Home and harbor',c:'#e3a771',why:'It moves when it outgrows its shell, and inspects the new one carefully before it switches.',me:'A bigger shell by the ocean, chosen with care.',rem:'Check the shell, then move.'}];
+$('grid').innerHTML=MEET.map((m,i)=>`<button class="fcard" type="button" aria-pressed="false" style="--c:${m.c}" aria-label="${m.n}, ${m.p}. Turn to see why."><span class="fin">
+ <span class="face front">${shardSVG(i)}<img src="p-${m.k}.webp" alt="" loading="lazy"><span class="no">No. 0${i+1}</span><span class="turn">Why?</span><span class="cap"><b>${m.n}</b><span class="lat">${m.lat}</span><span class="pil"><i></i>${m.p}</span></span></span>
+ <span class="face back">${shardSVG(i,{mirror:true,back:true})}<span class="pl"><i></i>${m.p}</span><h3>Why the ${m.n.toLowerCase()}</h3><p>${m.why}</p><p class="me"><b>For me:</b> ${m.me}</p><span class="rem"><i></i><small>Reminder</small>${m.rem}</span></span></span></button>`).join('');
+$('grid').addEventListener('click',e=>{const b=e.target.closest('.fcard');if(!b)return;const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',`${b.querySelector('.cap b').textContent}, ${b.querySelector('.cap .pil').textContent}. ${on?'Turn back to the portrait.':'Turn to see why.'}`)});
+let lastFocus=null;
+const openMeet=()=>{lastFocus=document.activeElement;$('meet').classList.add('open');$('ctl').classList.remove('on');$('meetX').focus()};
+const closeMeet=()=>{$('meet').classList.remove('open');$('ctl').classList.add('on');lastFocus&&lastFocus.focus()};
+$('meetB').addEventListener('click',openMeet);$('meetX').addEventListener('click',closeMeet);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&$('meet').classList.contains('open'))closeMeet()});
+
+// ---- sea glass through the day: keyframes in minutes, blended continuously ----
+const DK=[
+ {m:0,   p:'night',n:'Night',       l:'Moonlight. Blue-silver glass, the pool at Night Tide.', f:[10,24,48],  g1:[160,188,236,.8], g2:[20,34,74,.92],  r:[216,230,255]},
+ {m:270, p:'night',n:'Night',       l:'Moonlight. Blue-silver glass, the pool at Night Tide.', f:[10,24,48],  g1:[160,188,236,.8], g2:[20,34,74,.92],  r:[216,230,255]},
+ {m:390, p:'dawn',n:'Dawn',        l:'First light. Rose glass while the calm morning holds.', f:[38,48,74],  g1:[226,186,206,.86],g2:[96,62,96,.9],   r:[255,228,234]},
+ {m:570, p:'day',n:'Day',         l:'Full sun. Green sea glass, clear and cool.',            f:[15,58,53],  g1:[150,212,186,.86],g2:[26,84,72,.9],   r:[216,252,236]},
+ {m:900, p:'day',n:'Day',         l:'Full sun. Green sea glass, clear and cool.',            f:[15,58,53],  g1:[150,212,186,.86],g2:[26,84,72,.9],   r:[216,252,236]},
+ {m:1050,p:'golden',n:'Golden hour', l:'Low sun. Amber glass, warm through the evening walk.',  f:[51,48,31],  g1:[240,198,128,.86],g2:[112,66,24,.9],   r:[255,232,186]},
+ {m:1170,p:'twilight',n:'Twilight',    l:'After sunset. Violet glass as the blue comes in.',      f:[27,31,63],  g1:[186,170,222,.84],g2:[40,32,82,.92],   r:[236,222,255]},
+ {m:1260,p:'night',n:'Night',       l:'Moonlight. Blue-silver glass, the pool at Night Tide.', f:[10,24,48],  g1:[160,188,236,.8], g2:[20,34,74,.92],  r:[216,230,255]},
+ {m:1440,p:'night',n:'Night',       l:'Moonlight. Blue-silver glass, the pool at Night Tide.', f:[10,24,48],  g1:[160,188,236,.8], g2:[20,34,74,.92],  r:[216,230,255]}];
+const MARKS=[[0,'Midnight'],[390,'Dawn'],[570,'Day'],[1050,'Golden'],[1170,'Twilight'],[1260,'Night']];
+const lerpA=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k);
+const fmtT=m=>{m=Math.round(m)%1440;const h=Math.floor(m/60),mm=m%60;return `${(h+11)%12+1}:${String(mm).padStart(2,'0')} ${h<12?'AM':'PM'}`};
+function glassAt(m){let i=0;while(i<DK.length-2&&DK[i+1].m<=m)i++;const a=DK[i],b=DK[i+1],k0=clamp((m-a.m)/(b.m-a.m)),k=k0*k0*(3-2*k0);
+ return {f:lerpA(a.f,b.f,k),P:GP[a.p].map((c,j)=>lerpA(c,GP[b.p][j],k)),g1:lerpA(a.g1,b.g1,k),r:lerpA(a.r,b.r,k),n:k<.5?a.n:b.n,l:k<.5?a.l:b.l}}
+const rgbaS=a=>`rgba(${a[0]|0},${a[1]|0},${a[2]|0},${a[3]!==undefined?a[3].toFixed(2):1})`;
+function paintDay(m){const G=glassAt(m),d=$('day').style;
+ d.setProperty('--dfield',rgbaS(G.f));setGlass($('day'),G.P);d.setProperty('--rim',G.r.map(v=>v|0).join(','));
+ d.setProperty('--sx',(10+80*((m-300)/900))+'%');
+ $('dClock').textContent=fmtT(m);$('dPhase').textContent=G.n;$('dLine').textContent=G.l;$('dRange').value=Math.round(m);
+ $('dRange').setAttribute('aria-valuetext',`${fmtT(m)}, ${G.n}`);
+ document.querySelectorAll('#dMarks button').forEach(b=>b.setAttribute('aria-current',glassAt(m).n.startsWith(b.dataset.n)))}
+$('drow').innerHTML=C.map(([k,n],i)=>`<div class="dsh">${shardSVG(i)}<img src="p-${k}.webp" alt=""><em>${n}</em></div>`).join('');
+$('dMarks').innerHTML=MARKS.map(([m,n])=>`<button type="button" data-m="${m}" data-n="${n==='Golden'?'Golden':n==='Midnight'?'Night':n}" style="left:${(m/1439*100).toFixed(2)}%"><b>${fmtT(m).replace(':00','')}</b>${n}</button>`).join('');
+{const stops=[];for(let m=0;m<=1440;m+=60)stops.push(`rgb(${glassAt(Math.min(m,1439)).P[0].map(v=>v|0)}) ${(m/1440*100).toFixed(1)}%`);$('day').style.setProperty('--dgrad',`linear-gradient(90deg,${stops.join(',')})`)}
+let dRaf=0,dPlaying=false;
+const nowMin=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
+function stopDay(){dPlaying=false;cancelAnimationFrame(dRaf);$('dPlay').textContent='Play the day'}
+function playDay(){if(dPlaying)return stopDay();dPlaying=true;$('dPlay').textContent='Pause';let m=+$('dRange').value,last=performance.now();
+ const step=now=>{if(!dPlaying)return;m+= (now-last)/15000*1440;last=now;if(m>=1440)m-=1440;paintDay(m);dRaf=requestAnimationFrame(step)};dRaf=requestAnimationFrame(step)}
+$('dRange').addEventListener('input',e=>{stopDay();paintDay(+e.target.value)});
+$('dMarks').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;stopDay();paintDay(+b.dataset.m)});
+$('dPlay').addEventListener('click',playDay);$('dNow').addEventListener('click',()=>{stopDay();paintDay(nowMin())});
+const openDay=()=>{lastFocus=document.activeElement;paintDay(nowMin());$('day').classList.add('open');$('ctl').classList.remove('on');$('dRange').focus()};
+const closeDay=()=>{stopDay();$('day').classList.remove('open');$('ctl').classList.add('on');lastFocus&&lastFocus.focus()};
+$('dayB').addEventListener('click',e=>{e.stopPropagation();openDay()});$('dayX').addEventListener('click',closeDay);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&$('day').classList.contains('open'))closeDay()});
+
+function setShard(i){$('cglass').innerHTML=shardSVG(i);const m=shardMask(i),sh=$('sheen').style;sh.webkitMaskImage=sh.maskImage=m}
+sizeCanvas();setLight();
+Promise.race([fonts,new Promise(r=>setTimeout(r,800))]).then(play);
+}
+</script>
+</body>
+</html>

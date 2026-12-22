@@ -1,5 +1,9 @@
 Tidepool is Beth's private planner: six ambition pillars live as real Northern California tide pool animals in a pool seen from straight above. Paper holds what she commits to. Sea glass holds where she looks deeper. Light comes from the hour.
 
+## Personality
+
+A field guide you can live inside: cozy like a farming game, grounded like a work tool. Every screen carries both hands. Young Serif, painted creatures, sea glass and grain are the almanac; Onest, dark chips and plain verbs are the work. No score, ever: the game feeling comes from place and care. See the Personality section.
+
 ## Voice
 
 Short, dry and kind. Present tense. Talk like a friend who has read the notes.
@@ -20,7 +24,8 @@ Short, dry and kind. Present tense. Talk like a friend who has read the notes.
 
 - **Paper** (`paper`, `paper-shade`, `paper-ink`, `paper-muted`, `paper-lift`): commitments. The anchor card, the week's anchors. Matte, uneven corners, a slight tilt, the one real drop shadow.
 - **Sea glass** (`glass-top`, `glass-bottom`, `glass-tile`, `glass-well`): looking deeper. Pillar panels, ritual invitations, the time dial, the nav bar. Three depths at most: panel, tile, well.
-- Glass never casts a drop shadow. It has a lit edge (`glass-edge`) and throws caustic light (`caustic`) onto the pool beside it.
+- **Sea glass shards** (`seaglass-1` to `seaglass-4`, `seaglass-edge-*`, `seaglass-ink`): specimens. Frosted, mottled, pitted, darker at the edge, a hue set per hour, dark ink on top. Splash, Meet the six, reminders. See the Sea glass section and SeaGlassCard.
+- Panel glass never casts a drop shadow. It has a lit edge (`glass-edge`) and throws caustic light (`caustic`) onto the pool beside it.
 - Keep text on tiles or wells, never on the clear center of a panel, and never on moving light.
 
 ## Light
