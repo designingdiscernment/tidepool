@@ -1,11 +1,17 @@
 // Tidepool's data. The app owns it: one list of dated entries, plus the tide per day and the anchor per week.
-// Private data is saved in this browser (localStorage). The sample year (?demo) lives only in memory.
+// Private data is saved on this device first (IndexedDB, src/localdb.js) and synced to the pool when there is one
+// (src/sync.js). The app works on one document; src/rows.js turns it into table rows and back.
+// The sample year (?demo) lives only in memory and never syncs.
 // Preview is a sandbox: while the clock previews a moment, changes go to a copy that is dropped on "Now".
 // File format: docs/data-format.md. Words and dates only; nothing here counts.
 import { sampleYear } from './sample-2027.js';
 import { DEMO } from './time.js';
+import { openLocal } from './localdb.js';
+import { createSync } from './sync.js';
+import { toRows, fromRows } from './rows.js';
+import { configured } from './remote.js';
 
-const KEY = 'tidepool.v1';
+const OLD_KEYS = ['tidepool.v2', 'tidepool.v1'];   // where earlier versions kept everything, in localStorage
 export const PILLARS = ['lead', 'body', 'voice', 'wealth', 'play', 'home'];
 export const TRACE = { saved: 'Saved line', ink: 'Ink line', wednesday: 'Wednesday note', fullmoon: 'Full moon answer' };
 const DAYN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -75,17 +81,48 @@ function sampleActs(o) {
   o.entries = o.entries.concat(add).sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0); return o;
 }
 function valid(o) { return o && o.app === 'tidepool' && Array.isArray(o.entries) && o.entries.every(e => e && typeof e.d === 'string' && PILLARS.includes(e.p) && typeof e.k === 'string'); }
-function read() {
-  try { const o = JSON.parse(localStorage.getItem(KEY)); if (valid(o)) { o.days = o.days || {}; o.weeks = o.weeks || {}; return o; } } catch (_) { }
-  return empty();
+function readOld() {
+  for (const k of OLD_KEYS) try { const o = JSON.parse(localStorage.getItem(k)); if (valid(o)) { o.days = o.days || {}; o.weeks = o.weeks || {}; return o; } } catch (_) { }
+  return null;
 }
+const hasContent = o => !!o && (o.entries.length > 0 || Object.keys(o.days).length > 0 || Object.keys(o.weeks).length > 0);
 
 let base = null, data = null, problem = null;
 const subs = new Set();
 const emit = () => { for (const f of subs) f(); };
+
+// ---------- the local copy ----------
+// `mirror` is every row this device holds, by id, kept in step with IndexedDB. A change to the document is
+// worked out as a patch per row (only the fields that changed), written locally at once and queued for the pool.
+const OWNED = ['years', 'weeks', 'days', 'entries'];
+let local = null, syncer = null, device = '', moved = true, flying = 0, stale = false, syncState = { on: false, waiting: 0, stuck: false };
+const mirror = new Map();
+const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+function write(table, id, patch, ms) {
+  const stamp = { written_at: new Date(ms).toISOString(), device }, was = mirror.get(id);
+  mirror.set(id, { table, row: { deleted: false, ...(was ? was.row : {}), ...patch, id, ...stamp } });
+  flying++;
+  local.write(table, id, patch, stamp).then(() => { problem = local.durable ? null : NOSAVE; }, () => { problem = NOSAVE; })
+    .then(() => { flying--; if (syncer) syncer.changed(); if (!flying && stale) rebuild(); });
+}
+const NOSAVE = 'This browser would not save. Download your data to keep it.';
 function persist() {
-  if (store.mode !== 'private' || data !== base) return;
-  try { localStorage.setItem(KEY, JSON.stringify(base)); problem = null; } catch (e) { problem = 'This browser would not save. Download your data to keep it.'; }
+  if (store.mode !== 'private' || data !== base || !local) return;
+  const rows = toRows(base), seen = new Set(), now = Date.now(); let i = 0;
+  for (const table of OWNED) for (const r of rows[table]) {
+    seen.add(r.id); const was = mirror.get(r.id)?.row, patch = {};
+    for (const f in r) if (f !== 'id' && !same(r[f], was?.[f])) patch[f] = r[f];
+    if (was?.deleted) patch.deleted = false;
+    if (!was && table !== 'entries' && !r.anchor && !r.small && r.tide == null && !Object.keys(r.extra || {}).length) continue;   // an empty day or week isn't worth a row
+    if (Object.keys(patch).length) write(table, r.id, patch, now + i++);
+  }
+  for (const [id, m] of mirror) if (OWNED.includes(m.table) && !m.row.deleted && !seen.has(id)) write(m.table, id, { deleted: true }, now + i++);
+}
+/** Rows came in from the pool: take them into the mirror and rebuild the document from it. */
+function absorb(changed) { for (const c of changed) mirror.set(c.row.id, c); if (flying) stale = true; else rebuild(); }
+function rebuild() {
+  stale = false; const boxed = data !== base;
+  base = fromRows(mirror.values()); if (!boxed) data = base; emit();
 }
 const at = d => iso(d);
 const mine = (p, kinds, upto) => data.entries.filter(e => e.p === p && kinds.includes(e.k) && e.d <= upto);
@@ -99,7 +136,44 @@ export const store = {
   mode: DEMO ? 'demo' : 'private',
   get problem() { return problem; },
   on(f) { subs.add(f); return () => subs.delete(f); },
-  load() { base = DEMO ? sampleActs(sampleYear()) : read(); if (!base.born) base.born = DEMO ? '2026-11-29' : iso(new Date()); data = base; },
+  /** Open the local copy (or the sample year) and start syncing. Resolves when the pool can be drawn. */
+  async load() {
+    if (DEMO) { base = sampleActs(sampleYear()); if (!base.born) base.born = '2026-11-29'; data = base; return; }
+    local = await openLocal('tidepool');
+    device = await local.meta('device');
+    if (!device) { device = (/iPhone|iPad|Android/i.test(navigator.userAgent) ? 'phone' : 'laptop') + '-' + Math.random().toString(36).slice(2, 6); await local.setMeta('device', device); }
+    const all = await local.everything(); mirror.clear();
+    for (const table in all) for (const row of all[table]) mirror.set(row.id, { table, row });
+    moved = !!(await local.meta('moved'));
+    base = fromRows(mirror.values()); data = base;
+    // A device that kept its pool in localStorage and has nothing here yet: its own entries move house, unasked.
+    // Where there is a pool to sign in to, or this device already holds rows, the move is offered in the data menu instead.
+    if (!moved) {
+      const old = readOld(), auto = hasContent(old) && !mirror.size && !configured();
+      if (auto) { base = { ...old, version: 1 }; data = base; persist(); }
+      if (auto || !hasContent(old)) { moved = true; await local.setMeta('moved', true); }
+    }
+    if (!local.durable) problem = NOSAVE;
+    syncer = createSync({ local, remote: null, onRows: absorb, onState: s => { syncState = s; emit(); } });
+    syncer.start();
+  },
+  /** Where saving stands, for the save line: { on (there is a pool), waiting (writes not yet there), stuck }. */
+  get sync() { return syncState; },
+  /** Entries an earlier version left in this browser and that haven't been added to the pool: { from, to } (dates) or null. */
+  old() { if (DEMO || moved) return null; const o = readOld(); if (!hasContent(o)) return null; const d = o.entries.map(e => e.d).concat(Object.keys(o.days)).sort(); return { from: d[0], to: d[d.length - 1] }; },
+  /** Add them: entries get new ids and join the list; a day or week the pool already has keeps the pool's version. */
+  async moveOld() {
+    const o = readOld(); if (!hasContent(o) || !local) return false;
+    for (const e of o.entries) { const { id, ...rest } = e; base.entries.push(rest); }
+    base.entries.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
+    for (const k in o.days) if (!base.days[k]) base.days[k] = o.days[k];
+    for (const k in o.weeks) if (!base.weeks[k]) base.weeks[k] = o.weeks[k];
+    if (o.born && (!base.born || o.born < base.born)) base.born = o.born;
+    moved = true; await local.setMeta('moved', true); persist(); emit(); return true;
+  },
+  /** Is the earlier copy still sitting in this browser's localStorage? */
+  hasOldCopy() { return OLD_KEYS.some(k => { try { return localStorage.getItem(k) !== null; } catch (_) { return false; } }); },
+  forgetOld() { for (const k of OLD_KEYS) try { localStorage.removeItem(k); } catch (_) { } emit(); },
   /** Preview writes to a copy that is dropped when it ends. */
   sandbox(on) { const want = on ? (data === base ? JSON.parse(JSON.stringify(base)) : data) : base; if (want !== data) { data = want; emit(); } },
   get sandboxed() { return data !== base; },
@@ -216,5 +290,10 @@ export const store = {
     }
     throw new Error("That file isn't a Tidepool backup or a week plan.");
   },
-  wipe() { base = empty(); base.born = iso(new Date()); data = base; try { localStorage.removeItem(KEY); } catch (_) { } emit(); },
+  /** Delete everything on this device: the local copy, its outbox and any earlier copy in localStorage. */
+  async wipe() {
+    base = empty(); base.born = iso(new Date()); data = base; mirror.clear(); emit();
+    for (const k of OLD_KEYS) try { localStorage.removeItem(k); } catch (_) { }
+    if (local) { await local.clear(); moved = true; await local.setMeta('moved', true); persist(); }
+  },
 };

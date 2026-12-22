@@ -39,6 +39,7 @@ create table if not exists public.years (
   word text,
   pillars jsonb not null default '{}'::jsonb,
   seasons jsonb not null default '[]'::jsonb,
+  extra jsonb not null default '{}'::jsonb,
   unique (user_id, year)
 );
 
@@ -58,6 +59,7 @@ create table if not exists public.weeks (
   leave_out text,
   plan jsonb not null default '{}'::jsonb,
   source text not null default 'app' check (source in ('app', 'reset')),
+  extra jsonb not null default '{}'::jsonb,
   unique (user_id, week)
 );
 
@@ -72,6 +74,7 @@ create table if not exists public.days (
   day date not null,
   tide int check (tide between 0 and 2),
   small boolean not null default false,
+  extra jsonb not null default '{}'::jsonb,
   unique (user_id, day)
 );
 
@@ -86,7 +89,7 @@ create table if not exists public.entries (
   deleted boolean not null default false,
   day date not null,
   pillar text not null check (pillar in ('lead','body','voice','wealth','play','home')),
-  kind text not null check (kind in ('act','tend','saved','marker','carry','return')),
+  kind text not null,   -- act, tend, saved, marker, carry, return; older kinds from version 1 are kept as they are
   activity text,
   text text,
   extra text
@@ -131,6 +134,13 @@ create table if not exists public.answers (
   edited_at timestamptz,
   history jsonb not null default '[]'::jsonb
 );
+-- `extra` on years, weeks and days holds what the app keeps that has no column yet (see src/rows.js).
+-- These lines bring a database made from an earlier copy of this file up to date.
+alter table public.years add column if not exists extra jsonb not null default '{}'::jsonb;
+alter table public.weeks add column if not exists extra jsonb not null default '{}'::jsonb;
+alter table public.days  add column if not exists extra jsonb not null default '{}'::jsonb;
+alter table public.entries drop constraint if exists entries_kind_check;
+
 create unique index if not exists answers_one_per_prompt
   on public.answers (user_id, run, prompt_key, coalesce(pillar, ''));
 

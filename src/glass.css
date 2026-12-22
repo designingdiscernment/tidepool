@@ -235,6 +235,9 @@ body[data-layout=phone] .panel.rise .p-body{animation-delay:.45s}
 .dmenu>button:hover,.dm-link:hover{background:rgba(8,26,24,.7)}
 .dmenu .dm-wipe{background:none;box-shadow:inset 0 0 0 1px var(--glass-hairline)}
 .dm-confirm[hidden]{display:none}
+.dm-old[hidden]{display:none}
+.dm-old p{margin:0 0 10px;font:400 14px/1.42 var(--font-sans);color:var(--ink)}
+.dm-old button{font:500 14px/1 var(--font-sans);padding:12px;border-radius:var(--radius-control);background:rgba(6,20,18,.66);box-shadow:inset 0 1px 0 rgba(214,240,228,.08);border:0;color:var(--ink);cursor:pointer;min-height:44px}
 .dmenu .dm-still{display:none}
 [data-layout=phone] .dmenu .dm-still{display:block}
 /* in-between widths: the nav bar sheds what the data menu also holds, so it never runs off the left edge */

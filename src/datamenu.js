@@ -14,7 +14,8 @@ export function initDataMenu(store) {
   const m = document.createElement('div');
   m.className = 'dmenu tp-glass'; m.hidden = true; m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', demo ? 'Sample year' : 'Your data');
   m.innerHTML = `
-    <p class="dm-note tp-tile">${demo ? 'This is a sample 2027. Nothing you do here is saved, and it never touches your own pool.' : 'Saved in this browser, on this device. Download a copy to keep it safe or move it.'}</p>
+    <p class="dm-note tp-tile">${demo ? 'This is a sample 2027. Nothing you do here is saved, and it never touches your own pool.' : 'Saved on this device. Download a copy to keep it safe or move it.'}</p>
+    <div class="dm-old tp-tile" hidden><p></p><button type="button"></button></div>
     <button type="button" class="dm-export">${demo ? 'Download the sample year' : 'Download my data'}</button>
     <button type="button" class="dm-import">Load from a file</button>
     <input type="file" accept="application/json,.json" hidden>
@@ -24,7 +25,15 @@ export function initDataMenu(store) {
   (root.querySelector('.nav') || root).append(btn); root.append(m);
   const $ = s => m.querySelector(s), msg = t => { $('.dm-msg').textContent = t || ''; };
   const place = () => { const r = btn.getBoundingClientRect(), w = Math.min(300, innerWidth - 24); m.style.width = w + 'px'; m.style.top = (r.bottom + 8) + 'px'; m.style.left = Math.max(12, Math.min(innerWidth - w - 12, r.right - w)) + 'px'; };
-  const open = on => { m.hidden = !on; btn.setAttribute('aria-expanded', String(on)); if (on) { place(); msg(store.problem); $('.dm-confirm').hidden = true; $('.dm-export').focus(); } };
+  // Entries an earlier version of the app left in this browser: offer to add them, then to clear the old copy.
+  const day = k => { const [y, mo, d] = k.split('-').map(Number); return new Date(y, mo - 1, d).toLocaleDateString('en-US', { month: 'long', day: 'numeric' }); };
+  const old = () => {
+    const box = $('.dm-old'), o = demo ? null : store.old(), kept = !demo && !o && store.hasOldCopy(); box.hidden = !o && !kept; if (box.hidden) return;
+    box.querySelector('p').textContent = o ? (o.from === o.to ? `This browser has entries from ${day(o.from)}.` : `This browser has entries from ${day(o.from)} to ${day(o.to)}.`) : 'An earlier copy of your entries is still in this browser. Your pool has them now.';
+    const b = box.querySelector('button'); b.textContent = o ? 'Add them to my pool' : 'Delete the earlier copy';
+    b.onclick = o ? async () => { if (previewing()) return; await store.moveOld(); msg('Added.'); old(); } : () => ask('Delete the earlier copy from this browser? Your pool keeps everything.', 'Delete', () => { store.forgetOld(); msg('Deleted the earlier copy.'); old(); });
+  };
+  const open = on => { m.hidden = !on; btn.setAttribute('aria-expanded', String(on)); if (on) { place(); old(); msg(store.problem); $('.dm-confirm').hidden = true; $('.dm-export').focus(); } };
   btn.onclick = () => open(m.hidden);
   addEventListener('resize', () => { if (!m.hidden) place(); });
   document.addEventListener('pointerdown', e => { if (!m.hidden && !m.contains(e.target) && !btn.contains(e.target)) open(false); });

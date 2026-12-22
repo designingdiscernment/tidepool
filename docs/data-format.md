@@ -1,6 +1,6 @@
 # Tidepool data format
 
-Tidepool owns its data. It keeps everything in one JSON document, saved in the browser on each device (`localStorage`, key `tidepool.v1`). "Your data" (the ⋯ button beside the clock face) downloads it and loads it back.
+Tidepool owns its data. This file describes the backup file, version 1. Since December 22 the app no longer keeps this document in `localStorage`: it saves table rows in a local database on each device and syncs them (see `docs/data-system.md`). The file format below still downloads and loads as before; it is rewritten as version 3 in a later phase. "Your data" (the ⋯ button beside the clock face) downloads it and loads it back.
 
 Words and dates only. Nothing in this format counts, scores or streaks.
 

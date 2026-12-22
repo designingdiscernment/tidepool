@@ -464,7 +464,7 @@ function mount(name){document.body.dataset.layout=name;for(const v of views)v.di
  try{views.push(new View(app))}catch(e){console.error(e);app.classList.add('nogl')}
  sync();}
 // The clock relights the pool. Preview is a sandbox: what changes there is put back on returning to now.
-store.load();store.sandbox(clock.mode==='preview');refreshS();
+await store.load();store.sandbox(clock.mode==='preview');refreshS();
 store.on(()=>{refreshS();sync();});
 clock.on(()=>{LIGHT=lightAt(clock.date);store.sandbox(clock.mode==='preview');refreshS();sync();});
 initDial();
