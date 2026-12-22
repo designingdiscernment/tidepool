@@ -1,5 +1,7 @@
 // The Still Water pool. Light, date and ritual windows come from the clock in time.js.
-import {clock,lightAt,weekOf,fmtDay,rituals} from './time.js';
+import {clock,lightAt,weekOf,fmtDay,rituals,DEMO} from './time.js';
+import {paintGlass,glassAt} from './seaglass.js';
+import {startLoader,loaderMode,loaderCovers} from './loader.js';
 import {initDial} from './dial.js';
 import {store,WATER} from './data.js';
 import {initDataMenu} from './datamenu.js';
@@ -409,7 +411,7 @@ class View{
    c.strokeStyle=rgba([214,192,110],.3*wet+.14);c.lineWidth=.002*s;c.beginPath();c.moveTo(lerp(cx,qx,.35)-.002*s,lerp(cy,qy,.35)-.003*s);c.quadraticCurveTo(qx-.002*s,qy-.003*s,lerp(qx,tx,.75)-.0015*s,lerp(qy,ty,.75)-.002*s);c.stroke();}
   c.fillStyle='rgb(60,54,22)';dot(c,cx,cy,.013*s);c.fillStyle='rgba(170,152,76,.7)';dot(c,cx-.003*s,cy-.004*s,.005*s);}
  render(){const gl=this.gl;if(!gl)return;const t=this.t,U=this.U,L=this.L;gl.uniform1f(U.uT,t);gl.uniform1f(U.uL,this.level);{const W=this.wet||(this.wet=new Float32Array(24));let i=0;for(const k in NAMES){const f=this.fpos(k);W[i++]=f[0];W[i++]=f[1];W[i++]=.17*L.cs;W[i++]=this.wl[k]-this.level;}gl.uniform4fv(U.uWet,W);}
-  gl.uniform1f(U.uGlare,still?0:1-sm(1.1,3.9,t-this.landT));gl.uniform3fv(U.uRip,this.rip);
+  gl.uniform1f(U.uGlare,still?0:1-sm(1.1,3.9,t-(this.landT??-99)));gl.uniform3fv(U.uRip,this.rip);
   const Lt=LIGHT,lxy=hypot(Lt.ld[0],Lt.ld[1])||1,cx=Lt.ld[0]/lxy,cy=Lt.ld[1]/lxy,k=1-1/Lt.cs,s=L.cs,G=this.glow||(this.glow=new Float32Array(18));
   for(const n of['uLd','uSun','uAmb','uSky','uCaust','uCre','uWater','uSpec'])gl.uniform3fv(U[n],Lt[n.slice(1).toLowerCase()]);
   gl.uniform2fv(U.uShadow,Lt.shadow);gl.uniformMatrix2fv(U.uCM,false,[1-k*cx*cx,-k*cx*cy,-k*cx*cy,1-k*cy*cy]);gl.uniform1f(U.uNight,Lt.night);gl.uniform1f(U.uWave,Lt.wave);gl.uniform1f(U.uGlowR,.085*s);
@@ -443,7 +445,8 @@ function measure(){const v=views[0];if(!v||scrollY>0)return;
 // Glass takes its light from the hour: the theme names the colors, and the lit edge, wash and caustic
 // follow the same sun direction the shader gets (uLd), so the glass and the pool always agree.
 function relight(){const R=document.documentElement,l=LIGHT.ld,n=hypot(l[0],l[1])||1,cx=-l[0]/n,cy=-l[1]/n;R.dataset.theme=LIGHT.theme;
- R.style.setProperty('--tp-cx',cx.toFixed(3));R.style.setProperty('--tp-cy',cy.toFixed(3));R.style.setProperty('--tp-wash-angle',(Math.atan2(cx,-cy)*180/PI).toFixed(1)+'deg');}
+ R.style.setProperty('--tp-cx',cx.toFixed(3));R.style.setProperty('--tp-cy',cy.toFixed(3));R.style.setProperty('--tp-wash-angle',(Math.atan2(cx,-cy)*180/PI).toFixed(1)+'deg');
+ paintGlass(LIGHT.glass);} // sea glass shards take their hue from the same hour
 function sync(){relight();for(const v of views){const el=v.el,low=S.small;el.dataset.tide=low?'small':'mid';
   el.querySelectorAll('.tide button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.t===S.tide)));
   el.querySelector('.rockhead p').textContent=fmtDay(clock.date);
@@ -452,11 +455,10 @@ function sync(){relight();for(const v of views){const el=v.el,low=S.small;el.dat
   const card=el.querySelector('.anchor'),html=anchorHTML(S.card,{small:low,stretch:null,names:NAMES,sunday:clock.date.getDay()===0});
   if(card._h!==html&&!card.querySelector('input')){card._h=html;card.innerHTML=html;}card.dataset.state=S.card.state;
   stillBtn.setAttribute('aria-pressed',String(still));stillBtn2.setAttribute('aria-pressed',String(still));stillBtn2.textContent=still?'Let the pool move':'Hold the pool still';for(const k in NAMES){v.tg[k].dataset.st=S.st[k];v.tg[k].querySelector('i').textContent=S.look[k];}smallBtn.setAttribute('aria-pressed',String(S.small));v.dirty=true;}measure();focusPaint();}
-function opening(){if(still)return;for(const v of views){v.landT=v.t;v.el.classList.remove('play');void v.el.offsetWidth;v.el.classList.add('play');}}
 
 const app=document.getElementById('app');let cur=null;
 const pick=()=>innerWidth<640||innerWidth/innerHeight<.86?'phone':'desk';
-const setStill=on=>{still=on;document.body.classList.toggle('is-still',on);for(const v of views){v.dirty=true;v.el.classList.remove('play');v.landT=-99;}sync();};
+const setStill=on=>{still=on;document.body.classList.toggle('is-still',on);for(const v of views)v.dirty=true;sync();};
 function mount(name){document.body.dataset.layout=name;for(const v of views)v.dispose();views.length=0;cur=name;app.className='dev '+name;app.dataset.layout=name;app.replaceChildren(document.getElementById('t-'+name).content.cloneNode(true));
  try{views.push(new View(app))}catch(e){console.error(e);app.classList.add('nogl')}
  sync();}
@@ -480,5 +482,8 @@ initFocus({strip:()=>stripHTML(S.card,S.tide===0),model:k=>store.panel(k,clock.d
 window.__tidepool={views,S,clock,store}; // handle for tests and reference captures
 mount(pick());addEventListener('resize',()=>{const n=pick();if(n!==cur)mount(n);else measure();});if(still)setStill(true);
 const st=document.createElement('style');st.textContent='.is-still .float{animation:none}';document.head.appendChild(st);
-let last=0;function frame(now){const dt=min((now-last)/1000,.05)||0;last=now;if(!document.hidden)for(const v of views)v.tick(dt);requestAnimationFrame(frame);}
-requestAnimationFrame(frame);opening();
+// The opening (loader.js) is an overlay; the pool draws its first frame under it, then rests until the field starts to clear.
+let drawn=null;const firstFrame=new Promise(r=>drawn=r);
+startLoader({mode:loaderMode({demo:DEMO}),rm:still,light:glassAt(LIGHT.glass),ready:firstFrame});
+let last=0,frames=0;function frame(now){const dt=min((now-last)/1000,.05)||0;last=now;if(!document.hidden&&!(frames>1&&loaderCovers())){for(const v of views)v.tick(dt);if(++frames===2)drawn();}requestAnimationFrame(frame);}
+requestAnimationFrame(frame);

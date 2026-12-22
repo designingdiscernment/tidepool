@@ -122,11 +122,18 @@ const KEYS = [
   [20.25, NIGHT],
   [24, NIGHT],
 ];
+// Sea glass shards take their hue from the hour too (docs/design-system/sea-glass.md). Each stop names the hue set
+// (a light theme, or twilight) and the color of the loader's field at that hour; lightAt() blends between neighbours.
+// Dawn at 6:30, day at 9:30, golden at 5:30 PM, twilight at 7:30 PM, night at 9 PM.
+const GLASS = [
+  [0, 'night', [10, 24, 48]], [4.5, 'night', [10, 24, 48]], [6.5, 'morning', [38, 48, 74]], [9.5, 'noon', [15, 58, 53]], [15, 'noon', [15, 58, 53]],
+  [17.5, 'golden', [51, 48, 31]], [19.5, 'twilight', [27, 31, 63]], [21, 'night', [10, 24, 48]], [24, 'night', [10, 24, 48]],
+];
 const REF_DOY = 6; // January 6: the reference frame's day, where the season adds nothing
 const doy = d => Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(d.getFullYear(), 0, 1)) / 864e5) + 1;
 const height = n => .5 - .5 * Math.cos(2 * Math.PI * (n + 10) / 365); // 0 at the winter solstice, 1 at the summer one
 
-/** Light for a moment. Returns the keys above, blended, plus `phase` in words and `theme` (morning, noon, golden, night). */
+/** Light for a moment. Returns the keys above, blended, plus `phase` in words, `theme` (morning, noon, golden, night) and `glass` (the sea glass blend). */
 export function lightAt(d) {
   const h = d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
   let i = 0; while (i < KEYS.length - 2 && h >= KEYS[i + 1][0]) i++;
@@ -145,5 +152,10 @@ export function lightAt(d) {
   out.phase = h < 4.9 || h >= 19.6 ? 'night' : h < 8 ? 'dawn' : h < 16 ? 'day' : h < 19 ? 'golden hour' : 'dusk';
   // The design system's four light themes (docs/design-system/light.md). Glass takes its edge, wash and caustic from this.
   out.theme = h < 5 || h >= 19 ? 'night' : h < 8 ? 'morning' : h < 16 ? 'noon' : 'golden';
+  // Sea glass: which two hue sets to blend and how far (seaglass.js turns this into colors).
+  let g = 0; while (g < GLASS.length - 2 && h >= GLASS[g + 1][0]) g++;
+  const [g0, ga, fa] = GLASS[g], [g1, gb, fb] = GLASS[g + 1];
+  let k = Math.min(1, Math.max(0, (h - g0) / (g1 - g0))); k = k * k * (3 - 2 * k);
+  out.glass = { a: ga, b: gb, k, field: fa.map((v, j) => v + (fb[j] - v) * k) };
   return out;
 }
