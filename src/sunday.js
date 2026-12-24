@@ -20,7 +20,7 @@ const low = k => NAMES[k].toLowerCase();
 
 let api = null, on = false, run = 0;   // run: bumped on every open and close, so a step that was waiting knows it is stale
 let LAST = [], R = { last: [] }, guess = null, guess0 = '', from = 'rules', pending = null, extra = null;
-let layer, svg, sheet, toast, raf = 0;
+let layer, svg, sheet, scroller, toast, raf = 0;
 const pinned = [], ropes = [];
 
 const D = () => api.clock.date, st = () => api.store, sc = () => api.scene, V = () => sc().view();
@@ -57,10 +57,14 @@ function clearPool() { pinned.length = 0; ropes.length = 0; if (svg) svg.innerHT
 // The sheet hangs a fixed gap under the headline as it stands now (a long question takes more lines), so the question
 // and its answers read as one block. Measured from the headline's layout box, which the entry animation doesn't move.
 function place() {
-  const h = document.querySelector('.rockhead h2'); if (!h || !sheet) return;
+  const h = document.querySelector('.rockhead h2'); if (!h || !sheet) return; initSunday.watch && initSunday.watch();
   let y = 0; for (let e = h; e; e = e.offsetParent) y += e.offsetTop;
-  sheet.style.setProperty('--sdy', (y + h.offsetHeight + 22) + 'px');
+  scroller.style.setProperty('--sdy', (y + h.offsetHeight + 22) + 'px');
 }
+// The sheet rides in its own scroller over the pool. When it is taller than the room it has, scrolling lifts it up
+// over the pool until it fills the screen, and scrolling back brings the pool into view again. On wide screens the
+// title rides up with it (the same --sy the pillar panel uses).
+function rise(y) { if (y != null) scroller.scrollTop = y; document.documentElement.style.setProperty('--sy', (phone() ? 0 : scroller.scrollTop) + 'px'); }
 function head(a, b) {
   sc().head(a, b); place();
   if (RM()) return; const h = document.querySelector('.rockhead h2'); if (h) { h.classList.remove('sd-in'); void h.offsetWidth; h.classList.add('sd-in'); }
@@ -78,11 +82,11 @@ function step({ name, ctx, at, q, sub, note = '', body = '', wire }) {
   head(q, sub);
   sheet.innerHTML = `<div class="sd-top"><p class="sd-ctx">${esc(ctx)}</p>${at == null ? '' : where(at)}<button type="button" class="sd-x" aria-label="Leave for now. It keeps your place.">×</button></div>
     <h2 class="sd-q" id="sd-q">${esc(q)}</h2><p class="sd-qs">${esc(sub)}</p>${note ? `<p class="sd-note0">${esc(note)}</p>` : ''}${body}`;
-  sheet.onchange = null; toast.classList.remove('on'); sheet.classList.remove('sd-down'); sheet.scrollTop = 0; sheet.querySelector('.sd-x').onclick = () => closeSunday();
+  sheet.onchange = null; toast.classList.remove('on'); sheet.classList.remove('sd-down'); rise(0); sheet.querySelector('.sd-x').onclick = () => closeSunday();
   wire && wire();
   const h = sheet.querySelector('#sd-q'); h.tabIndex = -1; h.focus({ preventScroll: true });
 }
-function hide() { stopSpeaking(); sheet.classList.add('sd-down'); }
+function hide() { stopSpeaking(); sheet.classList.add('sd-down'); rise(0); }
 const opt = (v, t, s, k, sel) => `<button type="button" class="sd-opt" role="radio" aria-checked="${!!sel}" data-v="${v}" ${k ? `data-p="${k}"` : ''}><span><b>${t}</b>${s ? `<small>${esc(s)}</small>` : ''}</span><i class="sd-ck"></i></button>`;
 function choose(cb) { const all = sheet.querySelectorAll('.sd-opt'); all.forEach(b => b.onclick = () => { all.forEach(x => x.setAttribute('aria-checked', String(x === b))); cb(b.dataset.v, b); }); }
 const $ = s => sheet.querySelector(s);
@@ -298,7 +302,7 @@ async function drop() {
 /** Leave the scene. What she answered stays on the week; the pool gets its camera, looks and headline back. */
 export function closeSunday() {
   if (!on) return; on = false; run++; stopSpeaking(); hide(); clearPool(); cancelAnimationFrame(raf);
-  toast.classList.remove('on'); document.body.classList.remove('sd-on', 'sd-zoom', 'sd-floats');
+  toast.classList.remove('on'); document.body.classList.remove('sd-on', 'sd-zoom', 'sd-floats'); rise(0);
   const h = document.querySelector('.rockhead h2'); h && h.classList.remove('sd-in');
   sc().end();
   const b = document.querySelector('#chrome .checkb'); b && b.focus({ preventScroll: true });
@@ -311,8 +315,11 @@ export const sundayRect = () => on && sheet && !phone() && !document.body.classL
 export function initSunday(a) {
   api = a; extra = a.suggest || null;
   layer = document.createElement('div'); layer.id = 'sd-layer'; layer.innerHTML = '<svg id="sd-svg" aria-hidden="true"></svg>'; document.body.appendChild(layer); svg = layer.querySelector('svg');
-  sheet = document.createElement('section'); sheet.id = 'sd-sheet'; sheet.className = 'sd-down'; sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-labelledby', 'sd-q'); document.body.appendChild(sheet);
-  addEventListener('resize', () => on && place());
+  sheet = document.createElement('section'); sheet.id = 'sd-sheet'; sheet.className = 'sd-down'; sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-labelledby', 'sd-q'); scroller = document.createElement('div'); scroller.id = 'sd-scroll'; scroller.appendChild(sheet); document.body.appendChild(scroller); scroller.addEventListener('scroll', () => on && rise(), { passive: true });
+  // the headline changes height with the window and the layout swap, so follow the headline itself
+  const watch = () => { const h = document.querySelector('.rockhead h2'); if (h && h !== watch.h && window.ResizeObserver) { watch.o && watch.o.disconnect(); watch.h = h; (watch.o = new ResizeObserver(() => on && place())).observe(h); } };
+  addEventListener('resize', () => { if (!on) return; place(); requestAnimationFrame(() => { watch(); place(); }); });
+  initSunday.watch = watch;
   toast = document.createElement('p'); toast.id = 'sd-toast'; toast.setAttribute('role', 'status'); document.body.appendChild(toast);
   layer.addEventListener('click', e => { const f = e.target.closest('.sd-float'); if (f) { f.classList.toggle('open'); f.setAttribute('aria-expanded', String(f.classList.contains('open'))); } });
   addEventListener('keydown', e => { if (on && e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); e.stopImmediatePropagation(); closeSunday(); } }, true);
