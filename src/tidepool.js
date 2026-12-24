@@ -9,7 +9,7 @@ import {store,WATER} from './data.js';
 import {initDataMenu} from './datamenu.js';
 import {anchorHTML,stripHTML} from './anchor.js';
 import {initCheckin,openRitual} from './rituals.js';
-import {focus,camAt,detail,initFocus,enter as focusEnter,tap as focusTap,step as focusStep,leave as focusLeave,paint as focusPaint} from './focus.js';
+import {lookAt,hold,focus,camAt,detail,initFocus,enter as focusEnter,tap as focusTap,step as focusStep,leave as focusLeave,paint as focusPaint} from './focus.js';
 const TAU=Math.PI*2,PI=Math.PI,{sin,cos,hypot,atan2,exp,min,max,pow}=Math;
 const lerp=(a,b,t)=>a+(b-a)*t,clamp=(x,a,b)=>max(a,min(b,x)),sm=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 const rgb=c=>`rgb(${c[0]|0},${c[1]|0},${c[2]|0})`,rgba=(c,a)=>`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a})`;
@@ -435,7 +435,7 @@ function revive(k){const v=views[0];if(!v||still)return;const f=v.fpos(k);for(le
 const stateLine=k=>{const V=S.V.p[k];return V.look+((V.look==='resting'||V.look==='dormant')&&V.since?' since '+V.since:'');};
 // The surface reads the store for the clock's date.
 function refreshS(){const T=store.today(clock.date),V=store.vital(clock.date);S.V=V;S.lv=V.level;S.small=store.small(clock.date);S.tide=S.small?0:1;S.anchor=!!(T.anchor&&T.anchor.done);S.A=T.anchor;S.card=store.anchors(clock.date);
- for(const k in NAMES){const l=V.p[k].look;S.look[k]=l;S.st[k]=l==='thriving'?'out':l==='steady'?'settled':'tucked';}}
+ for(const k in NAMES){const l=(S.ov&&S.ov[k])||V.p[k].look;S.look[k]=l;S.st[k]=l==='thriving'?'out':l==='steady'?'settled':'tucked';}}
 // No anchor yet: set one by hand, right on the paper card (the Sunday scene will do this too).
 // Where the left column sits, for the panel and the ritual strip (measured at the surface, not while the page is scrolled).
 function measure(){const v=views[0];if(!v||scrollY>0)return;
@@ -453,7 +453,7 @@ function sync(){relight();for(const v of views){const el=v.el,low=S.small;el.dat
   el.querySelectorAll('.tide button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.t===S.tide)));
   el.querySelector('.rockhead p').textContent=fmtDay(clock.date);
   const rt=rituals(clock.date);el.dataset.rituals=Object.keys(rt).filter(k=>rt[k]).join(' ');el.dataset.phase=LIGHT.phase;el.classList.toggle('dim',LIGHT.paper<.995);el.style.setProperty('--paper-dim',LIGHT.paper.toFixed(3));
-  const A=S.A,hd=low?['Small day.','Still counts.']:A?(A.head||[A.text.replace(/[.!]$/,'')+'.','The rest can float today.']):['Nothing set yet.','The pool can wait.'];el.querySelector('.h-a').textContent=hd[0];el.querySelector('.h-b').textContent=hd[1];
+  const A=S.A,hd=S.head?S.head:low?['Small day.','Still counts.']:A?(A.head||[A.text.replace(/[.!]$/,'')+'.','The rest can float today.']):['Nothing set yet.','The pool can wait.'];el.querySelector('.h-a').textContent=hd[0];el.querySelector('.h-b').textContent=hd[1];
   const card=el.querySelector('.anchor'),html=anchorHTML(S.card,{small:low,stretch:null,names:NAMES,sunday:clock.date.getDay()===0});
   if(card._h!==html&&!card.querySelector('input')){card._h=html;card.innerHTML=html;}card.dataset.state=S.card.state;
   stillBtn.setAttribute('aria-pressed',String(still));stillBtn2.setAttribute('aria-pressed',String(still));stillBtn2.textContent=still?'Let the pool move':'Hold the pool still';for(const k in NAMES){v.tg[k].dataset.st=S.st[k];v.tg[k].querySelector('i').textContent=S.look[k];}smallBtn.setAttribute('aria-pressed',String(S.small));v.dirty=true;}measure();focusPaint();}
@@ -482,7 +482,17 @@ const stillBtn2=document.createElement('button');stillBtn2.type='button';stillBt
 checkRect=initCheckin({store,names:NAMES,still:()=>still,look:k=>S.look[k],vital:k=>S.V.p[k],revive,lit:k=>{const v=views[0];if(v)for(const q in v.tg)v.tg[q].classList.toggle('lit',q===k);},dirty:()=>{for(const v of views)v.dirty=true;}});
 initFocus({strip:()=>stripHTML(S.card,S.tide===0),model:k=>store.panel(k,clock.date),edit:(k,f,v)=>store.edit(k,f,v,clock.date),addLine:(k,v)=>store.addLine(k,v,clock.date),log:id=>{for(const k of store.log(id,clock.date))revive(k);},names:NAMES,tips:TIPS,state:k=>stateLine(k),looks:()=>S.look,still:()=>still,fpos:k=>views[0]?views[0].fpos(k):[0,0],tend:k=>{const v=views[0];v&&v.tapTend(k);},
  tag:k=>views[0]&&k?views[0].tg[k]:null,dirty:()=>{for(const v of views)v.dirty=true;},cut:()=>{app.classList.remove('cut');void app.offsetWidth;app.classList.add('cut');}});
-window.__tidepool={views,S,clock,store}; // handle for tests and reference captures
+// What a scene may do to the pool without touching the store: move the camera with no panel, show a creature at
+// another look, and put its own words in the title zone. end() gives everything back.
+const scene={
+ begin(){hold(true);S.ov={};},
+ look(k,dur){lookAt(k,dur);},
+ setLook(k,l){S.ov=S.ov||{};if(l)S.ov[k]=l;else delete S.ov[k];refreshS();sync();},
+ head(a,b){S.head=a==null?null:[a,b||''];sync();},
+ end(){S.ov=null;S.head=null;hold(false);refreshS();sync();},
+ revive:k=>revive(k),still:()=>still,view:()=>views[0],looks:()=>S.look,real:k=>S.V.p[k].look,
+};
+window.__tidepool={views,S,clock,store,scene,focus}; // handle for tests and reference captures
 mount(pick());addEventListener('resize',()=>{const n=pick();if(n!==cur)mount(n);else measure();});if(still)setStill(true);
 const st=document.createElement('style');st.textContent='.is-still .float{animation:none}';document.head.appendChild(st);
 // The opening (loader.js) is an overlay; the pool draws its first frame under it, then rests until the field starts to clear.
