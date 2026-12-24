@@ -71,7 +71,7 @@ button.tag{pointer-events:auto;box-shadow:0 .2em .6em rgba(0,0,0,.4),inset 0 0 0
 .phone .rockhead p{font-size:15px}
 .phone .rockhead h2{font-size:clamp(20px,7.2cqw,28px)}
 .phone .rockhead h2 .h-b{font-size:.82em}
-.phone .anchor{left:calc(18px - var(--fx,0px));width:calc(100vw - 36px);bottom:calc(16px - var(--fy,0px));padding:10px 14px 12px}
+.phone .anchor{left:calc(18px - var(--fx,0px));width:calc(100vw - 36px);bottom:calc(max(16px,env(safe-area-inset-bottom)) - var(--fy,0px));padding:10px 14px 12px}
 .phone .drop .dl{display:none}
 .phone .alist{gap:.55em}.phone .a-item+.a-item{padding-top:.55em}
 .phone .tag i{display:none}.phone .tag{padding:.2em .65em .2em .45em}

@@ -6,10 +6,11 @@
 // File format: docs/data-format.md. Words and dates only; nothing here counts.
 import { sampleYear } from './sample-2027.js';
 import { DEMO } from './time.js';
-import { openLocal } from './localdb.js';
+import { openLocal, TABLES } from './localdb.js';
 import { createSync } from './sync.js';
 import { toRows, fromRows } from './rows.js';
-import { configured } from './remote.js';
+import { configured, restRemote } from './remote.js';
+import { auth } from './auth.js';
 
 const OLD_KEYS = ['tidepool.v2', 'tidepool.v1'];   // where earlier versions kept everything, in localStorage
 export const PILLARS = ['lead', 'body', 'voice', 'wealth', 'play', 'home'];
@@ -95,7 +96,7 @@ const emit = () => { for (const f of subs) f(); };
 // `mirror` is every row this device holds, by id, kept in step with IndexedDB. A change to the document is
 // worked out as a patch per row (only the fields that changed), written locally at once and queued for the pool.
 const OWNED = ['years', 'weeks', 'days', 'entries'];
-let local = null, syncer = null, device = '', moved = true, flying = 0, stale = false, syncState = { on: false, waiting: 0, stuck: false };
+let local = null, syncer = null, remote = null, device = '', moved = true, flying = 0, stale = false, syncState = { on: false, waiting: 0, stuck: false, at: null };
 const mirror = new Map();
 const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 function write(table, id, patch, ms) {
@@ -117,6 +118,23 @@ function persist() {
     if (Object.keys(patch).length) write(table, r.id, patch, now + i++);
   }
   for (const [id, m] of mirror) if (OWNED.includes(m.table) && !m.row.deleted && !seen.has(id)) write(m.table, id, { deleted: true }, now + i++);
+}
+// ---------- the pool ----------
+/** Start (or restart) syncing: against the pool when signed in, against nothing when not. */
+async function connect() {
+  if (syncer) syncer.stop();
+  remote = configured() && auth.signedIn ? restRemote({ token: () => auth.token() }) : null;
+  syncer = createSync({ local, remote, onRows: absorb, onState: s => { syncState = s; emit(); } });
+  if (remote) try { await wipedElsewhere(); } catch (_) { }
+  syncer.start(); emit();
+}
+const forgetPulls = async () => { for (const t of TABLES) await local.setMeta('pulled:' + t, null); };
+/** "Delete everything" on one device leaves a dated note on the account. A device that sees a newer note
+    than its own clears its local copy too, so deleted entries don't linger there. */
+async function wipedElsewhere() {
+  const note = (await auth.meta()).wiped_at || '', mine = await local.meta('wiped'), first = (await local.meta('user')) !== auth.user.id;
+  if (first) { await local.setMeta('user', auth.user.id); await local.setMeta('wiped', note); return; }   // a device signing in for the first time keeps what it has
+  if (note && note > (mine || '')) { await local.clear(); await forgetPulls(); await local.setMeta('wiped', note); mirror.clear(); rebuild(); }
 }
 /** Rows came in from the pool: take them into the mirror and rebuild the document from it. */
 function absorb(changed) { for (const c of changed) mirror.set(c.row.id, c); if (flying) stale = true; else rebuild(); }
@@ -154,9 +172,19 @@ export const store = {
       if (auto || !hasContent(old)) { moved = true; await local.setMeta('moved', true); }
     }
     if (!local.durable) problem = NOSAVE;
-    syncer = createSync({ local, remote: null, onRows: absorb, onState: s => { syncState = s; emit(); } });
-    syncer.start();
+    await connect();
+    auth.on(() => connect());
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && remote) wipedElsewhere().catch(() => { }); });
   },
+  /** Signing in: is there a pool to sign in to, is this device signed in, and as whom. */
+  get canSignIn() { return !DEMO && configured(); },
+  get signedIn() { return !DEMO && auth.signedIn; },
+  get email() { return auth.user ? auth.user.email : ''; },
+  sendCode: email => auth.sendCode(email),
+  verify: (email, code) => auth.verify(email, code),
+  signOut: () => auth.signOut(),
+  /** 'phone' or 'laptop', for "Saved on this phone". */
+  get deviceKind() { return device.startsWith('phone') ? 'phone' : 'laptop'; },
   /** Where saving stands, for the save line: { on (there is a pool), waiting (writes not yet there), stuck }. */
   get sync() { return syncState; },
   /** Entries an earlier version left in this browser and that haven't been added to the pool: { from, to } (dates) or null. */
@@ -290,10 +318,12 @@ export const store = {
     }
     throw new Error("That file isn't a Tidepool backup or a week plan.");
   },
-  /** Delete everything on this device: the local copy, its outbox and any earlier copy in localStorage. */
+  /** Delete everything: the local copy, its outbox and any earlier copy in localStorage; and, when signed in,
+      every row in the pool, for good. Signed in, it needs a signal: it throws and deletes nothing without one. */
   async wipe() {
+    if (remote) { await remote.deleteEverything(); const at = new Date().toISOString(); await auth.setMeta({ wiped_at: at }); await local.setMeta('wiped', at); }
     base = empty(); base.born = iso(new Date()); data = base; mirror.clear(); emit();
     for (const k of OLD_KEYS) try { localStorage.removeItem(k); } catch (_) { }
-    if (local) { await local.clear(); moved = true; await local.setMeta('moved', true); persist(); }
+    if (local) { await local.clear(); await forgetPulls(); moved = true; await local.setMeta('moved', true); persist(); }
   },
 };

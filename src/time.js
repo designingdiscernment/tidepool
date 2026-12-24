@@ -41,6 +41,9 @@ setInterval(() => {
   if (d.getMinutes() !== clock.date.getMinutes() || d - clock.date > 60000) { clock.date = d; emit(); }
 }, 5000);
 
+// Coming back from the background (the home-screen app reopened): read the clock at once, so the light is right.
+document.addEventListener('visibilitychange', () => { if (!document.hidden && clock.mode === 'now') { clock.date = realNow(); emit(); } });
+
 // A link can open on a chosen moment: ?at=2027-01-06T12:00
 const at = new URLSearchParams(location.search).get('at');
 if (at && !isNaN(new Date(at))) { clock.mode = 'preview'; clock.date = clampYear(new Date(at)); }

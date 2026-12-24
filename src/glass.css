@@ -61,7 +61,7 @@ html[data-theme=night]{--edge-c:rgba(170,198,255,.34);--edge-t:rgba(170,198,255,
 .nav .databtn .dots{font-size:20px;line-height:0;display:inline-block;transform:translateY(-3px)}
 .nav .databtn .dl3{display:none}
 body.in-focus .nav .checkb{display:none}
-[data-layout=phone] .nav{top:14px;left:14px;right:14px;display:flex;justify-content:space-between;gap:2px;font-size:13px}
+[data-layout=phone] .nav{top:max(14px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));display:flex;justify-content:space-between;gap:2px;font-size:13px}
 [data-layout=phone] .nav button.tp-nb{padding:9px 10px}
 [data-layout=phone] .nav .stillb{display:none}
 [data-layout=phone] .nav.is-preview .clockface svg{display:none}
@@ -235,6 +235,19 @@ body[data-layout=phone] .panel.rise .p-body{animation-delay:.45s}
 .dmenu>button:hover,.dm-link:hover{background:rgba(8,26,24,.7)}
 .dmenu .dm-wipe{background:none;box-shadow:inset 0 0 0 1px var(--glass-hairline)}
 .dm-confirm[hidden]{display:none}
+.dm-pool{display:grid;gap:10px}
+.dm-save{margin:0;font:400 14px/1.42 var(--font-sans);color:var(--ink)}
+.dm-pool button{font:500 14px/1 var(--font-sans);padding:12px;border-radius:var(--radius-control);background:rgba(6,20,18,.66);box-shadow:inset 0 1px 0 rgba(214,240,228,.08);border:0;color:var(--ink);cursor:pointer;min-height:44px;justify-self:start}
+.dm-pool .dm-go{background:var(--ink);color:var(--on-creature);font-weight:600}
+.dm-pool button:disabled{opacity:.55}
+.dm-pool [hidden]{display:none}
+.dm-sign{display:grid;gap:10px;margin:0}
+.dm-f{display:grid;gap:6px;font:400 13px/1.3 var(--font-sans);color:var(--ink-soft)}
+.dm-f input{font:400 16px/1.3 var(--font-sans);color:var(--ink);background:var(--glass-well,rgba(4,14,13,.6));border:0;border-radius:var(--radius-control);padding:11px 12px;min-height:44px;width:100%;box-sizing:border-box;box-shadow:inset 0 0 0 1px var(--glass-hairline)}
+.dm-f input:focus-visible{outline:2px solid var(--seafoam);outline-offset:2px}
+.dm-f-code input{font-weight:600;font-size:20px;letter-spacing:.24em;font-variant-numeric:tabular-nums}
+.dm-said{margin:0;font:400 13px/1.4 var(--font-sans);color:var(--ink-soft)}
+.dm-said:empty{display:none}
 .dm-old[hidden]{display:none}
 .dm-old p{margin:0 0 10px;font:400 14px/1.42 var(--font-sans);color:var(--ink)}
 .dm-old button{font:500 14px/1 var(--font-sans);padding:12px;border-radius:var(--radius-control);background:rgba(6,20,18,.66);box-shadow:inset 0 1px 0 rgba(214,240,228,.08);border:0;color:var(--ink);cursor:pointer;min-height:44px}
@@ -289,7 +302,7 @@ body[data-layout=phone] .panel.rise .p-body{animation-delay:.45s}
 /* the creature a step is about: its label lights */
 .tag.lit{box-shadow:0 0 0 3px var(--seafoam),0 0 22px 6px rgba(207,233,221,.5)}
 body.in-ritual .ui .anchor{visibility:hidden}
-[data-layout=phone] .rwrap{left:10px;right:10px;width:auto;top:auto;bottom:10px}
+[data-layout=phone] .rwrap{left:10px;right:10px;width:auto;top:auto;bottom:max(10px,env(safe-area-inset-bottom))}
 [data-layout=phone] .rwrap .tp-caustic{display:none}
 [data-layout=phone] .rstrip{max-height:50dvh}
 body.in-ritual .phone .rockhead{visibility:hidden}

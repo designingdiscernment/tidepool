@@ -3,6 +3,7 @@
 // and delete everything on this device. File format: docs/data-format.md.
 import { clock } from './time.js';
 import { iso } from './data.js';
+import { saveLine, lastSynced } from './saveline.js';
 
 export function initDataMenu(store) {
   const demo = store.mode === 'demo', root = document.getElementById('chrome');
@@ -14,12 +15,21 @@ export function initDataMenu(store) {
   const m = document.createElement('div');
   m.className = 'dmenu tp-glass'; m.hidden = true; m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', demo ? 'Sample year' : 'Your data');
   m.innerHTML = `
-    <p class="dm-note tp-tile">${demo ? 'This is a sample 2027. Nothing you do here is saved, and it never touches your own pool.' : 'Saved on this device. Download a copy to keep it safe or move it.'}</p>
+    ${demo ? '<p class="dm-note tp-tile">This is a sample 2027. Nothing you do here is saved, and it never touches your own pool.</p>' : `<div class="dm-pool tp-tile">
+      <p class="dm-save" role="status"></p>
+      <button type="button" class="dm-open" hidden>Open my pool</button>
+      <form class="dm-sign" hidden novalidate>
+        <label class="dm-f dm-f-email"><span>Your email</span><input type="email" name="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" required></label>
+        <label class="dm-f dm-f-code" hidden><span>The six-digit code</span><input type="text" name="code" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]*" maxlength="6"></label>
+        <p class="dm-said" role="status"></p>
+        <div class="dm-row"><button type="submit" class="dm-go">Send a code</button><button type="button" class="dm-again" hidden>Send a new one</button></div>
+      </form>
+    </div>`}
     <div class="dm-old tp-tile" hidden><p></p><button type="button"></button></div>
     <button type="button" class="dm-export">${demo ? 'Download the sample year' : 'Download my data'}</button>
     <button type="button" class="dm-import">Load from a file</button>
     <input type="file" accept="application/json,.json" hidden>
-    ${demo ? '<a class="dm-link" href="./">Go to my pool</a>' : '<a class="dm-link" href="./?demo">See the sample year</a><button type="button" class="dm-wipe">Delete everything on this device</button>'}
+    ${demo ? '<a class="dm-link" href="./">Go to my pool</a>' : '<a class="dm-link" href="./?demo">See the sample year</a><button type="button" class="dm-out" hidden>Sign out on this device</button><button type="button" class="dm-wipe">Delete everything on this device</button>'}
     <div class="dm-confirm tp-tile" hidden><p></p><div class="dm-row"><button type="button" class="dm-yes"></button><button type="button" class="dm-no">Cancel</button></div></div>
     <p class="dm-msg tp-well" role="status"></p>`;
   (root.querySelector('.nav') || root).append(btn); root.append(m);
@@ -33,7 +43,39 @@ export function initDataMenu(store) {
     const b = box.querySelector('button'); b.textContent = o ? 'Add them to my pool' : 'Delete the earlier copy';
     b.onclick = o ? async () => { if (previewing()) return; await store.moveOld(); msg('Added.'); old(); } : () => ask('Delete the earlier copy from this browser? Your pool keeps everything.', 'Delete', () => { store.forgetOld(); msg('Deleted the earlier copy.'); old(); });
   };
-  const open = on => { m.hidden = !on; btn.setAttribute('aria-expanded', String(on)); if (on) { place(); old(); msg(store.problem); $('.dm-confirm').hidden = true; $('.dm-export').focus(); } };
+  // The pool: the save line, and signing in with an emailed code (docs/ux-patterns.md, patterns 12 and 15).
+  let step = 'closed', sentTo = '', lastLine = 0, lineT = 0;
+  const pool = () => {
+    if (demo) return; const on = store.signedIn, s = store.sync, kind = store.deviceKind;
+    const paint = () => { lastLine = Date.now(); $('.dm-save').textContent = on ? [saveLine(s, kind), lastSynced(s)].filter(Boolean).join(' ') : store.canSignIn ? `Saved on this ${kind}. Open your pool to keep your phone and laptop in step.` : `Saved on this ${kind}. Download a copy to keep it safe or move it.`; };
+    clearTimeout(lineT); if (Date.now() - lastLine > 1000) paint(); else lineT = setTimeout(paint, 1000);   // at most one change a second
+    if (on) step = 'closed';
+    $('.dm-open').hidden = on || !store.canSignIn || step !== 'closed'; $('.dm-sign').hidden = on || step === 'closed';
+    $('.dm-f-code').hidden = step !== 'code'; $('.dm-again').hidden = step !== 'code'; $('.dm-go').textContent = step === 'code' ? 'Open' : 'Send a code';
+    $('.dm-out').hidden = !on; $('.dm-wipe').textContent = on ? 'Delete everything' : 'Delete everything on this device';
+  };
+  if (!demo) {
+    const F = $('.dm-sign'), said = t => { $('.dm-said').textContent = t || ''; }, busy = on => { $('.dm-go').disabled = on; $('.dm-again').disabled = on; };
+    const send = async () => {
+      const email = F.email.value.trim(); if (!/^\S+@\S+\.\S+$/.test(email)) { said('That doesn\'t look like an email address.'); F.email.focus(); return; }
+      busy(true); said('');
+      try { await store.sendCode(email); sentTo = email; step = 'code'; pool(); F.code.value = ''; said('If that\'s your pool\'s address, a code is on its way.'); F.code.focus(); }
+      catch (e) { said(e.message === 'wait' ? 'A code went out a moment ago. Give it a minute.' : 'Couldn\'t reach the pool. Try again in a moment.'); }
+      busy(false);
+    };
+    $('.dm-open').onclick = () => { step = 'email'; pool(); said(''); F.email.focus(); };
+    $('.dm-again').onclick = send;
+    F.onsubmit = async e => {
+      e.preventDefault(); if (step !== 'code') return send();
+      const code = F.code.value.replace(/\D/g, ''); if (code.length !== 6) { said('The code has six digits.'); F.code.focus(); return; }
+      busy(true); let ok = false, down = false; try { ok = await store.verify(sentTo, code); } catch (_) { down = true; } busy(false);
+      if (ok) { F.reset(); said(''); msg('Your pool is here.'); pool(); old(); }
+      else { said(down ? 'Couldn\'t reach the pool. Try again in a moment.' : 'That code didn\'t match. Send a new one?'); F.code.select(); }
+    };
+    $('.dm-out').onclick = () => ask('Sign out on this device? What\'s saved here stays here.', 'Sign out', async () => { await store.signOut(); msg('Signed out.'); pool(); });
+    store.on(() => { if (!m.hidden) pool(); });
+  }
+  const open = on => { m.hidden = !on; btn.setAttribute('aria-expanded', String(on)); if (on) { place(); old(); lastLine = 0; pool(); msg(store.problem); $('.dm-confirm').hidden = true; ($('.dm-open:not([hidden])') || $('.dm-export')).focus(); } };
   btn.onclick = () => open(m.hidden);
   addEventListener('resize', () => { if (!m.hidden) place(); });
   document.addEventListener('pointerdown', e => { if (!m.hidden && !m.contains(e.target) && !btn.contains(e.target)) open(false); });
@@ -54,5 +96,5 @@ export function initDataMenu(store) {
     if (r.kind === 'backup') ask(demo ? 'Show this backup here? Nothing is saved in the sample year.' : 'Replace everything on this device with this backup?', 'Replace', () => { r.apply(); msg('Loaded.'); });
     else { const added = r.apply(); msg(added ? `Added the workouts for ${r.summary}.` : `Nothing new in ${r.summary}. No workout was added twice.`); }
   };
-  if (!demo) $('.dm-wipe').onclick = () => { if (!previewing()) ask('Delete everything on this device? This can\'t be undone. Download a copy first if you want one.', 'Delete', () => { store.wipe(); msg('Deleted.'); }); };
+  if (!demo) $('.dm-wipe').onclick = () => { if (!previewing()) ask(store.signedIn ? 'Delete everything in your pool, on every device? This can\'t be undone. Download a copy first if you want one.' : 'Delete everything on this device? This can\'t be undone. Download a copy first if you want one.', 'Delete', async () => { try { await store.wipe(); msg('Deleted.'); } catch (_) { msg('Couldn\'t reach the pool. Nothing was deleted.'); } }); };
 }

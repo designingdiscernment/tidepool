@@ -74,14 +74,14 @@ const outgoing = row => { const { updated_at, created_at, user_id, ...rest } = r
  * local:  from openLocal().
  * remote: { upsert(table, rows) -> rows as saved, pull(table, since) -> rows, subscribe?(onRow) -> stop } or null (no pool yet).
  * onRows: called with [{ table, row }] whenever the local copy changed because of the pool.
- * onState: called with status() whenever it changes (for the save line).
+ * onState: called with status() whenever it changes (for the save line): { on, waiting, stuck, at (last good sync, ms) }.
  */
 export function createSync({ local, remote, onRows = () => { }, onState = () => { }, every = 20000 }) {
-  let busy = null, again = false, timer = 0, soon = 0, stopLive = null, last = '', fails = 0;
+  let busy = null, again = false, timer = 0, soon = 0, stopLive = null, last = '', fails = 0, okAt = null;
 
   async function status() {
     const ob = await local.outbox();
-    return { on: !!remote, waiting: ob.length, stuck: ob.some(o => o.tries >= 3) || fails >= 3 };
+    return { on: !!remote, waiting: ob.length, stuck: !!remote && (ob.some(o => o.tries >= 3) || fails >= 3), at: okAt };
   }
   async function tell() { const s = await status(), k = JSON.stringify(s); if (k !== last) { last = k; onState(s); } }
 
@@ -115,7 +115,7 @@ export function createSync({ local, remote, onRows = () => { }, onState = () => 
     if (!remote) return tell();
     if (busy) { again = true; return busy; }
     busy = (async () => {
-      try { await pull(); await push(); fails = 0; } catch (_) { fails++; }
+      try { await pull(); await push(); fails = 0; okAt = Date.now(); } catch (_) { fails++; }
       busy = null; await tell();
       if (again) { again = false; return run(); }
     })();

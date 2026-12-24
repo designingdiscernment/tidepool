@@ -87,6 +87,11 @@ Both files are safe to run again.
 - **Site URL:** `https://designingdiscernment.github.io/tidepool/`
 - **Redirect URLs:** add `https://designingdiscernment.github.io/tidepool/` and, for testing on the laptop, `http://127.0.0.1:5173/`
 
+## 7. Sign in, and put it on your phone
+
+1. Open the site, press **⋯** in the nav bar, then **Open my pool**. Enter your email, press **Send a code**, and type the six digits from the email.
+2. On the iPhone, open the site in Safari, press **Share**, then **Add to Home Screen**. Open Tidepool from the Home Screen and sign in there once as well; the home-screen app keeps its own sign-in, separate from Safari's.
+
 ## Good to know
 
 - **A free project pauses after about a week with no use.** Daily use keeps it awake. If it pauses, the app keeps saving on the device and says so in one line; open the dashboard and press **Restore** to wake it.

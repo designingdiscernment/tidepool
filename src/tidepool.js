@@ -3,6 +3,7 @@ import {clock,lightAt,weekOf,fmtDay,rituals,DEMO} from './time.js';
 import {paintGlass,glassAt} from './seaglass.js';
 import {startLoader,loaderMode,loaderCovers} from './loader.js';
 import {initMeet} from './meet.js';
+import {initShortcuts} from './shortcuts.js';
 import {initDial} from './dial.js';
 import {store,WATER} from './data.js';
 import {initDataMenu} from './datamenu.js';
@@ -474,7 +475,7 @@ document.querySelector('#chrome .nav').append(smallBtn);smallBtn.addEventListene
 const stillBtn=document.createElement('button');stillBtn.type='button';stillBtn.className='stillb tp-nb';stillBtn.textContent='Still';stillBtn.title='Hold the pool still (reduced motion)';stillBtn.setAttribute('aria-pressed','false');
 document.querySelector('#chrome .nav').append(stillBtn);stillBtn.addEventListener('click',()=>setStill(!still));
 initDataMenu(store);
-initMeet({names:NAMES}); // the field guide: a nav button, and a data menu entry where the nav bar is tight
+initMeet({names:NAMES});initShortcuts(); // the field guide: a nav button, and a data menu entry where the nav bar is tight
 // On phones the nav bar keeps the clock, Small day, the ritual and the data button; Still moves into the data menu.
 const stillBtn2=document.createElement('button');stillBtn2.type='button';stillBtn2.className='dm-still';stillBtn2.textContent='Hold the pool still';stillBtn2.setAttribute('aria-pressed','false');
 {const dm=document.querySelector('#chrome .dmenu'),at=dm&&dm.querySelector('.dm-confirm');if(dm){dm.insertBefore(stillBtn2,at);stillBtn2.addEventListener('click',()=>setStill(!still));}}
