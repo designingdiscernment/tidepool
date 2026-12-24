@@ -59,8 +59,8 @@ export function initDataMenu(store) {
     const send = async () => {
       const email = F.email.value.trim(); if (!/^\S+@\S+\.\S+$/.test(email)) { said('That doesn\'t look like an email address.'); F.email.focus(); return; }
       busy(true); said('');
-      try { await store.sendCode(email); sentTo = email; step = 'code'; pool(); F.code.value = ''; said('If that\'s your pool\'s address, a code is on its way.'); F.code.focus(); }
-      catch (e) { said(e.message === 'wait' ? 'A code went out a moment ago. Give it a minute.' : 'Couldn\'t reach the pool. Try again in a moment.'); }
+      try { if (!await store.sendCode(email)) throw new Error('mail'); sentTo = email; step = 'code'; pool(); F.code.value = ''; said('If that\'s your pool\'s address, a code is on its way.'); F.code.focus(); }
+      catch (e) { said(e.message === 'wait' ? 'A code went out a moment ago. Give it a minute.' : e.message === 'mail' ? 'The pool couldn\'t send the email. Nothing was sent.' : 'Couldn\'t reach the pool. Try again in a moment.'); }
       busy(false);
     };
     $('.dm-open').onclick = () => { step = 'email'; pool(); said(''); F.email.focus(); };
