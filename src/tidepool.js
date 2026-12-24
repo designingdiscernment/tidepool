@@ -193,8 +193,8 @@ class View{
   c.save();c.globalCompositeOperation='source-atop';c.fillStyle=g;c.beginPath();c.arc(x,y,R,0,TAU);c.fill();c.restore();}
  fpos(k){const L=this.L;return k==='lead'?[L.star[0],L.star[1]]:k==='body'?[L.palm[0],L.palm[1]]:k==='voice'?[L.den[0],L.den[1]]:k==='wealth'?[L.abal[0],L.abal[1]]:k==='play'?[L.anem[0],L.anem[1]]:[this.herm.hb[0],this.herm.hb[1]];}
  camera(){const c=camAt(performance.now(),k=>this.fpos(k)),e=c.e,ph=this.name==='phone',cm=this.cssMd;let z,ax,ay,dy;
-  if(ph){z=1+(c.Z-1)*.5*e;ax=(.5*this.W-this.cox)/cm;ay=(.232*this.H-this.coy)/cm;dy=(focus.key?focus.scroll:focus.carry)/cm*e;} // the pool slides up and scrolls away with the page
-  else{z=(1+(c.Z-1)*.3*e)*(1-.04*c.d*e);const x0=focus.x0||.4*this.W,tx=clamp(x0+(this.W-x0)*.52,x0+130,this.W-150);ax=(tx-this.cox)/cm;ay=(.522*this.H-this.coy)/cm;dy=.05*c.d*e;} // the pool pans so the creature sits right of the panel column: (1010, 470) at 1440 by 900
+  if(ph){z=1+(c.Z-1)*.5*e;ax=(.5*this.W-this.cox)/cm;this.qv=focus.quiet?1:e<.001?0:this.qv||0;ay=((.232+.15*this.qv)*this.H-this.coy)/cm;dy=(focus.key?focus.scroll:focus.carry)/cm*e;} // the pool slides up and scrolls away with the page
+  else{z=(1+(c.Z-1)*.3*e)*(1-.04*c.d*e);const x0=focus.x0||.4*this.W,tx=clamp(x0+(this.W-x0)*(focus.quiet?.4:.52),x0+130,this.W-150);ax=(tx-this.cox)/cm;ay=(.522*this.H-this.coy)/cm;dy=.05*c.d*e;} // the pool pans so the creature sits right of the panel column: (1010, 470) at 1440 by 900
   const Sx=c.F[0]+(ax-c.F[0])*e,Sy=c.F[1]+(ay-c.F[1])*e-dy;
   this.cz=z;this.T=[c.F[0]-Sx/z,c.F[1]-Sy/z];this.ce=e;this.cF=c.F;
   // the check-in: the whole pool steps aside (and back a little) so every creature stays in view beside the list

@@ -54,8 +54,15 @@ function clearPool() { pinned.length = 0; ropes.length = 0; if (svg) svg.innerHT
 // ---------- the headline asks; the sheet answers ----------
 // On wide screens (and on phones before a zoom) the page headline carries the question, so the title zone and the
 // sheet read as one composition. During a zoom on a phone the title zone is hidden, so the sheet shows the question.
+// The sheet hangs a fixed gap under the headline as it stands now (a long question takes more lines), so the question
+// and its answers read as one block. Measured from the headline's layout box, which the entry animation doesn't move.
+function place() {
+  const h = document.querySelector('.rockhead h2'); if (!h || !sheet) return;
+  let y = 0; for (let e = h; e; e = e.offsetParent) y += e.offsetTop;
+  sheet.style.setProperty('--sdy', (y + h.offsetHeight + 22) + 'px');
+}
 function head(a, b) {
-  sc().head(a, b);
+  sc().head(a, b); place();
   if (RM()) return; const h = document.querySelector('.rockhead h2'); if (h) { h.classList.remove('sd-in'); void h.offsetWidth; h.classList.add('sd-in'); }
 }
 /** What the creature just did: in the headline, and as a caption on phones where the headline is hidden. */
@@ -305,6 +312,7 @@ export function initSunday(a) {
   api = a; extra = a.suggest || null;
   layer = document.createElement('div'); layer.id = 'sd-layer'; layer.innerHTML = '<svg id="sd-svg" aria-hidden="true"></svg>'; document.body.appendChild(layer); svg = layer.querySelector('svg');
   sheet = document.createElement('section'); sheet.id = 'sd-sheet'; sheet.className = 'sd-down'; sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-labelledby', 'sd-q'); document.body.appendChild(sheet);
+  addEventListener('resize', () => on && place());
   toast = document.createElement('p'); toast.id = 'sd-toast'; toast.setAttribute('role', 'status'); document.body.appendChild(toast);
   layer.addEventListener('click', e => { const f = e.target.closest('.sd-float'); if (f) { f.classList.toggle('open'); f.setAttribute('aria-expanded', String(f.classList.contains('open'))); } });
   addEventListener('keydown', e => { if (on && e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); e.stopImmediatePropagation(); closeSunday(); } }, true);
