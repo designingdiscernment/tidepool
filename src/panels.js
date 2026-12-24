@@ -69,7 +69,7 @@ function body(k) {
   const happened = W.did.length ? `<ul class="p-list p-days">${W.did.map(([d, t]) => `<li><time datetime="${d}">${wday(d)}</time><span>${esc(t)}</span></li>`).join('')}</ul>` : `<p>${esc(W.tended || 'Not yet this week.')}</p>`;
   const anchors = W.anchors.map(a => `<div class="p-anchor paper"><p class="lab">${a.ahead ? "Next week's anchor" : "This week's anchor"}</p><p class="p-atext">${esc(a.text)}</p>
       ${a.small && a.small !== a.text ? `<p class="p-asmall">Smallest version: ${esc(a.small)}</p>` : ''}
-      ${a.log.length ? `<ul>${a.log.map(([d, t]) => `<li>${esc(t)}</li>`).join('')}</ul>` : `<p class="p-awhere">${esc(a.where)}</p>`}${a.dropped ? `<p class="p-awhere">Dropped ${a.dropped}.</p>` : ''}</div>`).join('');
+      ${a.log.length ? `<ul>${a.log.map(([d, t]) => `<li>${esc(t)}</li>`).join('')}</ul>` : `<p class="p-awhere">${esc(a.where)}</p>`}${a.done ? `<p class="p-awhere">Done ${a.done}.</p>` : ''}</div>`).join('');
   const week = shards(W.days, W.todayIx) + (W.note ? `<p>${esc(W.note)}</p>` : '') + happened + anchors + (W.plan ? `<div class="p-field"><h4>${esc(W.plan.title)}</h4>${W.plan.note ? `<p class="p-note">${esc(W.plan.note)}</p>` : ''}${items(W.plan.items)}</div>` : '') + field('next', 'One small next step', P.next, 'Not set yet.');
 
   // Compass: the 2027 sentence, and what is linked to it

@@ -88,9 +88,9 @@ const chooseAnchor = {
   lit: c => c.ap || null,
   enter(c) { c.sugs = worstFirst().slice(0, 3).map(k => { const A = st().activities().find(a => a.feeds[0] === k); return A ? { k, t: A.name, s: A.small || A.name } : null; }).filter(Boolean); },
   view(c) {
-    const M = st().anchors(D()), items = M.state === 'set' ? M.items.filter(a => !a.dropped) : [];
+    const M = st().anchors(D()), items = M.state === 'set' ? M.items.filter(a => !a.done) : [];
     const have = items.length ? `<div class="r-paper paper">${items.map(a => `<p class="r-at">${a.p ? mark(a.p) : ''}${esc(a.text)}</p><p class="r-aw">Smallest version: ${esc(a.small)}</p>`).join('')}</div>` : '';
-    if (items.length >= 2) return `<p class="r-step" tabindex="-1">Two anchors. That is the week.</p>${have}`;
+    if (items.length >= 3) return `<p class="r-step" tabindex="-1">Three. That is the week.</p>${have}`;
     const smallPh = c.ap ? (st().activities().find(a => a.feeds[0] === c.ap) || {}).small || 'The version for a small day' : 'The version for a small day';
     return `<p class="r-step" tabindex="-1">${items.length ? 'One more, or leave it at one?' : 'What does a successful and realistic week look like?'}</p>${have}
       ${input('at', c, items.length ? 'A second big thing' : 'One big thing for the week', 'Anchor', 'set')}
@@ -119,7 +119,7 @@ const chooseAnchor = {
 const weekSet = {
   name: 'Set',
   view() {
-    const M = st().anchors(D()), items = M.state === 'set' ? M.items.filter(a => !a.dropped) : [];
+    const M = st().anchors(D()), items = M.state === 'set' ? M.items.filter(a => !a.done) : [];
     return items.length ? `<p class="r-step" tabindex="-1">The week is set.</p><div class="r-paper paper">${items.map(a => `<p class="r-at">${a.p ? mark(a.p) : ''}${esc(a.text)}</p>`).join('')}</div><p class="r-q">Everything else can float.</p>`
       : `<p class="r-step" tabindex="-1">No anchor this week.</p><p class="r-q">That is allowed. The pool can wait.</p>`;
   },

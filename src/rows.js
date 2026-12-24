@@ -31,7 +31,7 @@ export function toRows(doc) {
   }
   for (const week in doc.weeks) {
     const { anchors, anchor, ...extra } = doc.weeks[week], A = anchors || (anchor ? [anchor] : []);
-    if (A[1]) extra.anchor2 = A[1];
+    if (A[1]) extra.anchor2 = A[1]; if (A[2]) extra.anchor3 = A[2];
     out.weeks.push({ id: keyId('weeks', week), week, anchor: A[0] || null, extra });
   }
   for (const e of doc.entries) {
@@ -51,7 +51,7 @@ export function fromRows(rows) {
       const d = { ...(row.extra || {}) }; if (row.tide !== null && row.tide !== undefined) d.tide = row.tide; if (row.small) d.small = true;
       doc.days[row.day] = d;
     } else if (table === 'weeks') {
-      const { anchor2, ...x } = row.extra || {}, A = [row.anchor, anchor2].filter(Boolean);
+      const { anchor2, anchor3, ...x } = row.extra || {}, A = [row.anchor, anchor2, anchor3].filter(Boolean);
       doc.weeks[row.week] = A.length ? { ...x, anchors: A } : x;
     } else if (table === 'entries') E.push(row);
   }

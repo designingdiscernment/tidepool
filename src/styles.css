@@ -35,6 +35,7 @@ button{font:inherit;cursor:pointer}
 button.a-go:hover .atext{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
 .pmark{width:16px;height:16px;flex:none;display:block;margin-top:.12em}
 
+.a-item.a-one .a-go{grid-column:1}.a-item.a-one .drop{grid-column:2;grid-row:1}
 .a-where{margin:0;font:400 13px/1.35 var(--font-sans);color:var(--paper-muted)}
 .a-item .drop{padding:6px 12px;min-height:30px;font:550 13px/1 var(--font-sans)}
 .is-done .atext{color:var(--paper-muted);text-decoration:line-through;text-decoration-color:var(--paper-muted)}.is-done .a-where{color:var(--paper-muted)}

@@ -19,7 +19,7 @@ What "Download my data" writes, and what "Load from a file" accepts to replace e
   ],
   "days": { "2027-01-06": { "tide": 1 } },
   "weeks": {
-    "2027-01-04": { "anchors": [ { "t": "Finish the retreat essay draft", "s": "Write one bad sentence", "p": "voice", "log": [["2027-01-05", "Drafted Tuesday. Edit and publish left."]], "dropped": "2027-01-09" } ] }
+    "2027-01-04": { "anchors": [ { "t": "Finish the retreat essay draft", "s": "Write one bad sentence", "p": "voice", "log": [["2027-01-05", "Drafted Tuesday. Edit and publish left."]], "done": "2027-01-09" }, { "t": "Revise the leadership case study", "p": "lead" }, { "t": "Two strength sessions", "p": "body" } ], "dropped": "2027-01-03T09:40", "headline": "One essay, out of your head." }
   }
 }
 ```
@@ -44,7 +44,41 @@ What "Download my data" writes, and what "Load from a file" accepts to replace e
 | `stage` | My voice: an idea moved to a stage | the idea | `Seed`, `Draft`, `Edit` or `Out` |
 | `step` | Home and harbor: a move step changed status | the step | `Later`, `Next`, `Now` or `Done` |
 
-`days` holds the tide per day (0 low, 1 mid, 2 high) and `check: true` once that day's tide check is done. `weeks` is keyed by the Monday. A week's `anchors` holds one or two, each with `t` (the anchor), `s` (its smallest version), an optional `p` (its pillar), `log` (dated lines saying where it stands) and `dropped` (the day it was dropped). `h` can hold the two headline lines, `set` the moment the week was set at the Sunday refresh, and `notes` a "This week" line per pillar. Older files with a single `anchor` still load.
+`days` holds the tide per day (0 low, 1 mid, 2 high) and `check: true` once that day's tide check is done. `weeks` is keyed by the Monday.
+
+### A week: the anchor plus two
+
+A week's `anchors` holds up to three priorities, ranked, each in a different pillar. The first is the anchor. Each has:
+
+- `t`: the priority, in her words
+- `s`: its smallest version. The anchor always has one; the second and third are a single line and usually have none
+- `p`: its pillar
+- `log`: dated lines saying where it stands
+- `done`: the day it was finished
+
+The week itself can hold:
+
+- `dropped`: the moment the week was dropped into the pool on Sunday (`2027-01-10T10:00`). The card shows the week from then on
+- `headline`: how she says the anchor to herself. It is the title zone's first line all week. Without one, the anchor's text is used
+- `sunday`: that Sunday's answers, kept so the scene can be left and picked up, and so later suggestions can read them:
+  - `last`: one item per priority of the week before, in rank order: `p`, `text`, `result` (`done`, `partly` or `not`), and after a slip `why` (`avoided`, `big`, `other` or `gone`), `words` (her own) and `next` (`carry`, `shrink` or `let`)
+  - `moved`: the "also moved" lines she kept: `p` and `line`
+  - `took`: `asis` or `edited`, and `from`: `rules` or `ai`
+  - `step`: where she was, while the scene is unfinished
+- `notes`: a "This week" line per pillar
+
+**Done and dropped are different things.** `done` on a priority means it was finished. `dropped` on the week means the Sunday moment.
+
+Older files still load and read the same way, and are only saved in the new shape when that week next changes:
+
+- a single `anchor` instead of `anchors`
+- one or two anchors
+- `dropped` on an anchor, which meant finished and is read as `done`
+- `set` on the week, which is read as the week's `dropped`
+- `h`, two headline lines, used when there is no `headline`
+
+In the pool's `weeks` table the anchor is the `anchor` column and everything else rides in `extra` (the second and third priorities as `anchor2` and `anchor3`).
+
 
 ## Week plan (from the weekly-reset skill)
 

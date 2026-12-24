@@ -73,6 +73,14 @@ const SECOND = {
   24: ['Sort the bookshelves', 'One shelf', 'home'], 33: ['Find a Pilates studio nearby', 'Look one up', 'body'],
   38: ['Invite two people for coffee', 'Send one message', 'play'], 42: ['Run the portfolio review day', 'Write the brief', 'lead'],
 };
+// Every week has three ranked priorities, each in its own pillar. Where no second is written above, the second and
+// third come from these single lines (the anchor is the only one with a smallest version of its own).
+const ALSO = {
+  body: ['Two strength sessions', 'Pilates and one long walk', 'Three sessions, any kind'], play: ['One day outside', 'Dinner with a friend', 'Pickleball on Saturday'],
+  home: ['Clear one room', 'Ask two landlords about March', 'Fix the thing by the door'], lead: ['Run the design review', 'Write up the review notes', 'One honest one-to-one'],
+  voice: ['One page of the essay', 'Send a draft to one reader', 'An hour of writing, phone away'], wealth: ['Money ritual on Sunday', 'Look at the move fund once', 'Cancel one thing unused'],
+};
+const ALSO_ORDER = ['body', 'play', 'home', 'lead', 'voice', 'wealth'];
 const WDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const HEAD_B = ['The rest can float today.', 'Everything else can wait.', 'Small moves count.', 'Keep the rest light.', 'Leave room for the tide.', 'The rest is optional.', 'Go gently.', 'Nothing else has to happen.'];
 
@@ -187,19 +195,24 @@ export function sampleYear() {
     const mon = new Date(2027, 0, 4 + w * 7), A = ANCHORS[w];
     const day = n => new Date(2027, 0, 4 + w * 7 + n), first = { t: A[0], s: A[1], p: PKEY[ANCHOR_P[w]] };
     // each week is set at the Sunday refresh before it
-    const wk = weeks[iso(mon)] = { h: [A[2], HEAD_B[w % HEAD_B.length]], set: iso(day(-1)) + 'T09:40', anchors: [first] };
+    const wk = weeks[iso(mon)] = { h: [A[2], HEAD_B[w % HEAD_B.length]], dropped: iso(day(-1)) + 'T09:40', anchors: [first] };
     if (w === 0) {
       wk.notes = { ...WEEK1 };
-      first.log = [['2027-01-05', 'Drafted Tuesday. Edit and publish left.'], ['2027-01-08', 'Edited Friday. One read-through left.']]; first.dropped = '2027-01-09';
+      first.log = [['2027-01-05', 'Drafted Tuesday. Edit and publish left.'], ['2027-01-08', 'Edited Friday. One read-through left.']]; first.done = '2027-01-09';
     } else {
-      if (r() < .72) first.dropped = iso(day(2 + Math.floor(r() * 4)));
+      if (r() < .72) first.done = iso(day(2 + Math.floor(r() * 4)));
       const a = w % 2, b = 2 + (w % 2); first.log = [[iso(day(a)), `Started ${WDAY[day(a).getDay()]}. More to do.`]];
-      if (!first.dropped || first.dropped > iso(day(b))) first.log.push([iso(day(b)), `Most of it done ${WDAY[day(b).getDay()]}. One push left.`]);
+      if (!first.done || first.done > iso(day(b))) first.log.push([iso(day(b)), `Most of it done ${WDAY[day(b).getDay()]}. One push left.`]);
     }
     if (SECOND[w]) {
       const [t, s, p2] = SECOND[w], second = { t, s, p: p2 }; wk.anchors.push(second);
       if (w === 0) second.log = [['2027-01-07', 'Outline redone Thursday. Examples next.']];
-      else { second.log = [[iso(day(2)), `Started ${WDAY[day(2).getDay()]}. More to do.`]]; if (w % 3) second.dropped = iso(day(4 + (w % 2))); }
+      else { second.log = [[iso(day(2)), `Started ${WDAY[day(2).getDay()]}. More to do.`]]; if (w % 3) second.done = iso(day(4 + (w % 2))); }
+    }
+    for (let n = 0; wk.anchors.length < 3 && n < 6; n++) {
+      const p = ALSO_ORDER[(w + n) % 6]; if (wk.anchors.some(a => a.p === p)) continue;
+      const also = { t: ALSO[p][w % 3], p }; if (w === 0 ? p === 'body' : (w + n) % 3) also.done = w === 0 ? '2027-01-09' : iso(day(3 + ((w + n) % 3)));
+      wk.anchors.push(also);
     }
   }
   const idx = { saved: {}, wed: {}, next: {} }, pick = (pool, key, p) => { const i = idx[key][p] = (idx[key][p] ?? Math.floor(r() * pool.length)) + 1; return pool[i % pool.length]; };

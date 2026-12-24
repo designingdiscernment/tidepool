@@ -22,9 +22,16 @@ const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date
 const monday = d => iso(new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7)));
 const ago = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);
 const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
-// A week's anchors: one or two, each { t, s (smallest version), p (pillar), log: [[date, where it stands]], dropped }.
-// Older files hold a single `anchor`; both read the same way.
+// A week's priorities, ranked: up to three in `anchors`, each in its own pillar. No. 1 is the anchor.
+// Each is { t, s (smallest version; the anchor has one), p (pillar), log: [[date, where it stands]], done (the day it was finished) }.
+// The week itself holds `dropped` (the moment it was dropped into the pool on Sunday), `headline` (her words) and
+// `sunday` (that Sunday's answers). Older files read the same way: a single `anchor`, one or two anchors,
+// `dropped` on an anchor meaning finished, and `set` on the week meaning the Sunday moment.
 const anchorsOf = wk => !wk ? [] : wk.anchors ? wk.anchors : wk.anchor ? [wk.anchor] : [];
+const fin = A => A.done || A.dropped || null;
+const droppedAt = wk => (wk && (wk.dropped || wk.set)) || null;
+const headOf = (wk, A) => wk.headline ? [wk.headline, 'The rest can float today.'] : wk.h || A.h || null;
+const prevWeek = w => iso(new Date(parse(w).getTime() - 7 * 864e5 + 36e5));
 const stamp = d => `${iso(d)}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 // From Sunday 9 AM (the refresh) the card looks at the week ahead.
 const cardWeek = d => d.getDay() === 0 && d.getHours() >= 9 ? iso(new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) : monday(d);
@@ -210,7 +217,7 @@ export const store = {
   today(date) {
     const s = at(date), wk = data.weeks[monday(date)] || {}, A = anchorsOf(wk)[0] || null, st = {};
     for (const p of PILLARS) { const l = latest(p, 'tend', s); st[p] = !l ? 'tucked' : l.d === s ? 'out' : ago(l.d, s) <= 6 ? 'settled' : 'tucked'; }
-    return { tide: data.days[s]?.tide ?? 1, st, anchor: A ? { text: A.t, small: A.s || A.t, head: wk.h || A.h || null, dropped: !!(A.dropped && A.dropped <= s) } : null };
+    return { tide: data.days[s]?.tide ?? 1, st, anchor: A ? { text: A.t, small: A.s || A.t, head: headOf(wk, A), done: !!(fin(A) && fin(A) <= s) } : null };
   },
   /** Care on a given date: each pillar's look and when it was last cared for, and the pool's water level. No numbers leave here except the level. */
   vital(date) { const w = walk(at(date)); return { p: w.p, level: w.level }; },
@@ -232,8 +239,40 @@ export const store = {
   finished(date, id) { return !!data.days[at(date)]?.r?.[id]; },
   /** The anchors of the week before the card's week, for the Sunday read-back. */
   lastAnchors(date) {
-    const s = at(date), tw = cardWeek(date), prev = iso(new Date(parse(tw).getTime() - 7 * 864e5 + 36e5));
-    return anchorsOf(data.weeks[prev]).map(A => { let where = ''; for (const [d, t] of A.log || []) if (d <= s) where = t; return { text: A.t, small: A.s || A.t, p: A.p || null, done: !!(A.dropped && A.dropped <= s), day: A.dropped && A.dropped <= s ? DAYN[parse(A.dropped).getDay()] : '', where }; });
+    const s = at(date), prev = prevWeek(cardWeek(date));
+    return anchorsOf(data.weeks[prev]).map((A, i) => { const f = fin(A); let where = ''; for (const [d, t] of A.log || []) if (d <= s) where = t; return { i, rank: i + 1, text: A.t, small: A.s || A.t, hasSmall: !!A.s, p: A.p || null, done: !!(f && f <= s), day: f && f <= s ? DAYN[parse(f).getDay()] : '', where }; });
+  },
+  /** The card's week as the Sunday scene sees it: its ranked priorities, its headline, when it was dropped, and that Sunday's answers. */
+  week(date) {
+    const s = at(date), w = cardWeek(date), wk = data.weeks[w] || {};
+    return { week: w, dropped: droppedAt(wk), headline: wk.headline || '', sunday: wk.sunday ? JSON.parse(JSON.stringify(wk.sunday)) : null,
+      priorities: anchorsOf(wk).map((A, i) => ({ i, rank: i + 1, text: A.t, small: A.s || '', p: A.p || null, done: !!(fin(A) && fin(A) <= s) })) };
+  },
+  /** Sunday's answers so far, kept on the card's week so the scene can be left and picked up. Merges into what is there. */
+  setSunday(date, patch) { const w = cardWeek(date), wk = data.weeks[w] = data.weeks[w] || {}; wk.sunday = { ...(wk.sunday || {}), ...patch }; persist(); emit(); },
+  /** The look back: one of last week's priorities did happen. Dated today unless it already has a day. */
+  doneLast(date, i) { const A = anchorsOf(data.weeks[prevWeek(cardWeek(date))])[i]; if (!A || fin(A)) return; A.done = at(date); persist(); emit(); },
+  /** Drop the anchor: set the card's week in one go. priorities: up to three { p, text, small }, ranked, one per pillar
+      (a second one for the same pillar is left out). Returns false if there was nothing to set. */
+  dropWeek(date, { priorities = [], headline = '', sunday = null } = {}) {
+    const L = [], seen = new Set();
+    for (const q of priorities) { const t = (q.text || '').trim(); if (!t || !PILLARS.includes(q.p) || seen.has(q.p) || L.length >= 3) continue; seen.add(q.p); const sm = (q.small || '').trim(); L.push(!L.length ? { t, s: sm || t, p: q.p } : sm ? { t, s: sm, p: q.p } : { t, p: q.p }); }
+    if (!L.length) return false;
+    const w = cardWeek(date), wk = data.weeks[w] = data.weeks[w] || {};
+    wk.anchors = L; delete wk.anchor; delete wk.set; delete wk.h; wk.dropped = stamp(date);
+    const h = headline.trim(); if (h) wk.headline = h; else delete wk.headline;
+    if (sunday) wk.sunday = { ...(wk.sunday || {}), ...sunday };
+    persist(); emit(); return true;
+  },
+  /** Earlier Sundays, oldest first, for the next suggestion: what the anchor was and what she said about that week afterwards. */
+  sundays(date, n = 8) {
+    const now = cardWeek(date), out = [];
+    for (const w of Object.keys(data.weeks).sort()) {
+      if (w >= now) break; const wk = data.weeks[w], A = anchorsOf(wk)[0], after = data.weeks[iso(new Date(parse(w).getTime() + 7 * 864e5 + 36e5))]?.sunday;
+      if (!A || (!wk.sunday && !after)) continue;
+      out.push({ week: w, anchor: A.t, p: A.p || null, done: !!fin(A), look: after?.last?.[0] || null });
+    }
+    return out.slice(-n);
   },
   logged(date) { const s = at(date); return data.entries.filter(e => e.k === 'act' && e.d === s).map(e => e.a); },
   /** Small day: she has less to give. Suggestions shrink and nothing fades that day. */
@@ -242,14 +281,13 @@ export const store = {
   /** The anchor card on a given date: the week's anchors ('set'), or the invitation with last week's beneath ('invite'). */
   anchors(date) {
     const s = at(date), tw = cardWeek(date), ahead = tw > s, W = data.weeks[tw];
-    const shown = W && (!W.set || W.set <= stamp(date)) ? anchorsOf(W) : [];
+    const shown = W && (!droppedAt(W) || droppedAt(W) <= stamp(date)) ? anchorsOf(W) : [];
     if (shown.length) return { state: 'set', ahead, last: [], items: shown.map((A, i) => {
-      const dr = A.dropped && A.dropped <= s ? DAYN[parse(A.dropped).getDay()] : null; let where = '';
+      const f = fin(A), dr = f && f <= s ? DAYN[parse(f).getDay()] : null; let where = '';
       for (const [d, t] of A.log || []) if (d <= s) where = t;
-      return { i, text: A.t, small: A.s || A.t, p: A.p || null, log: (A.log || []).filter(x => x[0] <= s), dropped: dr, where: dr ? '' : where || (ahead ? 'Starts Monday.' : 'Not started yet.') };
+      return { i, text: A.t, small: A.s || A.t, p: A.p || null, log: (A.log || []).filter(x => x[0] <= s), done: dr, where: dr ? '' : where || (ahead ? 'Starts Monday.' : 'Not started yet.') };
     }) };
-    const prev = iso(new Date(parse(tw).getTime() - 7 * 864e5 + 36e5));
-    return { state: 'invite', ahead, items: [], last: anchorsOf(data.weeks[prev]).map(A => ({ text: A.t, p: A.p || null, done: !!(A.dropped && A.dropped <= s) })) };
+    return { state: 'invite', ahead, items: [], last: anchorsOf(data.weeks[prevWeek(tw)]).map(A => ({ text: A.t, p: A.p || null, done: !!(fin(A) && fin(A) <= s) })) };
   },
   /** One pillar's panel on a given date: today's one action, this week, toward, history, and how it stands in the pool. */
   panel(p, date) {
@@ -293,12 +331,13 @@ export const store = {
   checked(date) { return !!data.days[at(date)]?.check; },
   check(date) { const s = at(date); (data.days[s] = data.days[s] || {}).check = true; persist(); emit(); },
   setTide(date, t) { const s = at(date); (data.days[s] = data.days[s] || {}).tide = t; persist(); emit(); },
-  /** Add an anchor to the card's week (two at most). */
+  /** Add a priority to the card's week by hand (three at most; the first is the anchor). */
   setAnchor(date, text, small, pillar) {
-    const w = cardWeek(date), wk = data.weeks[w] = data.weeks[w] || {}, L = wk.set && wk.set > stamp(date) ? [] : anchorsOf(wk).slice(); if (L.length >= 2) return;
-    L.push({ t: text, s: small || text, ...(pillar ? { p: pillar } : {}) }); delete wk.anchor; if (L.length === 1) delete wk.h; wk.anchors = L; delete wk.set; persist(); emit();
+    const w = cardWeek(date), wk = data.weeks[w] = data.weeks[w] || {}, L = droppedAt(wk) && droppedAt(wk) > stamp(date) ? [] : anchorsOf(wk).slice(); if (L.length >= 3) return;
+    L.push({ t: text, s: small || text, ...(pillar ? { p: pillar } : {}) }); delete wk.anchor; if (L.length === 1) { delete wk.h; delete wk.headline; } wk.anchors = L; delete wk.set; delete wk.dropped; persist(); emit();
   },
-  drop(date, i = 0) { const A = anchorsOf(data.weeks[cardWeek(date)])[i]; if (!A) return; A.dropped = at(date); persist(); emit(); },
+  /** A priority on the card is finished. (This was called "dropped" before the Sunday scene took that word.) */
+  markDone(date, i = 0) { const A = anchorsOf(data.weeks[cardWeek(date)])[i]; if (!A) return; A.done = at(date); delete A.dropped; persist(); emit(); },
   /** compass or next step: a new dated entry, so the panel can show what was true on any day */
   edit(p, field, text, date) { data.entries.push({ d: at(date), p, k: field, t: text }); persist(); emit(); },
   addLine(p, text, date) { data.entries.push({ d: at(date), p, k: 'saved', t: text }); persist(); emit(); },

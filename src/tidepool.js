@@ -242,7 +242,7 @@ class View{
   g.addEventListener('pointerup',up);g.addEventListener('pointercancel',up);g.addEventListener('pointerleave',()=>{this.ptr=null});
   this.el.querySelector('.anchor').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
    if(b.matches('.a-set,.a-add'))openRitual('anchor','This week');else if(b.matches('.a-go'))focusEnter(b.dataset.p);
-   else if(b.matches('.drop')){const it=S.card.items[+b.dataset.i];store.drop(clock.date,+b.dataset.i);if(it&&it.p){const f=this.fpos(it.p);this.ripple(f[0],f[1]);}}});
+   else if(b.matches('.drop')){const it=S.card.items[+b.dataset.i];store.markDone(clock.date,+b.dataset.i);if(it&&it.p){const f=this.fpos(it.p);this.ripple(f[0],f[1]);}}});
  }
 
  addPt(x,y,first){const o=this.oct,s=this.L.cs,l=o.q[o.q.length-1];if(!this.reach(x,y))return;if(!first&&l&&hypot(x-l[0],y-l[1])<.016*s)return;if(o.q.length>70)return;o.q.push([x,y]);if(o.q.length%5===0)this.ripple(x,y);}
@@ -434,7 +434,7 @@ function tend(k){store.tend(k,clock.date);revive(k);}
 function revive(k){const v=views[0];if(!v||still)return;const f=v.fpos(k);for(let i=0;i<3;i++)setTimeout(()=>{if(!v.dead)v.ripple(f[0],f[1]);},i*420);}
 const stateLine=k=>{const V=S.V.p[k];return V.look+((V.look==='resting'||V.look==='dormant')&&V.since?' since '+V.since:'');};
 // The surface reads the store for the clock's date.
-function refreshS(){const T=store.today(clock.date),V=store.vital(clock.date);S.V=V;S.lv=V.level;S.small=store.small(clock.date);S.tide=S.small?0:1;S.anchor=!!(T.anchor&&T.anchor.dropped);S.A=T.anchor;S.card=store.anchors(clock.date);
+function refreshS(){const T=store.today(clock.date),V=store.vital(clock.date);S.V=V;S.lv=V.level;S.small=store.small(clock.date);S.tide=S.small?0:1;S.anchor=!!(T.anchor&&T.anchor.done);S.A=T.anchor;S.card=store.anchors(clock.date);
  for(const k in NAMES){const l=V.p[k].look;S.look[k]=l;S.st[k]=l==='thriving'?'out':l==='steady'?'settled':'tucked';}}
 // No anchor yet: set one by hand, right on the paper card (the Sunday scene will do this too).
 // Where the left column sits, for the panel and the ritual strip (measured at the surface, not while the page is scrolled).
