@@ -20,7 +20,7 @@ export function initDataMenu(store) {
       <button type="button" class="dm-open" hidden>Open my pool</button>
       <form class="dm-sign" hidden novalidate>
         <label class="dm-f dm-f-email"><span>Your email</span><input type="email" name="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" required></label>
-        <label class="dm-f dm-f-code" hidden><span>The six-digit code</span><input type="text" name="code" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]*" maxlength="6"></label>
+        <label class="dm-f dm-f-code" hidden><span>The code from the email</span><input type="text" name="code" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]*" maxlength="10"></label>
         <p class="dm-said" role="status"></p>
         <div class="dm-row"><button type="submit" class="dm-go">Send a code</button><button type="button" class="dm-again" hidden>Send a new one</button></div>
       </form>
@@ -67,7 +67,7 @@ export function initDataMenu(store) {
     $('.dm-again').onclick = send;
     F.onsubmit = async e => {
       e.preventDefault(); if (step !== 'code') return send();
-      const code = F.code.value.replace(/\D/g, ''); if (code.length !== 6) { said('The code has six digits.'); F.code.focus(); return; }
+      const code = F.code.value.replace(/\D/g, ''); if (code.length < 6) { said('That code is too short. Type every digit from the email.'); F.code.focus(); return; }
       busy(true); let ok = false, down = false; try { ok = await store.verify(sentTo, code); } catch (_) { down = true; } busy(false);
       if (ok) { F.reset(); said(''); msg('Your pool is here.'); pool(); old(); }
       else { said(down ? 'Couldn\'t reach the pool. Try again in a moment.' : 'That code didn\'t match. Send a new one?'); F.code.select(); }
