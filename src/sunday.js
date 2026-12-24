@@ -80,8 +80,8 @@ function where(at) {
 function step({ name, ctx, at, q, sub, note = '', body = '', wire }) {
   if (name) save({ step: name });
   head(q, sub);
-  sheet.innerHTML = `<div class="sd-top"><p class="sd-ctx">${esc(ctx)}</p>${at == null ? '' : where(at)}<button type="button" class="sd-x" aria-label="Leave for now. It keeps your place.">×</button></div>
-    <h2 class="sd-q" id="sd-q">${esc(q)}</h2><p class="sd-qs">${esc(sub)}</p>${note ? `<p class="sd-note0">${esc(note)}</p>` : ''}${body}`;
+  sheet.innerHTML = `<div class="sd-card sd-headtile"><div class="sd-top"><p class="sd-ctx">${esc(ctx)}</p>${at == null ? '' : where(at)}<button type="button" class="sd-x" aria-label="Leave for now. It keeps your place." title="Leave for now"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <h2 class="sd-q" id="sd-q">${esc(q)}</h2><p class="sd-qs">${esc(sub)}</p>${note ? `<p class="sd-note0">${esc(note)}</p>` : ''}</div>${body}`;
   sheet.onchange = null; toast.classList.remove('on'); sheet.classList.remove('sd-down'); rise(0); sheet.querySelector('.sd-x').onclick = () => closeSunday();
   wire && wire();
   const h = sheet.querySelector('#sd-q'); h.tabIndex = -1; h.focus({ preventScroll: true });
@@ -167,7 +167,7 @@ function drift(i) {
   const L = LAST[i], A = ans(i);
   step({ name: 'drift:' + i, ctx: `Check the line · ${NAMES[L.p]}`, at: i, q: 'What got in the way?', sub: 'No wrong answer. It helps next week fit.',
     body: `<div class="sd-opts" role="radiogroup" aria-labelledby="sd-q">${opt('avoided', 'I avoided it', 'It felt hard to start', L.p, A.why === 'avoided')}${opt('big', 'The plan was too big', "It didn't fit the week", L.p, A.why === 'big')}${opt('other', 'Something else came first', 'For a good reason, or not', L.p, A.why === 'other')}${opt('gone', 'It stopped mattering', 'The reason changed', L.p, A.why === 'gone')}</div>
-      <p class="sd-lab">Or say it your way</p>${fieldHTML('sd-why', 'What happened, in your words', A.words || '')}
+      <div class="sd-card"><p class="sd-lab">Or say it your way</p>${fieldHTML('sd-why', 'What happened, in your words', A.words || '')}</div>
       <div class="sd-foot"><button type="button" class="sd-btn ghost" id="sd-skip">Skip</button><button type="button" class="sd-btn main" id="sd-next">Next</button></div>`,
     wire: () => {
       choose(v => { A.why = v; keep(); }); wireFields(sheet);
@@ -215,25 +215,24 @@ async function toWeek() {
   const id = run; hide(); look(null); await sleep(900); if (!live(id)) return;
   if (guess) return offer();
   const p = ask(); let done = false; p.then(() => done = true); await sleep(50); if (!live(id)) return;
-  if (!done) step({ name: 'week', ctx: 'This week', at: LAST.length, q: 'Reading the pool.', sub: 'Last week, and the Sundays before it.', body: '<div class="sd-think" aria-hidden="true"><i></i><i></i><i></i></div>' });
+  if (!done) step({ name: 'week', ctx: 'This week', at: LAST.length, q: 'Reading the pool.', sub: 'Last week, and the Sundays before it.', body: '<div class="sd-card"><div class="sd-think" aria-hidden="true"><i></i><i></i><i></i></div></div>' });
   const r = await p; if (!live(id)) return;
   guess = r.g; from = r.from; guess0 = JSON.stringify(guess); save({ draft: guess, from }); offer(r.fell);
 }
 /** A row she can rewrite in place: the creature mark swaps the pillar, the text is a growing field. */
-const row = (cls, k, label, id, val, ph) => `<div class="${cls}" data-p="${k}"><button type="button" class="sd-pk" data-for="${id}" aria-label="${esc(NAMES[k])}. Change creature" aria-expanded="false">${mark(k)}</button>
-  <div class="sd-rw"><small>${label} · <span class="sd-nm">${NAMES[k]}</span></small>${fieldHTML(id, ph, val, 'plain' + (cls === 'sd-one' ? ' big' : ''))}</div></div>`;
+const row = (cls, k, label, id, val, ph, more = '') => `<div class="sd-row ${cls}" data-p="${k}"><div class="sd-rh"><span class="sd-no">${label}</span><button type="button" class="sd-pk" data-for="${id}" aria-label="${esc(NAMES[k])}. Change creature" aria-expanded="false">${mark(k)}<span class="sd-nm">${NAMES[k]}</span><svg class="sd-car" width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5l3 3 3-3"/></svg></button></div>
+  ${fieldHTML(id, ph, val, cls === 'sd-one' ? 'big' : '')}${more}</div>`;
 function offer(fell) {
   const g = guess, a = g.anchor; if (!guess0) guess0 = JSON.stringify(g);
-  const moved = g.moved.map((m, i) => `<li data-p="${m.pillar}">${mark(m.pillar)}${fieldHTML('sd-m' + i, 'What moved', m.line, 'plain')}</li>`).join('');
+  const moved = g.moved.map((m, i) => `<li data-p="${m.pillar}">${mark(m.pillar)}${fieldHTML('sd-m' + i, 'What moved', m.line)}</li>`).join('');
   step({ name: 'week', ctx: `This week · ${from === 'ai' ? 'Claude read the pool' : 'a starting point'}`, at: LAST.length, q: "Here's what I'd anchor.", sub: 'Take it, or rewrite any line.', note: a.why || '',
-    body: `<p class="sd-lab">Next week</p>
-    <div class="sd-rank">${row('sd-one', a.pillar, 'No. 1 · the anchor', 'sd-a', a.text, 'The one move')}
-      <div class="sd-small" data-p="${a.pillar}">${fieldHTML('sd-as', 'Smallest version', a.smallest || '', 'plain')}</div>
+    body: `<div class="sd-card"><p class="sd-lab">Your three for the week</p>
+    <div class="sd-rank">${row('sd-one', a.pillar, 'No. 1, the anchor', 'sd-a', a.text, 'The one move', `<p class="sd-sub">Smallest version, for a small day</p>${fieldHTML('sd-as', 'Smallest version', a.smallest || '')}`)}
       ${g.pulls.map((p, i) => row('sd-two', p.pillar, `No. ${i + 2}`, 'sd-p' + i, p.text, 'Another priority')).join('')}
-      <div class="sd-chips" hidden role="group" aria-label="Choose a creature">${KEYS.map(k => `<button type="button" class="sd-chip" data-k="${k}" data-p="${k}">${mark(k)}${NAMES[k]}</button>`).join('')}</div></div>
-    <p class="sd-lab">The headline all week, in your words</p>${fieldHTML('sd-head', 'How you’d say it to yourself', g.headline || '')}
-    ${moved ? `<p class="sd-lab">Also moved this week</p><ul class="sd-moved">${moved}</ul>` : ''}
-    ${fell ? '<p class="sd-note">Claude didn’t answer in time, so this is a starting point from the pool itself.</p>' : ''}
+      <div class="sd-chips" hidden role="group" aria-label="Choose a creature">${KEYS.map(k => `<button type="button" class="sd-chip" data-k="${k}" data-p="${k}">${mark(k)}${NAMES[k]}</button>`).join('')}</div></div></div>
+    <div class="sd-card"><p class="sd-lab">The headline all week, in your words</p>${fieldHTML('sd-head', 'How you’d say it to yourself', g.headline || '')}</div>
+    ${moved ? `<div class="sd-card"><p class="sd-lab">Also moved this week</p><ul class="sd-moved">${moved}</ul></div>` : ''}
+    ${fell ? '<div class="sd-card"><p class="sd-note">Claude didn’t answer in time, so this is a starting point from the pool itself.</p></div>' : ''}
     <div class="sd-foot"><button type="button" class="sd-btn ghost" id="sd-again" ${from === 'ai' ? '' : 'hidden'}>Suggest another</button><button type="button" class="sd-btn main" id="sd-drop">${ANCHOR_ICON}Drop the anchor</button></div>`,
     wire: () => {
       const val = (id, d) => { const t = $('#' + id); return t ? t.value.trim() || d : d; };
