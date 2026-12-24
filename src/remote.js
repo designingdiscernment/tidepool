@@ -17,7 +17,13 @@ export function restRemote({ token }) {
   };
   return {
     /** Insert or update by id. Returns the rows as the pool saved them. */
-    upsert: (table, rows) => call(table + '?on_conflict=id', { method: 'POST', body: JSON.stringify(rows), headers: { Prefer: 'resolution=merge-duplicates,return=representation' } }),
+    async upsert(table, rows) {
+      // The pool refuses a batch whose rows don't all have the same fields, so rows travel in groups of like shape.
+      const groups = new Map(), out = [];
+      for (const r of rows) { const k = Object.keys(r).sort().join(); groups.has(k) ? groups.get(k).push(r) : groups.set(k, [r]); }
+      for (const g of groups.values()) out.push(...await call(table + '?on_conflict=id', { method: 'POST', body: JSON.stringify(g), headers: { Prefer: 'resolution=merge-duplicates,return=representation' } }));
+      return out;
+    },
     /** Rows changed at or after `since` (the pool's own clock), oldest first. */
     async pull(table, since) {
       const out = []; const size = 1000;
