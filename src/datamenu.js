@@ -4,17 +4,34 @@
 import { clock } from './time.js';
 import { iso } from './data.js';
 import { saveLine, lastSynced } from './saveline.js';
+import { openRitual, closeRitual } from './rituals.js';
+import { openSunday, closeSunday } from './sunday.js';
+import { openMeet, closeMeet } from './meet.js';
+import { enter, leave } from './focus.js';
+
+// The demo guide: things to see in the sample year. Each sets a moment in 2027 and opens one part of the design.
+const TOUR = [
+  { t: 'The pool at midday', s: 'Six creatures, one light. Tap any of them.', at: '2027-01-06T12:00' },
+  { t: 'A pillar up close', s: 'The camera moves to the octopus and its panel rises.', at: '2027-01-06T12:00', go: () => enter('voice') },
+  { t: 'Drop the anchor', s: 'Sunday: look back, then set the week on the pool.', at: '2027-01-10T10:00', go: () => openSunday(true) },
+  { t: 'Wednesday check', s: 'A short guided ritual, one question at a time.', at: '2027-01-13T12:30', go: () => openRitual('drift') },
+  { t: 'Full moon', s: 'The monthly look at the whole pool.', at: '2027-01-31T19:00', go: () => openRitual('moon') },
+  { t: 'Meet the six', s: 'The field guide: a sea glass card for each creature.', at: '2027-01-06T12:00', go: () => openMeet() },
+  { t: 'Golden hour', s: 'The same pool in low evening light.', at: '2027-06-18T18:30' },
+  { t: 'Night', s: 'A glow where pillars were tended that day.', at: '2027-03-09T22:00' },
+];
 
 export function initDataMenu(store) {
   const demo = store.mode === 'demo', root = document.getElementById('chrome');
   const btn = document.createElement('button');
   btn.type = 'button'; btn.className = 'databtn tp-nb' + (demo ? ' is-demo' : '');
   btn.setAttribute('aria-haspopup', 'dialog'); btn.setAttribute('aria-expanded', 'false');
-  btn.innerHTML = demo ? '<span class="dl2">Sample year</span><span class="dots dl3" aria-hidden="true">⋯</span>' : '<span class="dots" aria-hidden="true">⋯</span>';
+  btn.innerHTML = demo ? '<span class="dl2">Demo guide</span><span class="dots dl3" aria-hidden="true">⋯</span>' : '<span class="dots" aria-hidden="true">⋯</span>';
   if (!demo) btn.setAttribute('aria-label', 'Your data');
   const m = document.createElement('div');
   m.className = 'dmenu tp-glass'; m.hidden = true; m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', demo ? 'Sample year' : 'Your data');
   m.innerHTML = `
+    ${demo ? `<div class="dm-tour tp-tile"><p class="tp-label">See the design</p>${TOUR.map((x, i) => `<button type="button" data-tour="${i}"><b>${x.t}</b><span>${x.s}</span></button>`).join('')}</div>` : ''}
     ${demo ? '<p class="dm-note tp-tile">This is a sample 2027. Nothing you do here is saved, and it never touches your own pool.</p>' : `<div class="dm-pool tp-tile">
       <p class="dm-save" role="status"></p>
       <button type="button" class="dm-open" hidden>Open my pool</button>
@@ -75,8 +92,14 @@ export function initDataMenu(store) {
     $('.dm-out').onclick = () => ask('Sign out on this device? What\'s saved here stays here.', 'Sign out', async () => { await store.signOut(); msg('Signed out.'); pool(); });
     store.on(() => { if (!m.hidden) pool(); });
   }
-  const open = on => { m.hidden = !on; btn.setAttribute('aria-expanded', String(on)); if (on) { place(); old(); lastLine = 0; pool(); msg(store.problem); $('.dm-confirm').hidden = true; ($('.dm-open:not([hidden])') || $('.dm-export')).focus(); } };
+  const open = on => { m.hidden = !on; btn.setAttribute('aria-expanded', String(on)); if (on) { place(); old(); lastLine = 0; pool(); msg(store.problem); $('.dm-confirm').hidden = true; ($('.dm-open:not([hidden])') || $('[data-tour]') || $('.dm-export')).focus(); } };
   btn.onclick = () => open(m.hidden);
+  m.querySelectorAll('[data-tour]').forEach(b => b.onclick = () => {
+    const x = TOUR[+b.dataset.tour]; open(false);
+    closeSunday(); closeRitual(); closeMeet(); leave();
+    clock.preview(new Date(x.at));
+    if (x.go) setTimeout(x.go, 700);   // let the pool settle on the new moment first
+  });
   addEventListener('resize', () => { if (!m.hidden) place(); });
   document.addEventListener('pointerdown', e => { if (!m.hidden && !m.contains(e.target) && !btn.contains(e.target)) open(false); });
   m.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); open(false); btn.focus(); } });

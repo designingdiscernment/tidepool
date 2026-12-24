@@ -235,6 +235,7 @@ export function openRitual(id, from) {
   const s = R.steps[R.i]; s.enter && s.enter(R.c);
   wrap.hidden = false; card.setAttribute('aria-label', TITLE[id]); btn.setAttribute('aria-expanded', 'true'); document.body.classList.add('in-ritual'); render();
 }
+export function closeRitual() { if (R) close(); }
 function close() { R = null; wrap.hidden = true; btn.setAttribute('aria-expanded', 'false'); document.body.classList.remove('in-ritual'); api.lit(null); api.dirty(); label(); }
 
 export function initCheckin(a) {
