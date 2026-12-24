@@ -5,7 +5,7 @@ A checklist for Beth, done once in the Supabase dashboard (supabase.com). About 
 Two rules for the whole list:
 
 - The **project URL** and the **anon key** (newer projects call it the **publishable key**) are public by design. They go in `src/config.js`.
-- The **service role key** (or **secret key**) and the **database password** never go in the repo, in a chat, or in the app. You don't need either of them for this checklist.
+- The **service role key** (or **secret key**), the **database password** and the **Gmail app password** from step 3 never go in the repo, in a chat, or in the app.
 
 ## 1. Create the project
 
@@ -24,7 +24,37 @@ The pool has one user. Create her, then stop anyone else from signing up.
 
 ## 3. Make the sign-in email a code, not a link
 
-**Authentication > Emails > Templates > Magic Link.** Replace the message body with:
+On the free plan Supabase locks its email templates until it sends mail through your own account ("Set up custom SMTP to edit templates"). So this step has two parts: let Supabase send through your Gmail, then change the email to show the code.
+
+### 3a. Make a Gmail app password
+
+An app password is a separate 16-letter password that lets one service send mail as you. It is not your Google password, and you can delete it at any time.
+
+1. Go to `myaccount.google.com/apppasswords`, signed in to the Gmail account you used in step 2. If Google says the page isn't available, turn on **2-Step Verification** first (Google Account > Security), then come back.
+2. Name it `Tidepool` and press **Create**.
+3. Google shows 16 letters once. Leave that window open for the next part. Don't paste it into a chat, a note or the repo.
+
+### 3b. Point Supabase at Gmail
+
+**Authentication > Emails > SMTP Settings.** Turn on **Enable custom SMTP** and fill in:
+
+| Field | Value |
+| --- | --- |
+| Sender email address | your Gmail address |
+| Sender name | `Tidepool` |
+| Host | `smtp.gmail.com` |
+| Port number | `465` |
+| Username | your Gmail address |
+| Password | the 16 letters from 3a, without spaces |
+
+Press **Save changes**. If a later test email doesn't arrive, change the port to `587` and save again.
+
+### 3c. Change the email to a code
+
+**Authentication > Emails > Templates > Magic link or OTP.** It can be edited now.
+
+- **Subject:** `Your Tidepool code`
+- **Body:** switch to **Source** and replace everything with:
 
 ```html
 <h2>Your Tidepool code</h2>
@@ -32,9 +62,9 @@ The pool has one user. Create her, then stop anyone else from signing up.
 <p>Type it into Tidepool. It works once.</p>
 ```
 
-Set the subject to `Your Tidepool code`. With no link in the email, there is no magic link to tap: the code is the only way in.
+Save. With no link in the email, there is no magic link to tap: the code is the only way in.
 
-The built-in email sender only allows a few emails an hour. That is plenty for one person signing in a few times a year. If a code doesn't arrive, wait a few minutes before asking for another.
+The first real test is the first sign-in from the app. The email will arrive from your own address, so it may land in Sent as well as the inbox.
 
 ## 4. Create the tables
 
