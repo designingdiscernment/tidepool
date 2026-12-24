@@ -229,7 +229,8 @@ function go(d) {
 /** Open a ritual. from: a step name to start at (the anchor card opens the Sunday refresh at "This week"). */
 export function openRitual(id, from) {
   id = id || due();
-  if (id === 'anchor' && !from && api.sunday) return api.sunday();   // Sunday is its own scene on the pool (src/sunday.js) R = { id, steps: FLOW[id](), i: 0, c: { in: {} } };
+  if (id === 'anchor' && !from && api.sunday) return api.sunday();   // Sunday is its own scene on the pool (src/sunday.js)
+  R = { id, steps: FLOW[id](), i: 0, c: { in: {} } };
   if (from) { R.steps = R.steps.slice(Math.max(0, R.steps.findIndex(s => s.name === from))); R.title = "This week's anchor"; R.part = true; }
   const s = R.steps[R.i]; s.enter && s.enter(R.c);
   wrap.hidden = false; card.setAttribute('aria-label', TITLE[id]); btn.setAttribute('aria-expanded', 'true'); document.body.classList.add('in-ritual'); render();
