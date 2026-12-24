@@ -1,0 +1,159 @@
+--- ../dd/index.html	2026-12-24 09:31:07.176173382 -0700
++++ ../sun/index.html	2026-12-24 09:36:15.174770338 -0700
+@@ -4,7 +4,7 @@
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+ <meta name="theme-color" content="#1c1d1b">
+-<title>Beth's Tidepool</title>
++<title>Drop the anchor · Beth's Tidepool</title>
+ <meta name="description" content="A private planner where six ambition pillars live in a tide pool.">
+ <link rel="preload" href="./src/fonts/Onest-Variable.woff2" as="font" type="font/woff2" crossorigin>
+ <link rel="preload" href="./src/fonts/YoungSerif-Regular.woff2" as="font" type="font/woff2" crossorigin>
+@@ -44,6 +44,9 @@
+ <div id="page"></div>
+ <div id="chrome"></div>
+ 
++<script>{const q=new URLSearchParams(location.search);if(!q.has('demo'))q.set('demo','');if(!q.has('at'))q.set('at','2027-01-10T10:00');if(!q.has('loader'))q.set('loader','short');window.__tpq=q.toString();try{history.replaceState(null,'',location.pathname+'?'+q.toString().replace('demo=&','demo&').replace(/demo=$/,'demo')+location.hash)}catch(e){}}</script>
++<link rel="stylesheet" href="./src/sunday.css">
+ <script type="module" src="./src/tidepool.js"></script>
++<script type="module" src="./src/sunday.js"></script>
+ </body>
+ </html>
+--- ../dd/src/tidepool.js	2026-12-24 09:31:07.177537166 -0700
++++ ../sun/src/tidepool.js	2026-12-24 09:36:15.156068107 -0700
+@@ -8,7 +8,7 @@
+ import {initDataMenu} from './datamenu.js';
+ import {anchorHTML,stripHTML} from './anchor.js';
+ import {initCheckin,openRitual} from './rituals.js';
+-import {focus,camAt,detail,initFocus,enter as focusEnter,tap as focusTap,step as focusStep,leave as focusLeave,paint as focusPaint} from './focus.js';
++import {lookAt,focus,camAt,detail,initFocus,enter as focusEnter,tap as focusTap,step as focusStep,leave as focusLeave,paint as focusPaint} from './focus.js';
+ const TAU=Math.PI*2,PI=Math.PI,{sin,cos,hypot,atan2,exp,min,max,pow}=Math;
+ const lerp=(a,b,t)=>a+(b-a)*t,clamp=(x,a,b)=>max(a,min(b,x)),sm=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
+ const rgb=c=>`rgb(${c[0]|0},${c[1]|0},${c[2]|0})`,rgba=(c,a)=>`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a})`;
+@@ -26,7 +26,7 @@
+ const TIPS={lead:'Tend Leadership: hold the sea star until its arms take grip',body:'Tend Strong body: a wave bends the sea palm',voice:'Tend My voice: the octopus inks a line',wealth:'Tend Quiet wealth: slide across the abalone to catch the shine',play:'Tend Connection and play: brush the anemone and the clownfish comes out',home:'Tend Home and harbor: set the spare shell by the hermit crab'};
+ // shell palettes: light, base, dark, whorl line. Black turban, brown turban, olive, pale.
+ const SHP=[[[98,90,110],[44,38,52],[18,16,22],[150,140,164]],[[168,132,92],[104,72,44],[42,28,18],[214,184,140]],[[134,136,104],[74,78,54],[26,30,20],[180,184,150]],[[176,150,140],[112,84,78],[48,34,32],[220,196,184]]];
+-let still=matchMedia('(prefers-reduced-motion: reduce)').matches||new URLSearchParams(location.search).has('still');
++let still=matchMedia('(prefers-reduced-motion: reduce)').matches||new URLSearchParams(window.__tpq||location.search).has('still');
+ const views=[];
+ let LIGHT=lightAt(clock.date);
+ 
+@@ -434,7 +434,7 @@
+ const stateLine=k=>{const V=S.V.p[k];return V.look+((V.look==='resting'||V.look==='dormant')&&V.since?' since '+V.since:'');};
+ // The surface reads the store for the clock's date.
+ function refreshS(){const T=store.today(clock.date),V=store.vital(clock.date);S.V=V;S.lv=V.level;S.small=store.small(clock.date);S.tide=S.small?0:1;S.anchor=!!(T.anchor&&T.anchor.dropped);S.A=T.anchor;S.card=store.anchors(clock.date);
+- for(const k in NAMES){const l=V.p[k].look;S.look[k]=l;S.st[k]=l==='thriving'?'out':l==='steady'?'settled':'tucked';}}
++ for(const k in NAMES){const l=(S.ov&&S.ov[k])||V.p[k].look;S.look[k]=l;S.st[k]=l==='thriving'?'out':l==='steady'?'settled':'tucked';}}
+ // No anchor yet: set one by hand, right on the paper card (the Sunday scene will do this too).
+ // Where the left column sits, for the panel and the ritual strip (measured at the surface, not while the page is scrolled).
+ function measure(){const v=views[0];if(!v||scrollY>0)return;
+@@ -452,7 +452,7 @@
+   el.querySelectorAll('.tide button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.t===S.tide)));
+   el.querySelector('.rockhead p').textContent=fmtDay(clock.date);
+   const rt=rituals(clock.date);el.dataset.rituals=Object.keys(rt).filter(k=>rt[k]).join(' ');el.dataset.phase=LIGHT.phase;el.classList.toggle('dim',LIGHT.paper<.995);el.style.setProperty('--paper-dim',LIGHT.paper.toFixed(3));
+-  const A=S.A,hd=low?['Small day.','Still counts.']:A?(A.head||[A.text.replace(/[.!]$/,'')+'.','The rest can float today.']):['Nothing set yet.','The pool can wait.'];el.querySelector('.h-a').textContent=hd[0];el.querySelector('.h-b').textContent=hd[1];
++  const A=S.A,hd=S.head?S.head:low?['Small day.','Still counts.']:A?(A.head||[A.text.replace(/[.!]$/,'')+'.','The rest can float today.']):['Nothing set yet.','The pool can wait.'];el.querySelector('.h-a').textContent=hd[0];el.querySelector('.h-b').textContent=hd[1];
+   const card=el.querySelector('.anchor'),html=anchorHTML(S.card,{small:low,stretch:null,names:NAMES,sunday:clock.date.getDay()===0});
+   if(card._h!==html&&!card.querySelector('input')){card._h=html;card.innerHTML=html;}card.dataset.state=S.card.state;
+   stillBtn.setAttribute('aria-pressed',String(still));stillBtn2.setAttribute('aria-pressed',String(still));stillBtn2.textContent=still?'Let the pool move':'Hold the pool still';for(const k in NAMES){v.tg[k].dataset.st=S.st[k];v.tg[k].querySelector('i').textContent=S.look[k];}smallBtn.setAttribute('aria-pressed',String(S.small));v.dirty=true;}measure();focusPaint();}
+@@ -481,7 +481,7 @@
+ checkRect=initCheckin({store,names:NAMES,still:()=>still,look:k=>S.look[k],vital:k=>S.V.p[k],revive,lit:k=>{const v=views[0];if(v)for(const q in v.tg)v.tg[q].classList.toggle('lit',q===k);},dirty:()=>{for(const v of views)v.dirty=true;}});
+ initFocus({strip:()=>stripHTML(S.card,S.tide===0),model:k=>store.panel(k,clock.date),edit:(k,f,v)=>store.edit(k,f,v,clock.date),addLine:(k,v)=>store.addLine(k,v,clock.date),log:id=>{for(const k of store.log(id,clock.date))revive(k);},names:NAMES,tips:TIPS,state:k=>stateLine(k),looks:()=>S.look,still:()=>still,fpos:k=>views[0]?views[0].fpos(k):[0,0],tend:k=>{const v=views[0];v&&v.tapTend(k);},
+  tag:k=>views[0]&&k?views[0].tg[k]:null,dirty:()=>{for(const v of views)v.dirty=true;},cut:()=>{app.classList.remove('cut');void app.offsetWidth;app.classList.add('cut');}});
+-window.__tidepool={views,S,clock,store}; // handle for tests and reference captures
++window.__tidepool={lookAt,focus,views,S,clock,store,refresh:()=>{refreshS();sync();},revive,still:()=>still}; // handle for tests and reference captures
+ mount(pick());addEventListener('resize',()=>{const n=pick();if(n!==cur)mount(n);else measure();});if(still)setStill(true);
+ const st=document.createElement('style');st.textContent='.is-still .float{animation:none}';document.head.appendChild(st);
+ // The opening (loader.js) is an overlay; the pool draws its first frame under it, then rests until the field starts to clear.
+--- ../dd/src/focus.js	2026-12-21 06:51:02.486556700 -0700
++++ ../sun/src/focus.js	2026-12-24 09:38:59.309355842 -0700
+@@ -37,11 +37,20 @@
+   if (c.e === 0 && key) { c.F = api.fpos(key); c.Z = ZOOM[key]; }
+   focus.from = { e: c.e, F: c.F.slice(), Z: c.Z };
+   focus.prev = focus.to.key; focus.to = { e, key: key || focus.to.key }; focus.t0 = now; focus.dur = still ? 0 : DUR;
+-  const wasIn = !!focus.key; focus.key = e ? focus.to.key : null;
++  focus.quiet = false; const wasIn = !!focus.key; focus.key = e ? focus.to.key : null;
+   if (still) api.cut();
+   api.dirty();
+   showPanel(focus.key, focus.key && api.state(focus.key), api.tips, api.names, !wasIn && !still);
+ }
++/** The Sunday scene: move the camera to a creature (or back to the surface) without opening its panel. */
++export function lookAt(key, dur = 1100) {
++  if (!api) return;
++  const now = performance.now(), c = focus.cur, still = api.still();
++  if (c.e === 0 && key) { c.F = api.fpos(key); c.Z = ZOOM[key]; }
++  focus.from = { e: c.e, F: c.F.slice(), Z: c.Z };
++  focus.prev = focus.to.key; focus.to = { e: key ? 1 : 0, key: key || focus.to.key }; focus.t0 = now; focus.dur = still ? 0 : dur;
++  focus.quiet = true; focus.key = key || null; if (still) api.cut(); api.dirty();
++}
+ export function enter(k) {
+   if (!k || focus.key === k) return;
+   if (!focus.key) opener = k;
+@@ -67,7 +76,7 @@
+   enter(k);
+ }
+ /** Keep the panel's state line in step with the pool. */
+-export function paint() { if (api && focus.key) { showPanel(focus.key, api.state(focus.key), api.tips, api.names, false); refreshPanel(); } }
++export function paint() { if (api && focus.key && !focus.quiet) { showPanel(focus.key, api.state(focus.key), api.tips, api.names, false); refreshPanel(); } }
+ 
+ export function initFocus(a) {
+   api = a;
+--- ../dd/src/time.js	2026-12-24 09:31:07.180173382 -0700
++++ ../sun/src/time.js	2026-12-24 09:36:15.156405211 -0700
+@@ -10,7 +10,7 @@
+ export const dayName = d => DAYS[d];
+ 
+ // The portfolio demo (?demo) runs on the sample year: its "now" is today's date and time, moved into 2027.
+-export const DEMO = new URLSearchParams(location.search).has('demo');
++export const DEMO = new URLSearchParams(window.__tpq||location.search).has('demo');
+ const realNow = () => { const d = new Date(); if (DEMO) d.setFullYear(YEAR); return d; };
+ 
+ const listeners = new Set();
+@@ -42,7 +42,7 @@
+ }, 5000);
+ 
+ // A link can open on a chosen moment: ?at=2027-01-06T12:00
+-const at = new URLSearchParams(location.search).get('at');
++const at = new URLSearchParams(window.__tpq||location.search).get('at');
+ if (at && !isNaN(new Date(at))) { clock.mode = 'preview'; clock.date = clampYear(new Date(at)); }
+ 
+ // ---------- words ----------
+--- ../dd/src/data.js	2026-12-21 19:46:56.217443330 -0700
++++ ../sun/src/data.js	2026-12-24 09:36:15.153096688 -0700
+@@ -40,7 +40,7 @@
+ // The water each look asks for. The pool's level is the average across all six pillars over the last four days, so it shifts over days, not taps.
+ export const WATER = { thriving: .74, steady: .60, resting: .44, dormant: .30 };
+ const CARE = ['tend', 'act'];
+-const FORCE = new URLSearchParams(location.search).get('looks');   // ?looks=steady holds every pillar at one look (for the reference frame)
++const FORCE = new URLSearchParams(window.__tpq||location.search).get('looks');   // ?looks=steady holds every pillar at one look (for the reference frame)
+ 
+ /** Walk the days from the pool's start to s. A gesture counts once a day; each logged activity counts.
+     Returns looks, last care, the water level, and each pillar's finished rests (drifts): [{ from, to }]. */
+--- ../dd/src/loader.js	2026-12-24 09:31:07.177537166 -0700
++++ ../sun/src/loader.js	2026-12-24 09:36:15.154248361 -0700
+@@ -14,11 +14,11 @@
+ const FULL = { fieldIn: [0, 380], cardIn: [250, 700], count: [420, 5500], hold: 5650, dissolve: [5650, 6250], ripple: [5650, 6650], poolIn: [6000, 6900], fieldOut: [6250, 6900], markIn: [6550, 7450], wordIn: [7100, 7700], navIn: [7400, 7900], end: 7950 };
+ const SHORT = { poolIn: [0, 600], markIn: [200, 800], wordIn: [450, 950], navIn: [600, 1000], end: 1050 };
+ const KEY = 'tidepool.opened';
+-const HOLD_AT = +new URLSearchParams(location.search).get('loaderAt') || 0;
++const HOLD_AT = +new URLSearchParams(window.__tpq||location.search).get('loaderAt') || 0;
+ 
+ /** full, short or off. The full loader plays once per local day; the date is kept in localStorage. */
+ export function loaderMode({ demo }) {
+-  const q = new URLSearchParams(location.search).get('loader');
++  const q = new URLSearchParams(window.__tpq||location.search).get('loader');
+   if (q === 'full' || q === 'short' || q === 'off') return q;
+   if (demo) return 'full';
+   const d = new Date(), today = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+--- ../dd/src/dial.js	2026-12-21 06:51:02.486556700 -0700
++++ ../sun/src/dial.js	2026-12-24 09:36:15.153755440 -0700
+@@ -121,7 +121,7 @@
+   $('.hfold').addEventListener('click', () => { setOpen(false); face.focus(); });
+ 
+   clock.on(draw);
+-  const q = new URLSearchParams(location.search);
++  const q = new URLSearchParams(window.__tpq||location.search);
+   document.addEventListener('pointerdown', e => { if (open && !dial.contains(e.target) && !face.contains(e.target)) setOpen(false); });
+   svg.addEventListener('pointerdown', () => clearTimeout(closing));
+   setOpen(q.has('dial'));
