@@ -24,6 +24,7 @@ One user, Beth: a product design leader who plans on a MacBook and tends on an i
 - **Text holds still.** Words sit on rock or paper, never on moving light. A touch may ripple paper for under half a second.
 - **Three motion layers:** constant drift you barely notice; touch response within 0.1 s; one longer moment per ritual, 3 s max. One lead animal moves at a time.
 - **The octopus is curious, never startled.** One or two arms reach toward a touch first while the body stays put, then the body flows after them slowly. Arm tips drift and probe on their own, curled when guarded and uncurled when reaching. No darting, no all-arms-at-once.
+- **The octopus dance** (`View.dance()`, Sunday scene only): it glides out of the den, the body sways on the spot and a wave travels round the arms one after the next, easing in and out in under three seconds. Still no darting and no all-arms-at-once.
 - **Reduced motion is designed:** a composed still frame, not a broken animation.
 - **Every gesture has a plain button that does the same job.** Every creature state has a text label.
 - **Standalone.** Tidepool owns its data. The weekly-reset Claude skill may hand it a week's plan in one documented file format, but the app must work fully with no AI and no import.

@@ -146,7 +146,7 @@ async function react(i, v) {
   if (v === 'done') {
     st().doneLast(D(), L.i);
     if (dry) { st().tend(L.p, D()); sc().setLook(L.p, 'thriving'); ripples(V().fpos(L.p), 4); sparkle(L.p); say("The water's back.", `The ${low(L.p)} ${BACK[L.p]}.`); }
-    else { sc().setLook(L.p, 'thriving'); await sleep(200); if (!live(id)) return; RM() ? st().tend(L.p, D()) : V().tapTend(L.p); say('Kept up all week.', `The ${low(L.p)} is showing off a little.`); }
+    else { sc().setLook(L.p, 'thriving'); await sleep(200); if (!live(id)) return; RM() ? st().tend(L.p, D()) : L.p === 'voice' ? V().dance() : V().tapTend(L.p); say('Kept up all week.', `The ${low(L.p)} is showing off a little.`); }
   } else { sc().setLook(L.p, shown(v)); say(v === 'partly' ? 'Some of it.' : 'It slipped.', `The water has pulled back from the ${low(L.p)}.`); }
   await sleep(2900); if (!live(id)) return;
   if (v === 'done') return i + 1 < LAST.length ? lookBack(i + 1) : toWeek();

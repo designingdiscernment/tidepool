@@ -246,6 +246,7 @@ class View{
    else if(b.matches('.drop')){const it=S.card.items[+b.dataset.i];store.markDone(clock.date,+b.dataset.i);if(it&&it.p){const f=this.fpos(it.p);this.ripple(f[0],f[1]);}}});
  }
 
+ dance(){const L=this.L,s=L.cs,o=this.oct;if(still){tend('voice');return;}let g=[L.den[0]-L.ldir[0]*.07*s,L.den[1]-L.ldir[1]*.07*s];if(!this.reach(g[0],g[1]))g=[o.x,o.y];o.q.length=0;o.cur=null;o.lead=-1;o.dc=[o.x,o.y];o.dg=g;o.dn=2.9;o.db=-1;tend('voice');}
  addPt(x,y,first){const o=this.oct,s=this.L.cs,l=o.q[o.q.length-1];if(!this.reach(x,y))return;if(!first&&l&&hypot(x-l[0],y-l[1])<.016*s)return;if(o.q.length>70)return;o.q.push([x,y]);if(o.q.length%5===0)this.ripple(x,y);}
  step(dt){const L=this.L,s=L.cs,K=r=>still?1:1-exp(-dt*r),t=this.t;
   // care: the pool's level is care across all six pillars. Each creature also keeps the water its own look asks for, and it flows in or drains over a few seconds.
@@ -267,7 +268,12 @@ class View{
   else{o.idle+=dt;if(o.cur&&!this.drawing){if(o.cur.length>3){o.marks.push(o.cur);if(o.marks.length>5)o.marks.shift();tend('voice');}o.cur=null;}
    if(o.idle>1.6)o.lead=-1;if(o.idle>4.5||!this.reach(o.x,o.y)||still){tx=hm[0];ty=hm[1];}}
   if(still){o.x=tx;o.y=ty;o.vx=o.vy=0;}else{let dx=(tx-o.x)*2,dy=(ty-o.y)*2;const sp=hypot(dx,dy),vm=(o.q.length?.22:.12)*s;if(sp>vm){dx*=vm/sp;dy*=vm/sp;}o.vx+=(dx-o.vx)*K(2.2);o.vy+=(dy-o.vy)*K(2.2);o.x+=o.vx*dt;o.y+=o.vy*dt;}
+  // the dance (Sunday, when a priority was kept): it glides out of the den, the body sways on the spot and a wave travels round the arms, one after the next. Eases in and out; under three seconds.
+  let dz=0,dp=0;if(o.dn>0&&!still){o.dn-=dt;dp=1-max(0,o.dn)/2.9;dz=sm(0,.2,dp)*sm(1,.76,dp);const ph=dp*TAU*2,fa=atan2(-L.ldir[1],-L.ldir[0]),px=-sin(fa),py=cos(fa),sw=sin(ph)*.024*s*dz;
+   o.dc[0]+=(o.dg[0]-o.dc[0])*K(2.4);o.dc[1]+=(o.dg[1]-o.dc[1])*K(2.4);o.x+=(o.dc[0]+px*sw-o.x)*K(9);o.y+=(o.dc[1]+py*sw-o.y)*K(9);o.vx=o.vy=0;o.idle=0;
+   const b=Math.floor(dp*4);if(b!==o.db){o.db=b;this.ripple(o.x,o.y);}}
   const sp=hypot(o.vx,o.vy);o.ang+=adiff(o.ang,look!==null?look:sp>.02*s?atan2(o.vy,o.vx):atan2(-L.ldir[1],-L.ldir[0]))*K(look!==null?2.5:sp>.02*s?3:.8);
+  if(dz>0)o.ang+=adiff(o.ang,atan2(-L.ldir[1],-L.ldir[0])+.45*sin(dp*TAU*2+.7)*dz)*K(7);
   // arm tips live in the pool, not on the body: each drifts and probes on its own, so the body can move without the arms snapping along
   const uo=lerp(.24,1,sm(.38,1,o.out));
   for(let i=0;i<8;i++){const sd=i<4?-1:1,a0=o.ang+sd*AA[i%4],bx=o.x+cos(a0)*.022*s,by=o.y+sin(a0)*.022*s,len=this.alen(i);let gx,gy,cu,rate;
@@ -275,6 +281,7 @@ class View{
    else if(i===o.lead&&o.fl<.4){gx=o.lx+sin(t*3.1)*.008*s;gy=o.ly+cos(t*2.3)*.008*s;cu=.12;rate=4;}
    else if(i===o.sec&&o.lead>=0&&o.fl<.4&&o.arms[o.lead]){const T=o.arms[o.lead],pa=atan2(T.y-o.y,T.x-o.x)+sd*0+1.57*(i>o.lead?1:-1),w=.03*s*(.6+.4*sin(t*1.7));gx=T.x+cos(pa)*w;gy=T.y+sin(pa)*w;cu=.22;rate=2.4;}
    else{const pr=sm(.6,1,sin(t*.33+i*2.4)),fr=(.5+.12*sin(t*.4+i*1.7)+.3*pr)*(1-.45*o.fl),aw=a0+.25*sin(t*.27+i*1.3);gx=bx+cos(aw)*len*fr;gy=by+sin(aw)*len*fr;cu=max(lerp(.8,.2,pr)+(1-uo)*.2,o.fl);rate=1.5+.4*(i%3);}
+   if(dz>0){const od=i<4?3-i:i,w=dp*TAU*2.5-od*.75,lf=.5+.5*sin(w),aw=a0+.42*sin(w+1.1)*dz,fr=.5+.42*lf;gx=lerp(gx,bx+cos(aw)*len*fr,dz);gy=lerp(gy,by+sin(aw)*len*fr,dz);cu=lerp(cu,.5-.42*lf,dz);rate=lerp(max(rate,1),9,dz);}
    const T=o.arms[i]||(o.arms[i]={x:gx,y:gy,cu});
    if(rate<0){const dx=gx-T.x,dy=gy-T.y,d=hypot(dx,dy)||1,st=still?d:min(d,.5*s*dt);T.x+=dx/d*st;T.y+=dy/d*st;}else{T.x+=(gx-T.x)*K(rate);T.y+=(gy-T.y)*K(rate);}
    T.cu+=(cu-T.cu)*K(4);const ex=T.x-bx,ey=T.y-by,ed=hypot(ex,ey),mx=len*.97;if(ed>mx){T.x=bx+ex/ed*mx;T.y=by+ey/ed*mx;}
