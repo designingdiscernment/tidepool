@@ -11,8 +11,8 @@ import { mark } from './marks.js';
 const KEYS = ['lead', 'body', 'voice', 'wealth', 'play', 'home'];
 const CREATURE = { lead: 'the sea star', body: 'the sea palm', voice: 'the octopus', wealth: 'the abalone', play: 'the anemone', home: 'the hermit crab' };
 const RANK = { dormant: 0, resting: 1, steady: 2, thriving: 3 };
-const TITLE = { check: 'Check in', anchor: 'Sunday refresh', drift: 'Wednesday check', moon: 'Full moon' };
-const BTN = { check: 'Check in', anchor: 'Refresh<span class="dl"> the week</span>', drift: 'Midweek<span class="dl"> check</span>', moon: 'Full moon' };
+const TITLE = { check: 'Check in', anchor: 'Drop the anchor', drift: 'Wednesday check', moon: 'Full moon' };
+const BTN = { check: 'Check in', anchor: 'Drop<span class="dl"> the anchor</span>', drift: 'Midweek<span class="dl"> check</span>', moon: 'Full moon' };
 const SHORT = 8;   // the likeliest few activities first; the rest are one tap away
 // Free text gets a suggested creature from plain keyword matching. She confirms or changes it in one tap.
 const WORDS = {
@@ -228,7 +228,8 @@ function go(d) {
 }
 /** Open a ritual. from: a step name to start at (the anchor card opens the Sunday refresh at "This week"). */
 export function openRitual(id, from) {
-  id = id || due(); R = { id, steps: FLOW[id](), i: 0, c: { in: {} } };
+  id = id || due();
+  if (id === 'anchor' && !from && api.sunday) return api.sunday();   // Sunday is its own scene on the pool (src/sunday.js) R = { id, steps: FLOW[id](), i: 0, c: { in: {} } };
   if (from) { R.steps = R.steps.slice(Math.max(0, R.steps.findIndex(s => s.name === from))); R.title = "This week's anchor"; R.part = true; }
   const s = R.steps[R.i]; s.enter && s.enter(R.c);
   wrap.hidden = false; card.setAttribute('aria-label', TITLE[id]); btn.setAttribute('aria-expanded', 'true'); document.body.classList.add('in-ritual'); render();

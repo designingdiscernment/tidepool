@@ -9,6 +9,7 @@ import {store,WATER} from './data.js';
 import {initDataMenu} from './datamenu.js';
 import {anchorHTML,stripHTML} from './anchor.js';
 import {initCheckin,openRitual} from './rituals.js';
+import {initSunday,openSunday,sundayRect} from './sunday.js';
 import {lookAt,hold,focus,camAt,detail,initFocus,enter as focusEnter,tap as focusTap,step as focusStep,leave as focusLeave,paint as focusPaint} from './focus.js';
 const TAU=Math.PI*2,PI=Math.PI,{sin,cos,hypot,atan2,exp,min,max,pow}=Math;
 const lerp=(a,b,t)=>a+(b-a)*t,clamp=(x,a,b)=>max(a,min(b,x)),sm=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
@@ -197,7 +198,7 @@ class View{
   const Sx=c.F[0]+(ax-c.F[0])*e,Sy=c.F[1]+(ay-c.F[1])*e-dy;
   this.cz=z;this.T=[c.F[0]-Sx/z,c.F[1]-Sy/z];this.ce=e;this.cF=c.F;
   // the check-in: the whole pool steps aside (and back a little) so every creature stays in view beside the list
-  const R=checkRect(),now=performance.now(),dt=min(.1,(now-(this.rt||now))/1000);this.rt=now;this.rp=this.rp||0;const rT=R?1:0;
+  const R=checkRect()||sundayRect(),now=performance.now(),dt=min(.1,(now-(this.rt||now))/1000);this.rt=now;this.rp=this.rp||0;const rT=R?1:0;
   if(still)this.rp=rT;else{this.rp+=(rT-this.rp)*(1-exp(-dt*4.5));if(Math.abs(rT-this.rp)<.002)this.rp=rT;}
   if(R)this.rR=R;const r=this.rp*this.rp*(3-2*this.rp),Q=this.rR;
   if(r>0&&Q){let x0,x1,y0,y1,c0,c1,d0,d1;
@@ -241,7 +242,7 @@ class View{
    if(this.mode==='palm'){this.palm.drag=false;if(still){this.palm.ox=-.012*s;this.palm.oy=-.02*s;if(this.palm.peak>=1)tend('body');this.palm.peak=0;}}this.mode=null;this.drawing=false;};
   g.addEventListener('pointerup',up);g.addEventListener('pointercancel',up);g.addEventListener('pointerleave',()=>{this.ptr=null});
   this.el.querySelector('.anchor').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-   if(b.matches('.a-set,.a-add'))openRitual('anchor','This week');else if(b.matches('.a-go'))focusEnter(b.dataset.p);
+   if(b.matches('.a-set'))openSunday();else if(b.matches('.a-add'))openRitual('anchor','This week');else if(b.matches('.a-go'))focusEnter(b.dataset.p);
    else if(b.matches('.drop')){const it=S.card.items[+b.dataset.i];store.markDone(clock.date,+b.dataset.i);if(it&&it.p){const f=this.fpos(it.p);this.ripple(f[0],f[1]);}}});
  }
 
@@ -479,7 +480,7 @@ initMeet({names:NAMES});initShortcuts(); // the field guide: a nav button, and a
 // On phones the nav bar keeps the clock, Small day, the ritual and the data button; Still moves into the data menu.
 const stillBtn2=document.createElement('button');stillBtn2.type='button';stillBtn2.className='dm-still';stillBtn2.textContent='Hold the pool still';stillBtn2.setAttribute('aria-pressed','false');
 {const dm=document.querySelector('#chrome .dmenu'),at=dm&&dm.querySelector('.dm-confirm');if(dm){dm.insertBefore(stillBtn2,at);stillBtn2.addEventListener('click',()=>setStill(!still));}}
-checkRect=initCheckin({store,names:NAMES,still:()=>still,look:k=>S.look[k],vital:k=>S.V.p[k],revive,lit:k=>{const v=views[0];if(v)for(const q in v.tg)v.tg[q].classList.toggle('lit',q===k);},dirty:()=>{for(const v of views)v.dirty=true;}});
+checkRect=initCheckin({sunday:()=>openSunday(),store,names:NAMES,still:()=>still,look:k=>S.look[k],vital:k=>S.V.p[k],revive,lit:k=>{const v=views[0];if(v)for(const q in v.tg)v.tg[q].classList.toggle('lit',q===k);},dirty:()=>{for(const v of views)v.dirty=true;}});
 initFocus({strip:()=>stripHTML(S.card,S.tide===0),model:k=>store.panel(k,clock.date),edit:(k,f,v)=>store.edit(k,f,v,clock.date),addLine:(k,v)=>store.addLine(k,v,clock.date),log:id=>{for(const k of store.log(id,clock.date))revive(k);},names:NAMES,tips:TIPS,state:k=>stateLine(k),looks:()=>S.look,still:()=>still,fpos:k=>views[0]?views[0].fpos(k):[0,0],tend:k=>{const v=views[0];v&&v.tapTend(k);},
  tag:k=>views[0]&&k?views[0].tg[k]:null,dirty:()=>{for(const v of views)v.dirty=true;},cut:()=>{app.classList.remove('cut');void app.offsetWidth;app.classList.add('cut');}});
 // What a scene may do to the pool without touching the store: move the camera with no panel, show a creature at
@@ -492,7 +493,8 @@ const scene={
  end(){S.ov=null;S.head=null;hold(false);refreshS();sync();},
  revive:k=>revive(k),still:()=>still,view:()=>views[0],looks:()=>S.look,real:k=>S.V.p[k].look,
 };
-window.__tidepool={views,S,clock,store,scene,focus}; // handle for tests and reference captures
+initSunday({store,clock,scene});
+window.__tidepool={views,S,clock,store,scene,focus,openSunday}; // handle for tests and reference captures
 mount(pick());addEventListener('resize',()=>{const n=pick();if(n!==cur)mount(n);else measure();});if(still)setStill(true);
 const st=document.createElement('style');st.textContent='.is-still .float{animation:none}';document.head.appendChild(st);
 // The opening (loader.js) is an overlay; the pool draws its first frame under it, then rests until the field starts to clear.

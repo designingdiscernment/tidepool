@@ -195,7 +195,7 @@ export function sampleYear() {
     const mon = new Date(2027, 0, 4 + w * 7), A = ANCHORS[w];
     const day = n => new Date(2027, 0, 4 + w * 7 + n), first = { t: A[0], s: A[1], p: PKEY[ANCHOR_P[w]] };
     // each week is set at the Sunday refresh before it
-    const wk = weeks[iso(mon)] = { h: [A[2], HEAD_B[w % HEAD_B.length]], dropped: iso(day(-1)) + 'T09:40', anchors: [first] };
+    const wk = weeks[iso(mon)] = { h: [A[2], HEAD_B[w % HEAD_B.length]], dropped: iso(day(-1)) + 'T10:30', anchors: [first] };
     if (w === 0) {
       wk.notes = { ...WEEK1 };
       first.log = [['2027-01-05', 'Drafted Tuesday. Edit and publish left.'], ['2027-01-08', 'Edited Friday. One read-through left.']]; first.done = '2027-01-09';

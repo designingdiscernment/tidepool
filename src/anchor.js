@@ -9,7 +9,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 export function anchorHTML(M, { small, stretch, names, sunday }) {
   if (M.state === 'invite') {
     const last = M.last.length ? `<p class="lab a-lastlab">Last week</p><ul class="alast">${M.last.map(a => `<li>${mark(a.p)}<span>${esc(a.text)}</span><em>${a.done ? 'Done' : 'Carried over'}</em></li>`).join('')}</ul>` : '';
-    return `<p class="lab">${sunday ? 'Sunday refresh' : 'This week'}</p><button type="button" class="a-set">Set this week\'s anchor</button>${last}`;
+    return `<p class="lab">${sunday ? 'Sunday' : 'This week'}</p><button type="button" class="a-set">Drop the anchor</button>${last}`;
   }
   const n = M.items.length, lab = small ? (n > 1 ? 'Anchors, smallest versions' : 'Anchor, smallest version') : `${M.ahead ? 'Next' : 'This'} week\'s anchor${n > 1 ? 's' : ''}`;
   const items = M.items.map(a => {
