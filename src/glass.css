@@ -58,7 +58,8 @@ html[data-theme=night]{--edge-c:rgba(170,198,255,.34);--edge-t:rgba(170,198,255,
 .nav .smallb[aria-pressed=true]::before{content:"";display:inline-block;width:.42em;height:.72em;margin:0 .5em .08em .1em;border:solid currentColor;border-width:0 2px 2px 0;rotate:45deg}
 .nav .checkb{color:var(--ink);box-shadow:inset 0 0 0 1px var(--glass-hairline)}
 .nav .checkb.due{background:var(--seafoam);color:var(--on-creature);font-weight:600}
-.nav .databtn .dots{font-size:20px;line-height:0;display:inline-block;transform:translateY(-3px)}
+.nav .databtn{display:inline-flex;align-items:center;justify-content:center}
+.nav .databtn .dots{display:block}
 .nav .databtn .dl3{display:none}
 body.in-focus .nav .checkb{display:none}
 [data-layout=phone] .nav{top:max(14px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));display:flex;justify-content:space-between;gap:2px;font-size:13px}
@@ -415,3 +416,24 @@ body.in-ritual .phone .rockhead{visibility:hidden}
 /* the ritual card keeps its button row in view while its questions scroll, as the Sunday sheet does */
 .rstrip .r-acts{position:sticky;z-index:2;bottom:calc(-1*var(--space-3));margin:0 calc(-1*var(--space-3)) calc(-1*var(--space-3));padding:var(--space-3);background:rgb(11,27,25);border-top:1px solid var(--glass-hairline)}
 [data-layout=phone] .rstrip{max-height:min(62dvh,100dvh - 150px)}
+
+/* ---------- Phone nav bar and the demo menu (December 24, second pass) ---------- */
+/* The phone bar holds the clock, Now, the ritual and the menu. Small day moves into the menu there. In the demo the menu button
+   says what it is ("Guide"), and the menu is the guide plus three quiet lines: no file buttons. */
+.dmenu .dm-small{display:none}
+[data-layout=phone] .dmenu .dm-small{display:flex}
+.dmenu .dm-small[aria-pressed=true]::before{content:"";display:inline-block;width:.42em;height:.72em;margin:0 .6em .1em .15em;border:solid currentColor;border-width:0 2px 2px 0;rotate:45deg}
+[data-layout=phone] .nav{gap:6px}
+[data-layout=phone] .nav button.tp-nb{padding:0 14px}
+[data-layout=phone] .nav .smallb,[data-layout=phone] .nav .stillb{display:none!important}
+[data-layout=phone] .nav .databtn:not(.is-demo){width:44px;padding:0}
+[data-layout=phone] .nav .tp-clock{margin-right:auto}
+.dmenu.is-demo .dm-meet,.dmenu.is-demo .dm-msg{display:none!important}
+.dmenu.is-demo>button,.dmenu.is-demo>.dm-link{min-height:40px;padding:0 var(--space-4);background:none;box-shadow:none;color:var(--ink-soft);font:500 14px/1.3 var(--font-sans);text-decoration:underline;text-underline-offset:3px}
+.dmenu.is-demo>button:hover,.dmenu.is-demo>.dm-link:hover{background:none;color:var(--ink)}
+.dmenu.is-demo{gap:2px}
+.dmenu.is-demo>.tp-tile{margin-bottom:6px}
+.dmenu.is-demo .dm-note{font-size:14px;color:var(--ink-soft)}
+/* the phone anchor card names itself again; rows are a little shorter to make the room */
+.phone .anchor[data-state=set]>.lab:first-child{position:static;width:auto;height:auto;overflow:visible;clip-path:none;margin:2px 6px 6px}
+.phone .anchor .a-go{min-height:46px;padding-top:5px;padding-bottom:5px}

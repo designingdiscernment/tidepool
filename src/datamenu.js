@@ -26,10 +26,10 @@ export function initDataMenu(store) {
   const btn = document.createElement('button');
   btn.type = 'button'; btn.className = 'databtn tp-nb' + (demo ? ' is-demo' : '');
   btn.setAttribute('aria-haspopup', 'dialog'); btn.setAttribute('aria-expanded', 'false');
-  btn.innerHTML = demo ? '<span class="dl2">Demo guide</span><span class="dots dl3" aria-hidden="true">⋯</span>' : '<span class="dots" aria-hidden="true">⋯</span>';
+  btn.innerHTML = demo ? '<span class="dl2">Demo guide</span><span class="dl3">Guide</span>' : '<svg class="dots" width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="4" cy="10" r="1.7"/><circle cx="10" cy="10" r="1.7"/><circle cx="16" cy="10" r="1.7"/></svg>';
   if (!demo) btn.setAttribute('aria-label', 'Your data');
   const m = document.createElement('div');
-  m.className = 'dmenu tp-glass'; m.hidden = true; m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', demo ? 'Sample year' : 'Your data');
+  m.className = 'dmenu tp-glass' + (demo ? ' is-demo' : ''); m.hidden = true; m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', demo ? 'Sample year' : 'Your data');
   m.innerHTML = `
     ${demo ? `<div class="dm-tour tp-tile"><p class="tp-label">See the design</p>${TOUR.map((x, i) => `<button type="button" data-tour="${i}"><b>${x.t}</b><span>${x.s}</span></button>`).join('')}</div>` : ''}
     ${demo ? '<p class="dm-note tp-tile">This is a sample 2027. Nothing you do here is saved, and it never touches your own pool.</p>' : `<div class="dm-pool tp-tile">
@@ -43,10 +43,11 @@ export function initDataMenu(store) {
       </form>
     </div>`}
     <div class="dm-old tp-tile" hidden><p></p><button type="button"></button></div>
-    <button type="button" class="dm-export">${demo ? 'Download the sample year' : 'Download my data'}</button>
+    <button type="button" class="dm-small" aria-pressed="false">Small day</button>
+    ${demo ? '' : `<button type="button" class="dm-export">Download my data</button>
     <button type="button" class="dm-import">Load from a file</button>
-    <input type="file" accept="application/json,.json" hidden>
-    ${demo ? '<a class="dm-link" href="./">Go to my pool</a>' : '<a class="dm-link" href="./?demo">See the sample year</a><button type="button" class="dm-out" hidden>Sign out on this device</button><button type="button" class="dm-wipe">Delete everything on this device</button>'}
+    <input type="file" accept="application/json,.json" hidden>`}
+    ${demo ? '<a class="dm-link" href="./">Leave the demo</a>' : '<a class="dm-link" href="./?demo">See the sample year</a><button type="button" class="dm-out" hidden>Sign out on this device</button><button type="button" class="dm-wipe">Delete everything on this device</button>'}
     <div class="dm-confirm tp-tile" hidden><p></p><div class="dm-row"><button type="button" class="dm-yes"></button><button type="button" class="dm-no">Cancel</button></div></div>
     <p class="dm-msg tp-well" role="status"></p>`;
   (root.querySelector('.nav') || root).append(btn); root.append(m);
@@ -92,7 +93,7 @@ export function initDataMenu(store) {
     $('.dm-out').onclick = () => ask('Sign out on this device? What\'s saved here stays here.', 'Sign out', async () => { await store.signOut(); msg('Signed out.'); pool(); });
     store.on(() => { if (!m.hidden) pool(); });
   }
-  const open = on => { m.hidden = !on; btn.setAttribute('aria-expanded', String(on)); if (on) { place(); old(); lastLine = 0; pool(); msg(store.problem); $('.dm-confirm').hidden = true; ($('.dm-open:not([hidden])') || $('[data-tour]') || $('.dm-export')).focus(); } };
+  const open = on => { m.hidden = !on; btn.setAttribute('aria-expanded', String(on)); if (on) { const sb = root.querySelector('.nav .smallb'); sb && $('.dm-small').setAttribute('aria-pressed', sb.getAttribute('aria-pressed')); place(); old(); lastLine = 0; pool(); msg(store.problem); $('.dm-confirm').hidden = true; ($('.dm-open:not([hidden])') || $('[data-tour]') || $('.dm-export')).focus(); } };
   btn.onclick = () => open(m.hidden);
   m.querySelectorAll('[data-tour]').forEach(b => b.onclick = () => {
     const x = TOUR[+b.dataset.tour]; open(false);
@@ -106,17 +107,19 @@ export function initDataMenu(store) {
   const ask = (text, yes, then) => { const c = $('.dm-confirm'); c.querySelector('p').textContent = text; $('.dm-yes').textContent = yes; c.hidden = false; $('.dm-no').focus(); $('.dm-yes').onclick = () => { c.hidden = true; then(); }; $('.dm-no').onclick = () => { c.hidden = true; msg(''); }; };
   const previewing = () => { if (clock.mode !== 'preview') return false; msg('Go back to Now first. Preview never changes your data.'); return true; };
 
-  $('.dm-export').onclick = () => {
+  // Small day lives in this menu on phones (the nav bar has no room for it); it presses the nav bar's own button
+  $('.dm-small').onclick = () => { const b = root.querySelector('.nav .smallb'); if (b) { b.click(); $('.dm-small').setAttribute('aria-pressed', b.getAttribute('aria-pressed')); } };
+  if (!demo) $('.dm-export').onclick = () => {
     const a = document.createElement('a'), url = URL.createObjectURL(new Blob([store.exportText()], { type: 'application/json' }));
-    a.href = url; a.download = demo ? 'tidepool-sample-2027.json' : `tidepool-${iso(new Date())}.json`; document.body.appendChild(a); a.click(); a.remove();
+    a.href = url; a.download = `tidepool-${iso(new Date())}.json`; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000); msg('Downloaded.');
   };
   const input = m.querySelector('input[type=file]');
-  $('.dm-import').onclick = () => { if (!previewing()) input.click(); };
-  input.onchange = async () => {
+  if (input) $('.dm-import').onclick = () => { if (!previewing()) input.click(); };
+  if (input) input.onchange = async () => {
     const f = input.files[0]; input.value = ''; if (!f) return;
     let r; try { r = store.inspect(await f.text()); } catch (e) { msg(e.message); return; }
-    if (r.kind === 'backup') ask(demo ? 'Show this backup here? Nothing is saved in the sample year.' : 'Replace everything on this device with this backup?', 'Replace', () => { r.apply(); msg('Loaded.'); });
+    if (r.kind === 'backup') ask('Replace everything on this device with this backup?', 'Replace', () => { r.apply(); msg('Loaded.'); });
     else { const added = r.apply(); msg(added ? `Added the workouts for ${r.summary}.` : `Nothing new in ${r.summary}. No workout was added twice.`); }
   };
   if (!demo) $('.dm-wipe').onclick = () => { if (!previewing()) ask(store.signedIn ? 'Delete everything in your pool, on every device? This can\'t be undone. Download a copy first if you want one.' : 'Delete everything on this device? This can\'t be undone. Download a copy first if you want one.', 'Delete', async () => { try { await store.wipe(); msg('Deleted.'); } catch (_) { msg('Couldn\'t reach the pool. Nothing was deleted.'); } }); };
