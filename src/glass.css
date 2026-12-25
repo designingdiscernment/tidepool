@@ -341,3 +341,77 @@ body.in-ritual .phone .rockhead{visibility:hidden}
 .dm-tour button b{font:500 16px/1.3 var(--font-sans)}
 .dm-tour button span{font:400 14px/1.4 var(--font-sans);color:var(--ink-soft)}
 .dmenu{max-height:calc(100dvh - 90px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(207,233,221,.3) transparent}
+
+/* ---------- The anchor card, in glass (December 24) ---------- */
+/* Deep green glass holds the week's anchors everywhere: the card, the strip above a pillar panel, the anchor inside panels and rituals.
+   Paper stays for what sits on the pool itself (creature labels, the float tags). Each priority is a tile; the check is the Sunday scene's. */
+.anchor{color:var(--ink);padding:var(--space-3);border-radius:var(--radius-panel);font:400 16px/1.45 var(--font-sans);
+  background:linear-gradient(var(--tp-wash-angle),var(--sun-wash),rgba(0,0,0,0) 44%),linear-gradient(180deg,var(--glass-top),var(--glass-bottom) 55%);
+  -webkit-backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-saturate));backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-saturate));box-shadow:var(--glass-edge)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.anchor{background:var(--glass-solid)}}
+.anchor .lab,.p-strip .lab,.p-anchor .lab{margin:2px 4px var(--space-2);font:500 14px/1.3 var(--font-sans);color:var(--ink-soft)}
+.anchor .alist{gap:var(--space-2)}
+.anchor .a-item{display:flex;align-items:center;gap:2px;padding:0 6px 0 0;border:0;border-radius:var(--radius-tile);background:linear-gradient(rgba(6,20,18,.5),rgba(6,20,18,.5)),var(--glass-tile);box-shadow:var(--tile-edge)}
+.anchor .a-go{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:56px;padding:9px 6px 9px 14px;border-radius:var(--radius-tile)}
+.anchor p.a-go{margin:0}
+.anchor .a-tx{display:grid;gap:2px;min-width:0}
+.anchor .atext{font:500 16px/1.3 var(--font-sans);color:var(--ink);text-decoration:none}
+.anchor .a-where{font:400 14px/1.35 var(--font-sans);color:var(--ink-soft)}
+.anchor .pmark{width:18px;height:18px;margin:0}
+.anchor .a-ck{flex:none;display:grid;place-items:center;width:44px;height:44px;min-height:0;padding:0;border:0;border-radius:50%;background:none;box-shadow:none}
+.anchor .a-ck i{width:24px;height:24px;border-radius:50%;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c,#cfe9dd) 70%,#fff);transition:background .2s}
+.anchor button.a-ck:hover i{background:color-mix(in srgb,var(--c) 30%,transparent)}
+.anchor .a-item.is-done{background:linear-gradient(color-mix(in srgb,var(--c) 24%,transparent),color-mix(in srgb,var(--c) 24%,transparent)),linear-gradient(rgba(6,20,18,.5),rgba(6,20,18,.5)),var(--glass-tile);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c) 55%,transparent)}
+.anchor .is-done .a-where{color:var(--ink)}
+.anchor .is-done .a-ck i{background:var(--c) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 12.5l3.4 3.4L17 8.6' fill='none' stroke='%230b1513' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/24px no-repeat;box-shadow:none}
+.anchor .a-item.just .a-ck i{animation:a-pop .4s cubic-bezier(.2,.8,.2,1)}
+@keyframes a-pop{from{scale:.6;opacity:.4}to{scale:1;opacity:1}}
+.is-still .anchor .a-item.just .a-ck i{animation:none}
+.anchor .a-set{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:0;border-radius:var(--radius-control);background:var(--ink);color:var(--on-creature);font:600 16px/1 var(--font-sans)}
+.anchor .a-set:hover{background:var(--seafoam)}
+.anchor .a-add{display:inline-flex;align-items:center;min-height:44px;margin:4px 0 -8px 4px;padding:0;color:var(--ink-soft);font:500 14px/1.3 var(--font-sans)}
+.anchor .a-lastlab{margin-top:var(--space-4)}
+.anchor .alast{opacity:1;gap:6px;padding:10px 14px;border-radius:var(--radius-tile);background:linear-gradient(rgba(6,20,18,.5),rgba(6,20,18,.5)),var(--glass-tile);box-shadow:var(--tile-edge);font:400 14px/1.35 var(--font-sans);color:var(--ink)}
+.anchor .alast li{align-items:center;gap:8px}.anchor .alast em{color:var(--ink-soft)}
+.anchor .a-stretch{border-top-color:var(--glass-hairline);color:var(--ink)}
+.anchor .aset{background:var(--glass-well);border:0;border-radius:var(--radius-inset);box-shadow:inset 0 1px 3px rgba(0,0,0,.35);color:var(--ink);padding:10px 12px;font-size:17px}
+.desk .anchor{padding:var(--space-3)}
+.desk .anchor.tight{padding:var(--space-2)}
+.desk .anchor.tight .alist{gap:6px}
+.desk .anchor.tight .a-go{min-height:46px;padding-top:6px;padding-bottom:6px}
+.desk .anchor.tight .atext{font-size:15px}
+.desk .anchor.tight .a-item+.a-item{padding-top:0}
+.anchor .a-item+.a-item{padding-top:0}
+/* phones: the card sits under the pool, so it stays short: no label line, one line of standing under the anchor only */
+.phone .anchor{padding:var(--space-2)}
+.phone .anchor[data-state=set]>.lab:first-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.phone .anchor .alist{gap:6px}
+.phone .anchor .a-go{min-height:50px;padding:7px 4px 7px 12px}
+.phone .anchor .atext{font-size:16px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.phone .anchor .a-where{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* the folded strip above a pillar panel, and the anchor inside panels and rituals */
+.p-strip{color:var(--ink);border-radius:var(--radius-tile);background:rgba(10,28,26,.82);-webkit-backdrop-filter:blur(var(--glass-blur));backdrop-filter:blur(var(--glass-blur));box-shadow:var(--glass-edge);font:500 14px/1.35 var(--font-sans)}
+.p-strip .lab{margin:0}
+.s-item.is-done{color:var(--ink-soft);text-decoration:line-through}
+.p-anchor,.r-paper{border-radius:var(--radius-inset);background:var(--glass-well);box-shadow:inset 0 1px 3px rgba(0,0,0,.35);color:var(--ink)}
+.p-anchor .lab{margin:0 0 4px}
+.p-content .p-anchor .p-asmall,.p-content .p-anchor .p-awhere,.p-anchor li,.r-paper .r-aw{color:var(--ink-soft)}
+.phone .anchor .is-done .a-where{display:none}
+.phone .anchor[data-state=invite]>.lab,.phone .anchor[data-state=invite] .alast{display:none}
+.phone .anchor[data-state=invite] .a-set{width:100%;justify-content:center;min-height:48px}
+
+/* ---------- Phones: everything she taps is at least 44 tall (December 24) ---------- */
+[data-layout=phone] .nav button.tp-nb,[data-layout=phone] .nav .tp-clock{min-height:44px}
+[data-layout=phone] .phone button.tag::after{content:"";position:absolute;inset:-10px -4px}
+[data-layout=phone] .tp-close,[data-layout=phone] .sd-x{width:44px;height:44px}
+[data-layout=phone] .p-edit,[data-layout=phone] .p-content .p-tend,[data-layout=phone] .anchor .a-add{min-height:44px;display:inline-flex;align-items:center}
+[data-layout=phone] .p-or button,[data-layout=phone] .r-chips button,[data-layout=phone] .sd-chip{min-height:44px;padding-left:16px;padding-right:16px}
+[data-layout=phone] .r-col button{min-height:52px}
+[data-layout=phone] .sd-pk{min-height:40px;padding-right:12px}
+[data-layout=phone] .sd-mic{width:44px;height:44px;margin-top:0}
+[data-layout=phone] .tp-switcher button{height:52px}
+[data-layout=phone] .dial .hnow,[data-layout=phone] .dial .hfold{min-height:30px;padding:4px 12px}
+[data-layout=phone] .mrow button{width:36px;height:40px}
+/* the ritual card keeps its button row in view while its questions scroll, as the Sunday sheet does */
+.rstrip .r-acts{position:sticky;z-index:2;bottom:calc(-1*var(--space-3));margin:0 calc(-1*var(--space-3)) calc(-1*var(--space-3));padding:var(--space-3);background:rgb(11,27,25);border-top:1px solid var(--glass-hairline)}
+[data-layout=phone] .rstrip{max-height:min(62dvh,100dvh - 150px)}

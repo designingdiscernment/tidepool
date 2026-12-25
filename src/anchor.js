@@ -1,4 +1,5 @@
-// The anchor card: the one or two big things for the week, on paper, in a fixed place under the title zone.
+// The anchor card: the week's priorities, in deep green glass (paper is kept for what sits on the pool: labels and float tags),
+// in a fixed place under the title zone. Each row is a tile with the Sunday scene's check.
 // Before the Sunday refresh it invites her in, with last week's anchors faintly beneath.
 // After it, each priority names its pillar with that creature's mark, says where it stands in words, and can be marked done.
 // In pillar focus it folds to a slim strip (stripHTML).
@@ -13,9 +14,12 @@ export function anchorHTML(M, { small, stretch, names, sunday }) {
   }
   const n = M.items.length, lab = small ? (n > 1 ? 'Anchors, smallest versions' : 'Anchor, smallest version') : `${M.ahead ? 'Next' : 'This'} week\'s anchor${n > 1 ? 's' : ''}`;
   const items = M.items.map(a => {
-    const text = `<span class="atext">${esc(small ? a.small : a.text)}</span>`;
+    const where = a.done ? `Done ${a.done}.` : a.i && !a.log.length ? '' : a.where;
+    const text = `<span class="a-tx"><span class="atext">${esc(small ? a.small : a.text)}</span>${where ? `<span class="a-where">${esc(where)}</span>` : ''}</span>`;
     const head = a.p ? `<button type="button" class="a-go" data-p="${a.p}" title="Go into ${names[a.p]}">${mark(a.p)}<span class="vh">${names[a.p]}: </span>${text}</button>` : `<p class="a-go">${text}</p>`;
-    return `<li class="a-item${a.done ? ' is-done' : ''}${a.i && !a.log.length && !a.done ? ' a-one' : ''}">${head}${a.done ? `<p class="a-where">Done ${a.done}.</p>` : `${a.i && !a.log.length ? '' : `<p class="a-where">${esc(a.where)}</p>`}${M.ahead ? '' : `<button type="button" class="drop" data-i="${a.i}" aria-label="Mark done: ${esc(a.text)}">Done</button>`}`}</li>`;
+    // the check is the Sunday scene's: a ring in the creature's color that fills when it's done
+    const check = a.done ? '<span class="a-ck" role="img" aria-label="Done"><i></i></span>' : M.ahead ? '' : `<button type="button" class="drop a-ck" data-i="${a.i}" aria-label="Mark done: ${esc(a.text)}"><i></i></button>`;
+    return `<li class="a-item${a.done ? ' is-done' : ''}" ${a.p ? `data-p="${a.p}"` : ''} data-ix="${a.i}">${head}${check}</li>`;
   }).join('');
   return `<p class="lab">${lab}</p><ul class="alist">${items}</ul>${n < 3 ? '<button type="button" class="a-add">Add one more</button>' : ''}${stretch ? `<p class="a-stretch"><b>High tide.</b> One stretch, if you want it: ${esc(stretch)}</p>` : ''}`;
 }

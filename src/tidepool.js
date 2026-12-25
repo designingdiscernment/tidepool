@@ -243,7 +243,7 @@ class View{
   g.addEventListener('pointerup',up);g.addEventListener('pointercancel',up);g.addEventListener('pointerleave',()=>{this.ptr=null});
   this.el.querySelector('.anchor').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
    if(b.matches('.a-set'))openSunday();else if(b.matches('.a-add'))openRitual('anchor','This week');else if(b.matches('.a-go'))focusEnter(b.dataset.p);
-   else if(b.matches('.drop')){const it=S.card.items[+b.dataset.i];store.markDone(clock.date,+b.dataset.i);if(it&&it.p){const f=this.fpos(it.p);this.ripple(f[0],f[1]);}}});
+   else if(b.matches('.drop')){const it=S.card.items[+b.dataset.i];store.markDone(clock.date,+b.dataset.i);if(it&&it.p){const f=this.fpos(it.p);this.ripple(f[0],f[1]);}const li=this.el.querySelector('.anchor [data-ix="'+b.dataset.i+'"]');if(li){li.classList.add('just');const c=li.querySelector('.a-ck');c&&c.focus&&(c.tabIndex=-1,c.focus({preventScroll:true}));}}});
  }
 
  dance(){const L=this.L,s=L.cs,o=this.oct;if(still){tend('voice');return;}let g=[L.den[0]-L.ldir[0]*.07*s,L.den[1]-L.ldir[1]*.07*s];if(!this.reach(g[0],g[1]))g=[o.x,o.y];o.q.length=0;o.cur=null;o.lead=-1;o.dc=[o.x,o.y];o.dg=g;o.dn=2.9;o.db=-1;tend('voice');}

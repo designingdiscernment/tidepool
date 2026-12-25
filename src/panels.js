@@ -67,7 +67,7 @@ function body(k) {
 
   // This week: the shards, what happened in words, the anchor in full, the plan, one small next step
   const happened = W.did.length ? `<ul class="p-list p-days">${W.did.map(([d, t]) => `<li><time datetime="${d}">${wday(d)}</time><span>${esc(t)}</span></li>`).join('')}</ul>` : `<p>${esc(W.tended || 'Not yet this week.')}</p>`;
-  const anchors = W.anchors.map(a => `<div class="p-anchor paper"><p class="lab">${a.ahead ? "Next week's anchor" : "This week's anchor"}</p><p class="p-atext">${esc(a.text)}</p>
+  const anchors = W.anchors.map(a => `<div class="p-anchor"><p class="lab">${a.ahead ? "Next week's anchor" : "This week's anchor"}</p><p class="p-atext">${esc(a.text)}</p>
       ${a.small && a.small !== a.text ? `<p class="p-asmall">Smallest version: ${esc(a.small)}</p>` : ''}
       ${a.log.length ? `<ul>${a.log.map(([d, t]) => `<li>${esc(t)}</li>`).join('')}</ul>` : `<p class="p-awhere">${esc(a.where)}</p>`}${a.done ? `<p class="p-awhere">Done ${a.done}.</p>` : ''}</div>`).join('');
   const week = shards(W.days, W.todayIx) + (W.note ? `<p>${esc(W.note)}</p>` : '') + happened + anchors + (W.plan ? `<div class="p-field"><h4>${esc(W.plan.title)}</h4>${W.plan.note ? `<p class="p-note">${esc(W.plan.note)}</p>` : ''}${items(W.plan.items)}</div>` : '') + field('next', 'One small next step', P.next, 'Not set yet.');
@@ -123,7 +123,7 @@ export function initPanels(callbacks) {
   el.className = 'panel'; el.hidden = true; el.setAttribute('role', 'region');
   // the caustic and the glass are siblings: the glass throws its light on the pool beside it, never under the text
   el.innerHTML = `<div class="p-main tp-glass-wrap">
-    <div class="p-strip paper" hidden></div>
+    <div class="p-strip" hidden></div>
     <div class="tp-caustic" aria-hidden="true"></div>
     <div class="p-glass tp-glass" aria-hidden="true"></div>
     <div class="p-body">

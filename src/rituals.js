@@ -72,7 +72,7 @@ const lastWeek = {
     if (!c.last.length) return `<p class="r-step" tabindex="-1">Last week had no anchor.</p><p class="r-q">A clean start. Nothing to carry.</p>`;
     return `<p class="r-step" tabindex="-1">Last week, read back.</p>` + c.last.map((A, i) => {
       const r = c.rev[i], line = A.done ? `Done. Dropped ${A.day}.` : r === 'carry' ? 'Carried into this week.' : r === 'shrink' ? `Shrunk to: ${A.small}` : r === 'go' ? 'Let go.' : A.where || 'Still open.';
-      return `<div class="r-paper paper"><p class="r-at">${A.p ? mark(A.p) : ''}${esc(A.text)}</p><p class="r-aw">${esc(line)}</p></div>` +
+      return `<div class="r-paper"><p class="r-at">${A.p ? mark(A.p) : ''}${esc(A.text)}</p><p class="r-aw">${esc(line)}</p></div>` +
         (A.done || r ? '' : `<div class="r-row"><button type="button" data-a="rev" data-v="${i}:carry">Carry over</button><button type="button" data-a="rev" data-v="${i}:shrink">Shrink it</button><button type="button" data-a="rev" data-v="${i}:go">Let go</button></div>`);
     }).join('') + `<p class="r-hint" aria-live="polite">${esc(c.hint || '')}</p>`;
   },
@@ -89,7 +89,7 @@ const chooseAnchor = {
   enter(c) { c.sugs = worstFirst().slice(0, 3).map(k => { const A = st().activities().find(a => a.feeds[0] === k); return A ? { k, t: A.name, s: A.small || A.name } : null; }).filter(Boolean); },
   view(c) {
     const M = st().anchors(D()), items = M.state === 'set' ? M.items.filter(a => !a.done) : [];
-    const have = items.length ? `<div class="r-paper paper">${items.map(a => `<p class="r-at">${a.p ? mark(a.p) : ''}${esc(a.text)}</p><p class="r-aw">Smallest version: ${esc(a.small)}</p>`).join('')}</div>` : '';
+    const have = items.length ? `<div class="r-paper">${items.map(a => `<p class="r-at">${a.p ? mark(a.p) : ''}${esc(a.text)}</p><p class="r-aw">Smallest version: ${esc(a.small)}</p>`).join('')}</div>` : '';
     if (items.length >= 3) return `<p class="r-step" tabindex="-1">Three. That is the week.</p>${have}`;
     const smallPh = c.ap ? (st().activities().find(a => a.feeds[0] === c.ap) || {}).small || 'The version for a small day' : 'The version for a small day';
     return `<p class="r-step" tabindex="-1">${items.length ? 'One more, or leave it at one?' : 'What does a successful and realistic week look like?'}</p>${have}
@@ -120,7 +120,7 @@ const weekSet = {
   name: 'Set',
   view() {
     const M = st().anchors(D()), items = M.state === 'set' ? M.items.filter(a => !a.done) : [];
-    return items.length ? `<p class="r-step" tabindex="-1">The week is set.</p><div class="r-paper paper">${items.map(a => `<p class="r-at">${a.p ? mark(a.p) : ''}${esc(a.text)}</p>`).join('')}</div><p class="r-q">Everything else can float.</p>`
+    return items.length ? `<p class="r-step" tabindex="-1">The week is set.</p><div class="r-paper">${items.map(a => `<p class="r-at">${a.p ? mark(a.p) : ''}${esc(a.text)}</p>`).join('')}</div><p class="r-q">Everything else can float.</p>`
       : `<p class="r-step" tabindex="-1">No anchor this week.</p><p class="r-q">That is allowed. The pool can wait.</p>`;
   },
 };
