@@ -2,7 +2,7 @@
 // (from the data menu on phones and narrow windows), never from a button floating over the pool.
 // Six SeaGlassCards. Front: number, portrait, name, Latin name, pillar. Back: why this creature, what it means for Beth,
 // and the reminder the app uses when that pillar needs a nudge. The words are from the design handoff; keep them as written.
-import { SIX, portrait, shardSVG, shardMask } from './seaglass.js';
+import { SIX, SHARDS, portrait, shardSVG, shardMask } from './seaglass.js';
 
 export const MEET = {
   lead: { lat: 'Pisaster ochraceus', why: 'A keystone species. Take the ochre star away and the whole pool loses its variety. It also regrows lost arms.', me: 'Hold the shape of the whole without doing all of it.', rem: 'Keystone, not everything.' },
@@ -18,11 +18,26 @@ export const reminder = k => MEET[k].rem;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 let el = null, lastFocus = null, others = [];
 
+// Room for the words. Each shard has its own outline, so each card gets its own insets, measured from the outline:
+// the widest clear band at the top (the number), at the foot (the caption) and through the middle (the back's text),
+// each pulled in from the glass's darker rim. Values are percentages of the card.
+const RIM = 20;   // shard units (the shard is 300 by 400): the rim plus breathing room
+function room(i) {
+  const cx = document.createElement('canvas').getContext('2d'), path = new Path2D(SHARDS[i % 6]);
+  const span = y => { let a = -1, b = -1; for (let x = 0; x <= 300; x += 2) if (cx.isPointInPath(path, x, y)) { if (a < 0) a = x; b = x; } return [a, b]; };
+  const band = (y0, y1, m = RIM) => { let L = 0, R = 300; for (let y = y0; y <= y1; y += 4) { const [a, b] = span(y); if (a < 0) return null; L = Math.max(L, a); R = Math.min(R, b); } return [L + m, R - m]; };
+  const pc = (v, of) => (v / of * 100).toFixed(1) + '%';
+  const top = band(28, 76) || [40, 260];
+  let foot = null, fb = 0; for (let b = 372; b >= 330 && !foot; b -= 4) { const r = band(b - 112, b + RIM - 6); if (r && r[1] - r[0] >= 170) { foot = r; fb = b; } }
+  if (!foot) { foot = [44, 256]; fb = 352; }
+  const mid = band(60, 340, 13) || [48, 252];
+  return `--tl:${pc(top[0], 300)};--cl:${pc(foot[0], 300)};--cr:${pc(300 - foot[1], 300)};--cb:${pc(400 - fb, 400)};--bl:${pc(300 - mid[1], 300)};--br:${pc(mid[0], 300)}`;
+}
 function cards(names) {
   return SIX.map((c, i) => {
     const m = MEET[c.k], p = esc(names[c.k]), no = `No. 0${i + 1}`;
-    return `<button class="mt-card" type="button" aria-pressed="false" data-p="${c.k}" data-n="${esc(c.n)}, ${p}" aria-label="${esc(c.n)}, ${p}. Turn to see why."><span class="mt-in">
- <span class="mt-face mt-front tp-sg">${shardSVG(i)}<span class="mt-frost" style="-webkit-mask-image:${shardMask(i).replace(/"/g, "&quot;")};mask-image:${shardMask(i).replace(/"/g, "&quot;")}"></span><img class="tp-sg-art" src="${portrait(c.file)}" alt="" loading="lazy"><span class="tp-sg-no">${no}</span><span class="mt-turn">Why?</span><span class="tp-sg-cap"><b class="tp-sg-name">${esc(c.n)}</b><span class="tp-sg-lat">${m.lat}</span><span class="tp-sg-chip"><i></i>${p}</span></span></span>
+    return `<button class="mt-card" type="button" aria-pressed="false" data-p="${c.k}" data-n="${esc(c.n)}, ${p}" aria-label="${esc(c.n)}, ${p}. Turn to see why." style="${room(i)}"><span class="mt-in">
+ <span class="mt-face mt-front tp-sg">${shardSVG(i)}<span class="mt-frost" style="-webkit-mask-image:${shardMask(i).replace(/"/g, "&quot;")};mask-image:${shardMask(i).replace(/"/g, "&quot;")}"></span><img class="tp-sg-art" src="${portrait(c.file)}" alt="" loading="lazy"><span class="tp-sg-no">${no}</span><span class="tp-sg-cap"><b class="tp-sg-name">${esc(c.n)}</b><span class="tp-sg-lat">${m.lat}</span><span class="tp-sg-chip"><i></i>${p}</span></span></span>
  <span class="mt-face mt-back tp-sg">${shardSVG(i, { mirror: true, back: true })}<span class="tp-sg-back"><span class="mt-pl"><i></i>${p}</span><b class="mt-h">Why the ${esc(c.n.toLowerCase())}</b><span class="mt-p">${esc(m.why)}</span><span class="mt-p mt-me"><b>For me:</b> ${esc(m.me)}</span><span class="tp-sg-chip"><i></i><small>Reminder</small>${esc(m.rem)}</span></span></span>
 </span></button>`;
   }).join('');
@@ -46,8 +61,7 @@ export function initMeet({ names }) {
   el = document.createElement('section');
   el.id = 'meet'; el.hidden = true; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'meetT');
   el.innerHTML = `<div class="mt-head"><div><h2 id="meetT">Meet the six</h2><p>Each pillar lives as a creature in the pool. Tap a card to see why, and the reminder the app uses when that pillar needs a nudge.</p></div><button class="mt-x" type="button" aria-label="Close">×</button></div>
-    <div class="mt-grid">${cards(names)}</div>
-    <p class="mt-note">The portraits are the creatures from the pool, lifted out of the water. Facts are general natural history.</p>`;
+    <div class="mt-grid">${cards(names)}</div>`;
   document.body.appendChild(el);
   others = ['app', 'page', 'chrome'].map(i => document.getElementById(i)).filter(Boolean);
   el.querySelector('.mt-x').onclick = closeMeet;
