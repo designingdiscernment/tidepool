@@ -38,7 +38,7 @@ function cards(names) {
     const m = MEET[c.k], p = esc(names[c.k]), no = `No. 0${i + 1}`;
     return `<button class="mt-card" type="button" aria-pressed="false" data-p="${c.k}" data-n="${esc(c.n)}, ${p}" aria-label="${esc(c.n)}, ${p}. Turn to see why." style="${room(i)}"><span class="mt-in">
  <span class="mt-face mt-front tp-sg">${shardSVG(i)}<span class="mt-frost" style="-webkit-mask-image:${shardMask(i).replace(/"/g, "&quot;")};mask-image:${shardMask(i).replace(/"/g, "&quot;")}"></span><img class="tp-sg-art" src="${portrait(c.file)}" alt="" loading="lazy"><span class="tp-sg-no">${no}</span><span class="tp-sg-cap"><b class="tp-sg-name">${esc(c.n)}</b><span class="tp-sg-lat">${m.lat}</span><span class="tp-sg-chip"><i></i>${p}</span></span></span>
- <span class="mt-face mt-back tp-sg">${shardSVG(i, { mirror: true, back: true })}<span class="tp-sg-back"><span class="mt-pl"><i></i>${p}</span><b class="mt-h">Why the ${esc(c.n.toLowerCase())}</b><span class="mt-p">${esc(m.why)}</span><span class="mt-p mt-me"><b>For me:</b> ${esc(m.me)}</span><span class="tp-sg-chip"><i></i><small>Reminder</small>${esc(m.rem)}</span></span></span>
+ <span class="mt-face mt-back tp-sg">${shardSVG(i, { mirror: true, back: true })}<span class="tp-sg-back"><span class="mt-pl"><i></i>${p}</span><b class="mt-h">Why the ${esc(c.n.toLowerCase())}</b><span class="mt-p">${esc(m.why)}</span><span class="mt-p mt-me"><b>For me:</b> ${esc(m.me)}</span></span></span>
 </span></button>`;
   }).join('');
 }
@@ -60,7 +60,7 @@ function turn(b, on) { b.setAttribute('aria-pressed', String(on)); b.setAttribut
 export function initMeet({ names }) {
   el = document.createElement('section');
   el.id = 'meet'; el.hidden = true; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'meetT');
-  el.innerHTML = `<div class="mt-head"><div><h2 id="meetT">Meet the six</h2><p>Each pillar lives as a creature in the pool. Tap a card to see why, and the reminder the app uses when that pillar needs a nudge.</p></div><button class="mt-x" type="button" aria-label="Close">×</button></div>
+  el.innerHTML = `<div class="mt-head"><div><h2 id="meetT">Meet the six</h2><p>Each pillar lives as a creature in the pool. Tap a card to see why.</p></div><button class="mt-x" type="button" aria-label="Close">×</button></div>
     <div class="mt-grid">${cards(names)}</div>`;
   document.body.appendChild(el);
   others = ['app', 'page', 'chrome'].map(i => document.getElementById(i)).filter(Boolean);
