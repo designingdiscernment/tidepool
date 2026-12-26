@@ -304,7 +304,7 @@ export function closeSunday() {
   toast.classList.remove('on'); document.body.classList.remove('sd-on', 'sd-zoom', 'sd-floats'); rise(0);
   const h = document.querySelector('.rockhead h2'); h && h.classList.remove('sd-in');
   sc().end();
-  const b = document.querySelector('#chrome .checkb'); b && b.focus({ preventScroll: true });
+  const b = document.querySelector('#chrome .fab'); b && b.focus({ preventScroll: true });
 }
 /** Where the sheet sits while the pool is at the surface, so the pool can step aside and keep every creature in view.
     Wide screens only: on phones the title zone asks the question above the pool, so the pool stays where it is. */

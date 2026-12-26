@@ -93,7 +93,7 @@ export function initDataMenu(store) {
     $('.dm-out').onclick = () => ask('Sign out on this device? What\'s saved here stays here.', 'Sign out', async () => { await store.signOut(); msg('Signed out.'); pool(); });
     store.on(() => { if (!m.hidden) pool(); });
   }
-  const open = on => { m.hidden = !on; btn.setAttribute('aria-expanded', String(on)); if (on) { const sb = root.querySelector('.nav .smallb'); sb && $('.dm-small').setAttribute('aria-pressed', sb.getAttribute('aria-pressed')); place(); old(); lastLine = 0; pool(); msg(store.problem); $('.dm-confirm').hidden = true; ($('.dm-open:not([hidden])') || $('[data-tour]') || $('.dm-export')).focus(); } };
+  const open = on => { m.hidden = !on; btn.setAttribute('aria-expanded', String(on)); if (on) { const sb = root.querySelector('.smallb'); sb && $('.dm-small').setAttribute('aria-pressed', sb.getAttribute('aria-pressed')); place(); old(); lastLine = 0; pool(); msg(store.problem); $('.dm-confirm').hidden = true; ($('.dm-open:not([hidden])') || $('[data-tour]') || $('.dm-export')).focus(); } };
   btn.onclick = () => open(m.hidden);
   m.querySelectorAll('[data-tour]').forEach(b => b.onclick = () => {
     const x = TOUR[+b.dataset.tour]; open(false);
@@ -108,7 +108,7 @@ export function initDataMenu(store) {
   const previewing = () => { if (clock.mode !== 'preview') return false; msg('Go back to Now first. Preview never changes your data.'); return true; };
 
   // Small day lives in this menu on phones (the nav bar has no room for it); it presses the nav bar's own button
-  $('.dm-small').onclick = () => { const b = root.querySelector('.nav .smallb'); if (b) { b.click(); $('.dm-small').setAttribute('aria-pressed', b.getAttribute('aria-pressed')); } };
+  $('.dm-small').onclick = () => { const b = root.querySelector('.smallb'); if (b) { b.click(); $('.dm-small').setAttribute('aria-pressed', b.getAttribute('aria-pressed')); } };
   if (!demo) $('.dm-export').onclick = () => {
     const a = document.createElement('a'), url = URL.createObjectURL(new Blob([store.exportText()], { type: 'application/json' }));
     a.href = url; a.download = `tidepool-${iso(new Date())}.json`; document.body.appendChild(a); a.click(); a.remove();

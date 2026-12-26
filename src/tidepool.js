@@ -4,7 +4,7 @@ import {paintGlass,glassAt} from './seaglass.js';
 import {startLoader,loaderMode,loaderCovers} from './loader.js';
 import {initMeet} from './meet.js';
 import {initShortcuts} from './shortcuts.js';
-import {initDial} from './dial.js';
+import {initNav} from './nav.js';
 import {store,WATER} from './data.js';
 import {initDataMenu} from './datamenu.js';
 import {anchorHTML,stripHTML} from './anchor.js';
@@ -459,7 +459,6 @@ function relight(){const R=document.documentElement,l=LIGHT.ld,n=hypot(l[0],l[1]
  paintGlass(LIGHT.glass);} // sea glass shards take their hue from the same hour
 function sync(){relight();for(const v of views){const el=v.el,low=S.small;el.dataset.tide=low?'small':'mid';
   el.querySelectorAll('.tide button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.t===S.tide)));
-  el.querySelector('.rockhead p').textContent=fmtDay(clock.date);
   const rt=rituals(clock.date);el.dataset.rituals=Object.keys(rt).filter(k=>rt[k]).join(' ');el.dataset.phase=LIGHT.phase;el.classList.toggle('dim',LIGHT.paper<.995);el.style.setProperty('--paper-dim',LIGHT.paper.toFixed(3));
   const A=S.A,hd=S.head?S.head:low?['Small day.','Still counts.']:A?(A.head||[A.text.replace(/[.!]$/,'')+'.','The rest can float today.']):['Nothing set yet.','The pool can wait.'];el.querySelector('.h-a').textContent=hd[0];el.querySelector('.h-b').textContent=hd[1];
   const card=el.querySelector('.anchor'),html=anchorHTML(S.card,{small:low,stretch:null,names:NAMES,sunday:clock.date.getDay()===0,ritual:ritualLabel()});
@@ -476,12 +475,12 @@ function mount(name){document.body.dataset.layout=name;for(const v of views)v.di
 await store.load();store.sandbox(clock.mode==='preview');refreshS();
 store.on(()=>{refreshS();sync();});
 clock.on(()=>{LIGHT=lightAt(clock.date);store.sandbox(clock.mode==='preview');refreshS();sync();});
-initDial();
+initNav({store,names:NAMES,looks:()=>S.look,tended:()=>{const o={};for(const k in NAMES)o[k]=S.st[k]==='out';return o;},due:()=>!!rituals(clock.date).tide&&!store.finished(clock.date,'check'),checkIn:()=>openRitual('check'),tendOne:k=>focusEnter(k)});
 // Small day lives in the nav bar: how Beth says she has less to give.
-const smallBtn=document.createElement('button');smallBtn.type='button';smallBtn.className='smallb tp-nb';smallBtn.textContent='Small day';smallBtn.title='Less to give today: smallest versions, and nothing fades';smallBtn.setAttribute('aria-pressed','false');
-document.querySelector('#chrome .nav').append(smallBtn);smallBtn.addEventListener('click',()=>store.setSmall(clock.date,!S.small));
-const stillBtn=document.createElement('button');stillBtn.type='button';stillBtn.className='stillb tp-nb';stillBtn.textContent='Still';stillBtn.title='Hold the pool still (reduced motion)';stillBtn.setAttribute('aria-pressed','false');
-document.querySelector('#chrome .nav').append(stillBtn);stillBtn.addEventListener('click',()=>setStill(!still));
+const smallBtn=document.createElement('button');smallBtn.type='button';smallBtn.className='smallb tog';smallBtn.textContent='Small day';smallBtn.title='Less to give today: smallest versions, and nothing fades';smallBtn.setAttribute('aria-pressed','false');
+document.querySelector('#chrome .when .quiet').append(smallBtn);smallBtn.addEventListener('click',()=>store.setSmall(clock.date,!S.small));
+const stillBtn=document.createElement('button');stillBtn.type='button';stillBtn.className='stillb tog';stillBtn.textContent='Still';stillBtn.title='Hold the pool still (reduced motion)';stillBtn.setAttribute('aria-pressed','false');
+document.querySelector('#chrome .when .quiet').append(stillBtn);stillBtn.addEventListener('click',()=>setStill(!still));
 initDataMenu(store);
 initMeet({names:NAMES});initShortcuts(); // the field guide: a nav button, and a data menu entry where the nav bar is tight
 // On phones the nav bar keeps the clock, Small day, the ritual and the data button; Still moves into the data menu.

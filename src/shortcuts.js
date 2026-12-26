@@ -1,4 +1,4 @@
-// Laptop shortcuts (docs/ux-patterns.md, pattern 16): T the tide check, R the open ritual, D the time dial.
+// Laptop shortcuts (docs/ux-patterns.md, pattern 16): T the tide check, R the open ritual, D the time pill.
 // Escape is handled where each thing opens. Nothing fires while typing, with a modifier held, or under the loader.
 import { openRitual } from './rituals.js';
 
@@ -10,6 +10,6 @@ export function initShortcuts() {
     const k = e.key.toLowerCase(), busy = document.body.classList.contains('in-ritual') || document.body.classList.contains('sd-on');
     if (k === 't' && !busy) { openRitual('check'); e.preventDefault(); }
     else if (k === 'r' && !busy) { openRitual(); e.preventDefault(); }
-    else if (k === 'd') { const f = document.querySelector('#chrome .clockface'); if (f) { f.click(); e.preventDefault(); } }
+    else if (k === 'd') { const f = document.querySelector('#chrome .pill'); if (f) { f.click(); e.preventDefault(); } }
   });
 }

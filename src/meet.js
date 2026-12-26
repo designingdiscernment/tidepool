@@ -70,6 +70,6 @@ export function initMeet({ names }) {
   addEventListener('keydown', e => { if (e.key === 'Escape' && !el.hidden) { e.preventDefault(); e.stopImmediatePropagation(); closeMeet(); } }, true);
 
   const nav = document.querySelector('#chrome .nav'), dm = document.querySelector('#chrome .dmenu');
-  if (nav) { const b = document.createElement('button'); b.type = 'button'; b.className = 'meetb tp-nb'; b.textContent = 'Meet the six'; b.setAttribute('aria-haspopup', 'dialog'); b.onclick = openMeet; nav.insertBefore(b, nav.querySelector('.databtn')); }
+  if (nav) { const b = document.createElement('button'); b.type = 'button'; b.className = 'meetb'; b.textContent = 'Meet the six'; b.setAttribute('aria-haspopup', 'dialog'); b.onclick = openMeet; (document.querySelector('#chrome .when .quiet') || nav).append(b); }
   if (dm) { const b = document.createElement('button'); b.type = 'button'; b.className = 'dm-meet'; b.textContent = 'Meet the six'; b.onclick = () => { dm.hidden = true; const d = nav && nav.querySelector('.databtn'); d && d.setAttribute('aria-expanded', 'false'); openMeet(); }; dm.insertBefore(b, dm.querySelector('.dm-export')); }
 }

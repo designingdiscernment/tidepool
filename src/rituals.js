@@ -229,7 +229,7 @@ function go(d) {
   const c = R.c, s = R.steps[R.i]; if (d > 0 && s.leave) s.leave(c);
   let i = R.i + d; while (R.steps[i] && R.steps[i].skip && R.steps[i].skip(c)) i += d;
   if (i < 0) return;
-  if (i >= R.steps.length) { const id = R.id; if (!R.part) st().finish(D(), id); if (id === 'moon' && !api.still()) KEYS.forEach((k, n) => setTimeout(() => api.revive(k), n * 160)); close(); btn.focus(); return; }
+  if (i >= R.steps.length) { const id = R.id; if (!R.part) st().finish(D(), id); if (id === 'moon' && !api.still()) KEYS.forEach((k, n) => setTimeout(() => api.revive(k), n * 160)); close(); back(); return; }
   R.i = i; c.hint = ''; const n = R.steps[i]; n.enter && n.enter(c); card.scrollTop = 0; render();
 }
 /** Open a ritual. from: a step name to start at (the anchor card opens the Sunday refresh at "This week"). */
@@ -241,6 +241,7 @@ export function openRitual(id, from) {
   const s = R.steps[R.i]; s.enter && s.enter(R.c);
   wrap.hidden = false; card.setAttribute('aria-label', TITLE[id]); btn.setAttribute('aria-expanded', 'true'); document.body.classList.add('in-ritual'); render();
 }
+const back = () => { const f = document.querySelector('#chrome .fab'); f && f.focus({ preventScroll: true }); };
 export function closeRitual() { if (R) close(); }
 function close() { R = null; wrap.hidden = true; btn.setAttribute('aria-expanded', 'false'); document.body.classList.remove('in-ritual'); api.lit(null); api.dirty(); label(); }
 
@@ -248,7 +249,7 @@ export function initCheckin(a) {
   api = a;
   const root = document.getElementById('chrome'), nav = root.querySelector('.nav');
   btn = document.createElement('button'); btn.type = 'button'; btn.className = 'checkb tp-nb'; btn.setAttribute('aria-expanded', 'false');
-  nav.insertBefore(btn, nav.querySelector('.stillb,.databtn'));
+  // the entry button is no longer shown: the + (src/nav.js) opens the check-in and the Next card opens the bigger rituals. It is kept, unattached, as the holder of the entry's label.
   // the glass card and the caustic light it throws are siblings in one wrapper (design system: GlassPanel)
   wrap = document.createElement('div'); wrap.className = 'rwrap tp-glass-wrap'; wrap.hidden = true;
   wrap.innerHTML = '<div class="tp-caustic" aria-hidden="true"></div>';
@@ -257,7 +258,7 @@ export function initCheckin(a) {
   btn.onclick = () => R ? close() : openRitual();
   card.addEventListener('click', e => {
     if (!R) return; const b = e.target.closest('button'); if (!b) return;
-    if (b.matches('.r-next')) return go(1); if (b.matches('.r-back')) return go(-1); if (b.matches('.r-close')) { close(); btn.focus(); return; }
+    if (b.matches('.r-next')) return go(1); if (b.matches('.r-back')) return go(-1); if (b.matches('.r-close')) { close(); back(); return; }
     const a = b.dataset.a; if (!a) return; const s = R.steps[R.i];
     if (b.getAttribute('aria-pressed') === 'true' && a === 'log') return;
     const f = s.act && s.act(R.c, a, b.dataset.v); render(f);
@@ -269,7 +270,7 @@ export function initCheckin(a) {
   });
   addEventListener('keydown', e => {
     if (!R || e.defaultPrevented) return;
-    if (e.key === 'Escape') { close(); btn.focus(); e.preventDefault(); }
+    if (e.key === 'Escape') { close(); back(); e.preventDefault(); }
     // Enter goes on, from anywhere that has no Enter of its own (a button presses itself; a field may add or save first)
     else if (e.key === 'Enter' && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey) {
       const t = e.target, inCard = card.contains(t);
