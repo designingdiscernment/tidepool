@@ -53,7 +53,7 @@ body.sd-zoom[data-layout=phone] #sd-scroll::before{flex-basis:max(42dvh - 64px,v
 #sd-toast{display:none}
 
 /* tiles: one job each */
-.sd-card,.sd-opt{border-radius:var(--radius-tile);background:linear-gradient(rgba(6,20,18,.5),rgba(6,20,18,.5)),var(--glass-tile);box-shadow:inset 0 0 0 1px var(--glass-hairline)}
+.sd-card,.sd-opt{border-radius:var(--radius-tile);background:linear-gradient(rgba(6,20,18,.5),rgba(6,20,18,.5)),var(--glass-tile)}
 .sd-card{padding:14px var(--space-4)}
 .sd-top{display:flex;align-items:center;gap:var(--space-3);min-height:36px}
 .sd-ctx{flex:1;min-width:0;margin:0;font:500 14px/1.3 var(--font-sans);color:var(--ink-soft)}
@@ -73,7 +73,7 @@ body.sd-zoom[data-layout=phone] #sd-scroll::before{flex-basis:max(42dvh - 64px,v
 
 /* answers: each a tile; the chosen one takes the creature's color, as the pillar switcher does */
 .sd-opts{display:grid;gap:var(--space-2)}
-.sd-opt{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);width:100%;min-height:60px;padding:11px var(--space-4);border:0;text-align:left;transition:background .2s}
+.sd-opt{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);width:100%;min-height:60px;padding:11px var(--space-4);border:0;text-align:left}
 .sd-opt:hover{background:linear-gradient(rgba(207,233,221,.07),rgba(207,233,221,.07)),linear-gradient(rgba(6,20,18,.5),rgba(6,20,18,.5)),var(--glass-tile)}
 .sd-opt b{display:block;font:500 17px/1.3 var(--font-sans)}
 .sd-opt small{display:block;margin-top:2px;font:400 14px/1.35 var(--font-sans);color:var(--ink-soft)}
@@ -117,8 +117,7 @@ body.sd-zoom[data-layout=phone] #sd-scroll::before{flex-basis:max(42dvh - 64px,v
 .sd-car{color:var(--ink-soft)}
 .sd-pk .pmark,.sd-chip .pmark,.sd-moved .pmark{flex:none;margin:0;width:18px;height:18px}
 .sd-chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 0 14px}
-.sd-chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:6px 13px 6px 10px;border:0;border-radius:var(--radius-chip);background:var(--glass-well);box-shadow:inset 0 0 0 1px var(--glass-hairline);font:500 14px/1.2 var(--font-sans)}
-.sd-chip:hover{background:rgba(3,13,12,.62)}
+.sd-chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:6px 13px 6px 10px;border:0;border-radius:var(--radius-chip);background:var(--glass-well);font:500 14px/1.2 var(--font-sans)}
 #sd-sheet .sd-chip[aria-pressed=true]{background:var(--c);color:var(--on-creature);box-shadow:none}
 .sd-chip[aria-pressed=true] .pmark{filter:brightness(0)}
 .sd-moved{list-style:none;margin:0;padding:0;display:grid;gap:var(--space-2)}

@@ -7,7 +7,7 @@
    Glass and tiles take an even hairline all round (Beth, December 24: no bright strip along the sun side). The sun still shows in the wash and the caustic, from --tp-cx / --tp-cy. */
 html:root{--edge-c:rgba(228,250,240,.55);--edge-t:rgba(228,250,240,.248);
   --glass-edge:inset 0 0 0 1px var(--glass-hairline);
-  --tile-edge:inset 0 0 0 1px var(--glass-hairline)}
+  --tile-edge:none}
 html[data-theme=morning]{--edge-c:rgba(255,214,206,.55);--edge-t:rgba(255,214,206,.248)}
 html[data-theme=golden]{--edge-c:rgba(255,204,140,.62);--edge-t:rgba(255,204,140,.279)}
 html[data-theme=night]{--edge-c:rgba(170,198,255,.34);--edge-t:rgba(170,198,255,.153)}
@@ -437,3 +437,49 @@ body.in-ritual .phone .rockhead{visibility:hidden}
 /* the phone anchor card names itself again; rows are a little shorter to make the room */
 .phone .anchor[data-state=set]>.lab:first-child{position:static;width:auto;height:auto;overflow:visible;clip-path:none;margin:2px 6px 6px}
 .phone .anchor .a-go{min-height:46px;padding-top:5px;padding-bottom:5px}
+
+/* ---------- Calm surfaces, three kinds of target (December 26, usability phase 1) ---------- */
+/* Inside a panel nothing is outlined: tiles, rows and pills stand apart by tone and spacing. Only the panel itself keeps a hairline
+   against the pool. Everything she taps is one of three kinds, each with the same hover (a lighter tone), press (a small give) and
+   selected look: a ROW (full width: answers, anchors, menu lines), a PILL (short choices, creatures) or a BUTTON (filled or quiet). */
+:root{--t-hover:rgba(207,233,221,.07);--t-quiet:rgba(207,233,221,.08);--t-quiet-hover:rgba(207,233,221,.15);--t-tile:linear-gradient(rgba(6,20,18,.5),rgba(6,20,18,.5)),var(--glass-tile);
+  --t-ease:background .15s ease,box-shadow .15s ease,color .15s ease,transform .12s ease}
+.tp-switcher button,.p-or button,.r-chips button,.r-chips .r-more,.dmenu>button,.dm-link,.dm-row button,.dm-pool button,.dm-old button,.dmenu .dm-wipe,.nav .checkb,.sd-card,.sd-opt,.sd-chip,.anchor .alast{box-shadow:none}
+.dm-f input{box-shadow:inset 0 1px 3px rgba(0,0,0,.35)}
+/* rows */
+.sd-opt,.anchor .a-item,.r-col button,.dmenu>button,.dm-link,.dm-tour button,.dm-pool button,.dm-old button,.dm-row button{transition:var(--t-ease)}
+.r-col button,.dmenu>button,.dm-link,.dm-pool button,.dm-old button,.dm-row button{background:var(--t-tile);border-radius:var(--radius-tile)}
+.r-col button:hover,.dmenu>button:hover,.dm-link:hover,.dm-pool button:hover,.dm-old button:hover,.anchor .a-item:has(.a-go:hover){background:linear-gradient(var(--t-hover),var(--t-hover)),var(--t-tile)}
+.sd-opt:active,.r-col button:active,.dmenu>button:active,.dm-link:active,.dm-tour button:active,.anchor .a-go:active{transform:scale(.985)}
+.r-chips.r-col button[aria-pressed=true]{background:linear-gradient(color-mix(in srgb,var(--c,var(--seafoam)) 24%,transparent),color-mix(in srgb,var(--c,var(--seafoam)) 24%,transparent)),var(--t-tile);
+  box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c,var(--seafoam)) 55%,transparent);color:var(--ink)}
+.r-who.r-col button[aria-pressed=true] .pmark{filter:none}.r-who.r-col button[aria-pressed=true] i{color:var(--ink-soft)}
+.dmenu .dm-wipe{background:none;color:var(--ink-soft)}
+.nav .checkb{background:var(--t-quiet)}
+/* pills */
+.p-or button,.r-chips button,.sd-chip,.sd-pk,.tp-switcher button,.nav button{transition:var(--t-ease)}
+.p-or button:hover,.r-chips button:not([aria-pressed=true]):hover,.sd-chip:not([aria-pressed=true]):hover{background:linear-gradient(var(--t-hover),var(--t-hover)),var(--glass-well)}
+.p-or button:active,.r-chips:not(.r-col) button:active,.sd-chip:active,.sd-pk:active,.tp-switcher button:active,.nav button:active,.tp-close:active,.sd-x:active,.tp-check:active,.anchor .a-ck:active{transform:scale(.96)}
+.tp-switcher button[aria-current=true]{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c) 55%,transparent)}
+.r-chips .r-more{background:var(--t-quiet);color:var(--ink)}
+/* buttons: filled and quiet */
+.b-fill,.b-quiet,.panel .p-save,.panel .p-cancel,.r-row button,.rstrip .r-back,.rstrip .r-close,.rstrip .r-done,.sd-btn,.anchor .a-set,.p-edit,.p-content .p-tend,.anchor .a-add,.tp-close,.sd-x{transition:var(--t-ease)}
+.b-fill:hover,.panel .p-save:hover,.r-row .r-yes:hover,.rstrip .r-done:hover,.dm-pool .dm-go:hover,.dm-row .dm-yes:hover{background:var(--seafoam)}
+.b-quiet:hover,.panel .p-cancel:hover,.r-row button:not(.r-yes):hover,.rstrip .r-back:hover{background:var(--t-quiet-hover)}
+.b-fill:active,.b-quiet:active,.panel .p-save:active,.panel .p-cancel:active,.r-row button:active,.rstrip .r-back:active,.rstrip .r-close:active,.rstrip .r-done:active,.sd-btn:active,.anchor .a-set:active,.p-edit:active,.p-content .p-tend:active,.anchor .a-add:active{transform:scale(.97)}
+/* what used to be underlined text is a quiet button */
+.p-edit,.p-content .p-tend,.anchor .a-add,.rstrip .r-close{display:inline-flex;align-items:center;width:auto;min-height:40px;margin:10px 0 0;padding:0 14px;border:0;border-radius:var(--radius-control);background:var(--t-quiet);color:var(--ink);font:500 14px/1.2 var(--font-sans);text-decoration:none}
+.p-edit:hover,.p-content .p-tend:hover,.anchor .a-add:hover,.rstrip .r-close:hover{background:var(--t-quiet-hover)}
+.rstrip .r-close{margin:0;min-height:44px;font-size:16px;color:var(--ink-soft)}
+.p-add{margin:0 0 10px}
+.anchor .a-add{margin:8px 0 0}
+button.a-go:hover .atext{text-decoration:none}
+[data-layout=phone] .p-edit,[data-layout=phone] .p-content .p-tend,[data-layout=phone] .anchor .a-add{min-height:44px}
+/* the demo menu's quiet lines are rows, like the guide above them */
+.dmenu.is-demo>button,.dmenu.is-demo>.dm-link{min-height:44px;padding:0 var(--space-4);background:none;border-radius:var(--radius-control);color:var(--ink);font:500 15px/1.3 var(--font-sans);text-decoration:none}
+.dmenu.is-demo>button:hover,.dmenu.is-demo>.dm-link:hover{background:var(--t-quiet)}
+.dm-tour button{transition:var(--t-ease)}
+/* rows that sit on a tile (ritual choices) are a step lighter than the tile, so they read without an outline */
+.r-col button{background:var(--t-quiet)}
+.r-col button:hover{background:var(--t-quiet-hover)}
+.r-chips.r-col button[aria-pressed=true]{background:color-mix(in srgb,var(--c,var(--seafoam)) 24%,transparent)}
