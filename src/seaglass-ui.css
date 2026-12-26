@@ -1,0 +1,89 @@
+/* Sea glass controls and one-piece panels (December 26; Beth: "a panel of boxes" was wrong, the sea glass texture felt right).
+   Loaded last. Two ideas:
+   1. A panel is ONE piece of deep glass. Nothing inside it is boxed: sections stand apart by space, type and a hairline at most.
+      The whole panel takes the depth the tiles used to have, so text contrast is unchanged.
+   2. What she taps is a piece of sea glass lying on that panel, made from the shard recipe in docs/design-system/sea-glass.md
+      (body, mottle, thick darker rim, frost light, pitting, white hairline rim, worn uneven corners) and it follows the hour like the shards.
+      - the main action: an opaque frosted piece, dark ink (--sg-b / --sg-e pick the hue)
+      - the quiet action, answers and pills: "wet glass", a clear frosted piece, light ink
+      - chosen or done: the piece takes the creature's color */
+:root{
+  --sg-grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.95' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 -.38'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23g)' opacity='.5'/%3E%3C/svg%3E");
+  --sg-r:13px 16px 12px 15px / 15px 12px 16px 13px;
+  --sg-r-row:15px 18px 14px 17px / 17px 14px 18px 15px;
+  --sg-r-dot:47% 53% 50% 50% / 53% 46% 54% 47%;
+  --sg-b:var(--seaglass-2);--sg-e:var(--seaglass-edge-2);
+  --sg-piece:var(--sg-grain),radial-gradient(90% 130% at 8% -10%,rgba(255,255,255,.5),rgba(255,255,255,0) 60%),radial-gradient(55% 90% at 88% 105%,color-mix(in srgb,var(--sg-e) 55%,transparent),transparent 72%),radial-gradient(40% 70% at 32% 120%,color-mix(in srgb,var(--sg-e) 40%,transparent),transparent 70%);
+  --sg-piece-edge:inset 0 0 0 1px rgba(255,255,255,.35),inset 0 0 9px 1px color-mix(in srgb,var(--sg-e) 75%,transparent),0 4px 10px rgba(0,0,0,.28);
+  --sg-wet:var(--sg-grain),radial-gradient(90% 130% at 8% -10%,rgba(228,250,240,.13),rgba(228,250,240,0) 60%),rgba(207,233,221,.085);
+  --sg-wet-hover:var(--sg-grain),radial-gradient(90% 130% at 8% -10%,rgba(228,250,240,.2),rgba(228,250,240,0) 60%),rgba(207,233,221,.15);
+  --sg-wet-edge:inset 0 0 0 1px rgba(228,250,240,.13),inset 0 0 8px rgba(3,13,12,.25);
+  --sg-deep:linear-gradient(rgba(6,20,18,.54),rgba(6,20,18,.54));
+}
+
+/* ---- 1. one piece of glass ---- */
+body .panel .p-glass,body .rstrip,body .anchor,body #sd-sheet{background:linear-gradient(var(--tp-wash-angle),var(--sun-wash),rgba(0,0,0,0) 44%),var(--sg-deep),linear-gradient(180deg,var(--glass-top),var(--glass-bottom) 55%)}
+body .panel .tp-tile,body .rstrip .tp-tile,body #sd-sheet .sd-card,body .anchor .a-item,body .anchor .a-item.is-done,body .anchor .alast{background:none;box-shadow:none}
+body .panel .tp-tile,body .rstrip .tp-tile,body #sd-sheet .sd-card{padding-left:var(--space-2);padding-right:var(--space-2)}
+body .panel .p-top{padding-bottom:var(--space-2)}
+body .panel .p-content>.tp-tile{padding-top:var(--space-3)}
+body .panel .p-content>.tp-tile+.tp-tile{border-top:1px solid var(--glass-hairline);border-radius:0}
+/* the anchor rows: lines on the glass, split by a hairline; the creature's piece at the right says where each stands */
+body .anchor .a-item{border-radius:0;padding-right:2px}
+body .anchor .a-item+.a-item{border-top:1px solid var(--glass-hairline)}
+body .anchor .a-go{padding-left:6px;border-radius:var(--radius-control);transition:var(--t-ease)}
+body .anchor .a-item:has(.a-go:hover){background:none}
+body .anchor button.a-go:hover{background:var(--t-hover)}
+body .anchor .alast{padding-left:6px;padding-right:6px}
+body .anchor .lab{margin-left:6px}
+/* the anchor quoted inside a panel or ritual: a line in the creature's color, not a box */
+body .p-anchor,body .r-paper{background:none;box-shadow:none;border-radius:0;border-left:2px solid color-mix(in srgb,var(--c,var(--seafoam)) 70%,transparent);padding:2px 0 2px 12px}
+/* the header rows of rituals and the Sunday sheet sit on the glass with a hairline under them */
+body .rstrip .r-head,body #sd-sheet .sd-headtile{border-bottom:1px solid var(--glass-hairline);border-radius:0;padding-bottom:var(--space-2)}
+
+/* ---- 2a. the main action: an opaque piece of sea glass ---- */
+body :is(.b-fill,.panel .p-save,.r-row .r-yes,.rstrip .r-acts .r-done,#sd-sheet .sd-btn.main,.anchor .a-acts .a-set,.anchor .a-acts .a-rit.main,.dm-pool .dm-go,.dm-row .dm-yes){
+  background:var(--sg-piece),var(--sg-b);box-shadow:var(--sg-piece-edge);border-radius:var(--sg-r);color:var(--seaglass-ink);font-weight:600;text-shadow:0 1px 0 rgba(255,255,255,.25);
+  transition:filter .15s ease,transform .12s ease,box-shadow .15s ease}
+body :is(.b-fill,.panel .p-save,.r-row .r-yes,.rstrip .r-acts .r-done,#sd-sheet .sd-btn.main,.anchor .a-acts .a-set,.anchor .a-acts .a-rit.main,.dm-pool .dm-go,.dm-row .dm-yes):hover{background:var(--sg-piece),var(--sg-b);filter:brightness(1.07) saturate(1.05)}
+body :is(.b-fill,.panel .p-save,.r-row .r-yes,.rstrip .r-acts .r-done,#sd-sheet .sd-btn.main,.anchor .a-acts .a-set,.anchor .a-acts .a-rit.main,.dm-pool .dm-go,.dm-row .dm-yes):active{transform:translateY(1px) scale(.975);box-shadow:inset 0 0 0 1px rgba(255,255,255,.3),inset 0 0 12px 2px color-mix(in srgb,var(--sg-e) 85%,transparent),0 1px 3px rgba(0,0,0,.3)}
+body .r-done kbd{color:var(--seaglass-ink-soft);opacity:.8}
+
+/* ---- 2b. the quiet action: wet glass ---- */
+body :is(.b-quiet,.panel .p-cancel,.r-row button:not(.r-yes),.rstrip .r-acts .r-back,#sd-sheet .sd-btn.ghost,.anchor .a-acts .a-add,.anchor .a-acts .a-rit.quiet,.panel .p-edit,.p-content .p-tend,.rstrip .r-x,#sd-sheet .sd-x,.panel .tp-close){
+  background:var(--sg-wet);box-shadow:var(--sg-wet-edge);border-radius:var(--sg-r);color:var(--ink);transition:var(--t-ease)}
+body :is(.b-quiet,.panel .p-cancel,.r-row button:not(.r-yes),.rstrip .r-acts .r-back,#sd-sheet .sd-btn.ghost,.anchor .a-acts .a-add,.anchor .a-acts .a-rit.quiet,.panel .p-edit,.p-content .p-tend,.rstrip .r-x,#sd-sheet .sd-x,.panel .tp-close):hover{background:var(--sg-wet-hover)}
+
+/* ---- 2c. answers (rows) and pills: wet glass; chosen takes the creature's color ---- */
+body #sd-sheet .sd-opt,body .r-chips.r-col button{background:var(--sg-wet);box-shadow:var(--sg-wet-edge);border-radius:var(--sg-r-row)}
+body #sd-sheet .sd-opt:hover,body .r-chips.r-col button:hover{background:var(--sg-wet-hover)}
+body #sd-sheet .sd-opt[aria-checked=true],body .r-chips.r-col button[aria-pressed=true],body .r-chips.r-col button[aria-pressed=true]:hover{
+  background:var(--sg-grain),radial-gradient(90% 130% at 8% -10%,rgba(255,255,255,.16),rgba(255,255,255,0) 60%),color-mix(in srgb,var(--c,var(--seafoam)) 30%,transparent);
+  box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c,var(--seafoam)) 70%,transparent),inset 0 0 10px color-mix(in srgb,var(--c,var(--seafoam)) 30%,transparent);color:var(--ink)}
+body .p-or button,body .r-chips:not(.r-col) button,body #sd-sheet .sd-chip,body .r-chips:not(.r-col) .r-more{background:var(--sg-wet);box-shadow:var(--sg-wet-edge);color:var(--ink)}
+body .r-chips.r-col .r-more{color:var(--ink-soft)}
+body .p-or button:not([aria-pressed=true]):hover,body .r-chips:not(.r-col) button:not([aria-pressed=true]):hover,body #sd-sheet .sd-chip:not([aria-pressed=true]):hover{background:var(--sg-wet-hover)}
+body .p-or button[aria-pressed=true],body .r-chips:not(.r-col) button[aria-pressed=true],body #sd-sheet .sd-chip[aria-pressed=true]{--sg-b:color-mix(in srgb,var(--c,var(--seaglass-2)) 58%,#fff);--sg-e:color-mix(in srgb,var(--c,var(--seaglass-edge-2)) 80%,#10221f);
+  background:var(--sg-piece),var(--sg-b);box-shadow:var(--sg-piece-edge);color:var(--seaglass-ink)}
+body .r-who:not(.r-col) button[aria-pressed=true] i{color:var(--seaglass-ink-soft)}
+
+/* ---- 2d. the one tap: a pebble of the creature's glass. Clear until done, then solid with a tick. ---- */
+body .tp-check,body .anchor .a-ck i,body #sd-sheet .sd-ck{--sg-b:color-mix(in srgb,var(--c,var(--seaglass-2)) 58%,#fff);--sg-e:color-mix(in srgb,var(--c,var(--seaglass-edge-2)) 80%,#10221f);
+  border:0;border-radius:var(--sg-r-dot);background:var(--sg-grain),radial-gradient(90% 120% at 15% 0%,rgba(255,255,255,.2),rgba(255,255,255,0) 60%),color-mix(in srgb,var(--c,var(--seafoam)) 16%,transparent);
+  box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c,var(--seafoam)) 75%,#fff),inset 0 0 8px color-mix(in srgb,var(--c,var(--seafoam)) 35%,transparent);transition:transform .12s ease,filter .15s ease}
+body .tp-check{width:52px;height:52px;color:color-mix(in srgb,var(--c) 60%,transparent)}
+body .anchor .a-ck i{width:28px;height:28px}
+body #sd-sheet .sd-ck{width:28px;height:28px}
+body .tp-check:hover,body .anchor button.a-ck:hover i{background:var(--sg-grain),radial-gradient(90% 120% at 15% 0%,rgba(255,255,255,.26),rgba(255,255,255,0) 60%),color-mix(in srgb,var(--c,var(--seafoam)) 34%,transparent)}
+body .tp-check[aria-pressed=true]{background:var(--sg-piece),var(--sg-b);box-shadow:var(--sg-piece-edge);color:var(--seaglass-ink)}
+body .anchor .is-done .a-ck i,body #sd-sheet .sd-opt[aria-checked=true] .sd-ck{box-shadow:var(--sg-piece-edge);
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 12.5l3.4 3.4L17 8.6' fill='none' stroke='%2310221f' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/22px no-repeat,var(--sg-piece),var(--sg-b)}
+body .anchor .is-done .atext{color:var(--ink-soft)}
+
+/* ---- 2e. tabs and the pillar switcher: no trays; the chosen one is a piece of wet glass ---- */
+body .p-tabs{background:none;padding:0;gap:6px}
+body .p-tabs button{border-radius:var(--sg-r)}
+body .p-tabs button[aria-selected=true]{background:var(--sg-wet-hover);box-shadow:var(--sg-wet-edge);color:var(--ink)}
+body .tp-switcher button{background:none;box-shadow:none;border-radius:var(--sg-r)}
+body .tp-switcher button:hover{background:var(--t-hover)}
+body .tp-switcher button[aria-current=true]{background:var(--sg-grain),radial-gradient(90% 130% at 8% -10%,rgba(255,255,255,.16),rgba(255,255,255,0) 60%),color-mix(in srgb,var(--c) 28%,transparent);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c) 70%,transparent)}
