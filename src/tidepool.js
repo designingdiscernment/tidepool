@@ -194,7 +194,10 @@ class View{
   c.save();c.globalCompositeOperation='source-atop';c.fillStyle=g;c.beginPath();c.arc(x,y,R,0,TAU);c.fill();c.restore();}
  fpos(k){const L=this.L;return k==='lead'?[L.star[0],L.star[1]]:k==='body'?[L.palm[0],L.palm[1]]:k==='voice'?[L.den[0],L.den[1]]:k==='wealth'?[L.abal[0],L.abal[1]]:k==='play'?[L.anem[0],L.anem[1]]:[this.herm.hb[0],this.herm.hb[1]];}
  camera(){const c=camAt(performance.now(),k=>this.fpos(k)),e=c.e,ph=this.name==='phone',cm=this.cssMd;let z,ax,ay,dy;
-  if(ph){z=1+(c.Z-1)*.5*e;ax=(.5*this.W-this.cox)/cm;this.qv=focus.quiet?1:e<.001?0:this.qv||0;ay=((.232+.15*this.qv)*this.H-this.coy)/cm;dy=(focus.key?focus.scroll:focus.carry)/cm*e;} // the pool slides up and scrolls away with the page
+  if(ph){z=1+(c.Z-1)*.5*e;ax=(.5*this.W-this.cox)/cm;this.qv=focus.quiet?1:e<.001?0:this.qv||0;ay=((.232+.15*this.qv)*this.H-this.coy)/cm;dy=0;
+   // Keep the creature in the open water between the time pill and the sheet docked below it, and zoom out if it would not fit. focus.room is measured by the pillar view whenever its layout changes.
+   const R=focus.room;if(R&&focus.key&&!focus.quiet){const tc=(R.top+R.bottom)/2,th=R.bottom-R.top,rk=this.rk||(this.rk={c:tc,h:th});if(still){rk.c=tc;rk.h=th;}else{rk.c+=(tc-rk.c)*.18;rk.h+=(th-rk.h)*.18;if(Math.abs(tc-rk.c)+Math.abs(th-rk.h)>.5)this.dirty=true;else{rk.c=tc;rk.h=th;}}
+    ay=(rk.c-this.coy)/cm;const fit=rk.h/(2*.075*this.L.cs*cm);z=Math.max(.85,Math.min(z,fit));}else this.rk=null;} // the pool holds still behind the sheet: it never scrolls with it
   else{z=(1+(c.Z-1)*.3*e)*(1-.04*c.d*e);const x0=focus.x0||.4*this.W,tx=clamp(x0+(this.W-x0)*(focus.quiet?.4:.52),x0+130,this.W-150);ax=(tx-this.cox)/cm;ay=(.522*this.H-this.coy)/cm;dy=.05*c.d*e;} // the pool pans so the creature sits right of the panel column: (1010, 470) at 1440 by 900
   const Sx=c.F[0]+(ax-c.F[0])*e,Sy=c.F[1]+(ay-c.F[1])*e-dy;
   this.cz=z;this.T=[c.F[0]-Sx/z,c.F[1]-Sy/z];this.ce=e;this.cF=c.F;

@@ -100,6 +100,9 @@ export function initPanels(callbacks) {
   el = document.createElement('aside'); el.id = 'pl'; el.className = 'pl'; el.hidden = true; el.setAttribute('role', 'region');
   el.innerHTML = '<nav class="pl-strip" aria-label="This week\'s three"></nav><section class="pl-sheet"></section>';
   document.getElementById('page').appendChild(el);
+  if (window.ResizeObserver) new ResizeObserver(room).observe(el);
+  addEventListener('resize', room);
+  new MutationObserver(room).observe(document.body, { attributes: true, attributeFilter: ['data-layout'] });
   el.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || !K) return;
     if (b.matches('.pl-x')) cb.leave();
@@ -119,12 +122,18 @@ export function initPanels(callbacks) {
 /** Show the view for pillar k (or hide it when k is null). The page never scrolls: the sheet has a fixed place and scrolls inside itself. */
 export function showPanel(k, state, tips, nm) {
   if (nm) names = nm;
-  if (!k) { if (!K) return; K = null; composing = false; draft = ''; stopSpeaking(); el.hidden = true; cb.drift(0, 0); return; }
+  if (!k) { if (!K) return; K = null; composing = false; draft = ''; stopSpeaking(); el.hidden = true; cb.drift(0, 0); room(); return; }
   const was = K; if (k === was && composing) return; K = k; el.hidden = false;
   if (k !== was) { tab = 'today'; composing = false; draft = ''; stopSpeaking(); if (!was) { el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); } }
   render();
   if (k !== was) el.querySelector('.pl-scroll').scrollTop = 0;
-  cb.drift(0, 0);
+  cb.drift(0, 0); room();
+}
+/** The open water on phones: from under the time pill to the top of the sheet. Measured when the sheet, the window or the layout changes, never on a timer. */
+function room() {
+  if (!el || el.hidden || document.body.dataset.layout !== 'phone') return cb.room(null);
+  const pill = document.querySelector('#chrome .pill'), top = (pill ? pill.getBoundingClientRect().bottom : 56) + 10, bottom = el.querySelector('.pl-sheet').getBoundingClientRect().top - 10;
+  cb.room(bottom - top > 60 ? { top, bottom } : null);
 }
 /** Re-read the open view (data or clock changed). Leaves it alone while she is writing. */
 export function refreshPanel() { if (K && !composing) render(); }

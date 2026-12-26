@@ -97,7 +97,7 @@ export function paint() { if (api && focus.key && !focus.quiet) { showPanel(focu
 
 export function initFocus(a) {
   api = a;
-  initPanels({ step, leave, go: k => enter(k), revive: k => api.revive(k), looks: () => api.looks(), tend: k => api.tend(k), strip: () => api.strip(), drift: (v, px) => { focus.drift = v; focus.scroll = px || 0; api.dirty(); }, model: k => api.model(k), log: id => api.log(id), edit: (k, f, v) => api.edit(k, f, v), addLine: (k, v) => api.addLine(k, v) });
+  initPanels({ step, leave, go: k => enter(k), room: r => { focus.room = r; api.dirty(); }, revive: k => api.revive(k), looks: () => api.looks(), tend: k => api.tend(k), strip: () => api.strip(), drift: (v, px) => { focus.drift = v; focus.scroll = px || 0; api.dirty(); }, model: k => api.model(k), log: id => api.log(id), edit: (k, f, v) => api.edit(k, f, v), addLine: (k, v) => api.addLine(k, v) });
   addEventListener('keydown', e => {
     if (!focus.key || focus.held || e.defaultPrevented) return;
     const t = e.target; if (t.closest && (t.closest('.when,.fmenu') || t.matches('input,textarea,[contenteditable]'))) return;

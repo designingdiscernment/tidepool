@@ -15,7 +15,7 @@ html,body{overscroll-behavior:none}
 .pl-scroll::-webkit-scrollbar{display:none}
 
 /* sticky: the header, and the tabs under it */
-.pl-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 -18px;padding:16px 18px 10px;background:linear-gradient(180deg,rgb(14,34,31) 78%,rgba(14,34,31,0))}
+.pl-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 -18px;padding:16px 18px 10px;background:rgb(11,29,27)}
 .pl-id{display:flex;align-items:center;gap:10px;min-width:0}
 .pl-id h2{margin:0;font:400 24px/1.1 var(--font-serif)}
 .pl-id h2:focus{outline:none}
@@ -71,6 +71,8 @@ html,body{overscroll-behavior:none}
 
 /* today, this week, this year */
 .pl-tabs{position:sticky;top:70px;z-index:1;display:flex;gap:2px;padding:3px;margin:0 0 12px;border-radius:13px 15px 12px 14px;background:rgba(6,20,18,.92)}
+/* a backing behind the pinned tabs, so the list never shows through beside or above them */
+.pl-tabs::before{content:"";position:absolute;z-index:-1;inset:-8px -18px -8px;background:linear-gradient(180deg,rgb(11,29,27) 82%,rgba(11,29,27,0))}
 .pl-tabs button{flex:1;height:40px;border:0;border-radius:10px 12px 9px 11px;background:none;color:var(--ink-soft);font:500 15px/1 var(--font-sans);cursor:pointer;transition:var(--t-ease)}
 .pl-tabs button:hover{color:var(--ink)}
 .pl-tabs button[aria-selected=true]{background:rgba(190,230,215,.16);color:var(--ink)}
