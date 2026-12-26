@@ -483,3 +483,33 @@ button.a-go:hover .atext{text-decoration:none}
 .r-col button{background:var(--t-quiet)}
 .r-col button:hover{background:var(--t-quiet-hover)}
 .r-chips.r-col button[aria-pressed=true]{background:color-mix(in srgb,var(--c,var(--seafoam)) 24%,transparent)}
+
+/* ---------- The pillar panel, one section at a time (December 26, usability phase 2) ---------- */
+/* The panel has a fixed place and the page never scrolls. Wide: a full-height left panel under the title. Phones: a bottom sheet
+   with two heights (peek, full). The header and the section tabs hold still; the one open section scrolls inside. */
+.panel{position:fixed;margin:0;left:var(--colx,44px);width:var(--pw,500px);top:calc(var(--coly,214px) + clamp(64px,8.33vw,120px));bottom:16px}
+.panel .p-main{height:100%}
+.panel .p-body{height:100%;box-sizing:border-box;min-height:0}
+.panel .p-content{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(207,233,221,.25) transparent;border-radius:var(--radius-tile)}
+.panel .p-content>.tp-tile{padding:var(--space-4)}
+.panel .tp-caustic{height:min(620px,100% - 90px)}
+.p-top .p-since{margin-bottom:12px}
+/* the tabs: a segmented control in a well; the chosen one is a lighter key */
+.p-tabs{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;border-radius:var(--radius-control);background:var(--glass-well)}
+.p-tabs button{min-height:40px;padding:0 4px;border:0;border-radius:7px;background:none;color:var(--ink-soft);font:500 14px/1.2 var(--font-sans);white-space:nowrap;transition:var(--t-ease)}
+.p-tabs button:hover{color:var(--ink);background:var(--t-hover)}
+.p-tabs button:active{transform:scale(.97)}
+.p-tabs button[aria-selected=true]{background:rgba(207,233,221,.16);color:var(--ink)}
+.p-grab{display:none}
+/* phones: the sheet */
+body[data-layout=phone] .panel{left:8px;right:8px;width:auto;margin:0;top:min(340px,40.3dvh);bottom:max(8px,env(safe-area-inset-bottom));transition:top .38s cubic-bezier(.2,.8,.2,1)}
+body[data-layout=phone] .panel.full{top:calc(max(14px,env(safe-area-inset-top)) + 60px)}
+body[data-layout=phone] .panel.full .p-strip{opacity:0;visibility:hidden}
+.p-strip{transition:opacity .2s ease}
+body[data-layout=phone] .panel .p-body{padding-top:0}
+body[data-layout=phone] .p-grab{flex:none;display:grid;place-items:center;width:100%;height:28px;margin:0 0 -4px;padding:0;border:0;background:none;touch-action:none;cursor:grab}
+body[data-layout=phone] .p-grab i{width:40px;height:4px;border-radius:99px;background:rgba(207,233,221,.38)}
+body[data-layout=phone] .p-tabs button{min-height:44px}
+body[data-layout=phone] .p-top .tp-head{padding-bottom:8px}
+body[data-layout=phone] .p-top .p-since{margin-bottom:10px}
+.is-still .panel{transition:none!important}

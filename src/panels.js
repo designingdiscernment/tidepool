@@ -48,7 +48,8 @@ function shards(days, today) {
   }).join('')}</div>`;
 }
 
-let el = null, cb = null, shown = null, editing = false, earlier = false, tipsNow = {};
+let el = null, cb = null, shown = null, editing = false, earlier = false, tipsNow = {}, tab = 'today';
+const TABS = [['today', 'Today'], ['week', 'This week'], ['compass', 'Compass'], ['traces', 'Traces']];
 const root = document.documentElement;
 
 function body(k) {
@@ -86,11 +87,11 @@ function body(k) {
     : '<p class="p-note">Traces show up here as you tend, write and answer.</p>';
   const seeds = P.seeds.length ? `<section class="tp-tile p-seed">${label('sprout', 'Seed for later')}<p>${P.seeds.map(esc).join(' · ')}</p><p class="p-note">Not started yet.</p></section>` : '';
 
-  return `<section class="tp-tile p-today">${label('sun', 'Today')}${today}</section>
-    <div class="p-two"><section class="tp-tile p-week">${label('calendar', 'This week')}${week}</section>
-    <section class="tp-tile p-compass">${label('compass', 'Compass')}${field('compass', '', P.compass, 'One sentence for the year. Write it once, change it any time.', 'tp-compass')}${linked}</section></div>
-    <section class="tp-tile p-hist">${label('wave', 'Traces')}<button type="button" class="p-edit p-add" data-edit="line">Add a line</button>${traces}</section>
-    ${seeds}`;
+  // one section at a time (the tabs above choose); Seed for later sits under the compass it grows toward
+  if (tab === 'week') return `<section class="tp-tile p-week" role="tabpanel">${label('calendar', 'This week')}${week}</section>`;
+  if (tab === 'compass') return `<section class="tp-tile p-compass" role="tabpanel">${label('compass', 'Compass')}${field('compass', '', P.compass, 'One sentence for the year. Write it once, change it any time.', 'tp-compass')}${linked}</section>${seeds}`;
+  if (tab === 'traces') return `<section class="tp-tile p-hist" role="tabpanel">${label('wave', 'Traces')}<button type="button" class="p-edit p-add" data-edit="line">Add a line</button>${traces}</section>`;
+  return `<section class="tp-tile p-today" role="tabpanel">${label('sun', 'Today')}${today}</section>`;
 }
 
 /** Write in place: the compass, the next step, or a new saved line. The store dates it by the clock. */
@@ -115,7 +116,17 @@ export function refreshPanel() {
   const st = el.querySelector('.p-strip'), h = cb.strip(); st.innerHTML = h; st.hidden = !h;
   if (!editing) el.querySelector('.p-content').innerHTML = body(shown);
 }
-const onScroll = () => { if (!shown) return; const m = root.scrollHeight - innerHeight; root.style.setProperty('--sy', scrollY + 'px'); cb.drift(m > 4 ? scrollY / m : 0, scrollY); };
+/** Choose the section shown. */
+function setTab(t) {
+  if (editing || !shown) return; tab = t; earlier = false;
+  el.querySelectorAll('.p-tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
+  const c = el.querySelector('.p-content'); c.innerHTML = body(shown); c.scrollTop = 0;
+}
+/** Phones: the panel is a bottom sheet with two heights. Peek leaves the creature in view; full is for reading. */
+function setFull(on) {
+  el.classList.toggle('full', !!on); const g = el.querySelector('.p-grab');
+  g.setAttribute('aria-expanded', String(!!on)); g.setAttribute('aria-label', on ? 'Show the pool again' : 'Show more of the panel');
+}
 
 export function initPanels(callbacks) {
   cb = callbacks;
@@ -127,6 +138,7 @@ export function initPanels(callbacks) {
     <div class="tp-caustic" aria-hidden="true"></div>
     <div class="p-glass tp-glass" aria-hidden="true"></div>
     <div class="p-body">
+      <button type="button" class="p-grab" aria-expanded="false" aria-label="Show more of the panel"><i></i></button>
       <div class="p-top tp-tile">
         <header class="tp-head">
           <h2 tabindex="-1"></h2>
@@ -138,6 +150,7 @@ export function initPanels(callbacks) {
         <div class="p-sw">
         <nav class="tp-switcher" aria-label="Pillars"></nav></div>
       </div>
+      <div class="p-tabs" role="tablist" aria-label="Sections">${TABS.map(([t, n]) => `<button type="button" role="tab" data-tab="${t}" aria-selected="${t === tab}">${n}</button>`).join('')}</div>
       <div class="p-content"></div>
     </div></div>`;
   document.getElementById('page').appendChild(el);
@@ -151,30 +164,41 @@ export function initPanels(callbacks) {
     else if (b) edit(shown, b.dataset.edit);
   });
   const sw = el.querySelector('.tp-switcher'); sw.addEventListener('scroll', fades, { passive: true }); new ResizeObserver(fades).observe(sw);
-  addEventListener('scroll', onScroll, { passive: true });
+  el.querySelector('.p-tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setTab(b.dataset.tab); });
+  // the sheet's handle: tap it, or drag it up or down. Reading on (scrolling the section) also lifts the sheet; back at the top it settles again.
+  const grab = el.querySelector('.p-grab'), content = el.querySelector('.p-content'); let y0 = null, dragged = false;
+  grab.addEventListener('pointerdown', e => { y0 = e.clientY; dragged = false; });
+  addEventListener('pointerup', e => { if (y0 == null) return; const dy = e.clientY - y0; y0 = null; if (Math.abs(dy) > 24) { dragged = true; setFull(dy < 0); } });
+  grab.addEventListener('click', () => { if (dragged) { dragged = false; return; } setFull(!el.classList.contains('full')); });
+  let was = 0; content.addEventListener('scroll', () => {
+    if (document.body.dataset.layout !== 'phone') return; const t = content.scrollTop;
+    if (t > 24 && !el.classList.contains('full')) setFull(true); else if (t <= 0 && was > 0 && el.classList.contains('full')) setFull(false);
+    was = t;
+  }, { passive: true });
 }
 
 /** Show the panel for pillar k (or hide it when k is null). rise: the pane comes up out of the water.
-    While it is shown the page scrolls: the panel runs past the bottom of the window and the pool stays put behind it. */
+    The page never scrolls: the panel has a fixed place (a full-height left panel on wide screens, a bottom sheet on phones)
+    and its one open section scrolls inside it. */
 export function showPanel(k, state, tips, names, rise) {
   if (!k) {
     if (el.hidden) return;
     el.classList.add('leaving'); el.classList.remove('rise');
-    el.style.translate = `0 ${-scrollY}px`; root.classList.remove('scrolls'); scrollTo(0, 0); root.style.setProperty('--sy', '0px');
+    setFull(false);
     clearTimeout(el._t); el._t = setTimeout(() => { el.hidden = true; el.classList.remove('leaving'); el.style.translate = ''; shown = null; }, 260);
     cb.drift(0, 0); return;
   }
   clearTimeout(el._t); el.classList.remove('leaving'); el.style.translate = '';
   const first = el.hidden || !shown;
-  el.hidden = false; root.classList.add('scrolls');
-  if (first) { scrollTo(0, 0); el.classList.remove('rise'); void el.offsetWidth; if (rise) el.classList.add('rise'); }
+  el.hidden = false;
+  if (first) { tab = 'today'; el.querySelectorAll('.p-tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === tab))); setFull(false); el.classList.remove('rise'); void el.offsetWidth; if (rise) el.classList.add('rise'); }
   if (k !== shown) {
     const swap = () => {
       shown = k; earlier = false; tipsNow = tips; el.setAttribute('aria-label', names[k]); el.dataset.p = k;   // data-p sets the pillar's creature color
       el.querySelector('h2').textContent = names[k];
       el.querySelector('.p-content').innerHTML = body(k);
       const st = el.querySelector('.p-strip'), h = cb.strip(); st.innerHTML = h; st.hidden = !h;
-      scrollTo(0, 0); cb.drift(0, 0);
+      el.querySelector('.p-content').scrollTop = 0; cb.drift(0, 0);
       paintState(k, state, names); el.classList.remove('swap');
     };
     if (first) swap(); else { el.classList.add('swap'); clearTimeout(el._s); el._s = setTimeout(swap, 180); }
