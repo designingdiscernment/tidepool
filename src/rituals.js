@@ -210,7 +210,9 @@ const FLOW = {
 // ---------- the card ----------
 /** Which ritual the nav button offers now: the biggest open one that is not done, else the daily check-in. */
 function due() { const w = windows(D()), f = id => st().finished(D(), id); return w.moon && !f('moon') ? 'moon' : w.anchor && !f('anchor') ? 'anchor' : w.drift && !f('drift') ? 'drift' : 'check'; }
-function label() { if (!btn) return; const id = due(); btn.innerHTML = BTN[id]; btn.setAttribute('aria-label', TITLE[id]); btn.classList.toggle('due', id !== 'check'); }
+function label() { if (!btn) return; const id = due(); btn.innerHTML = BTN[id]; btn.setAttribute('aria-label', TITLE[id]); btn.classList.toggle('due', id !== 'check'); document.querySelectorAll('.anchor .a-rit.main').forEach(b => { b.textContent = TITLE[id]; }); }
+/** What the ritual entry reads now (the anchor card carries the same button). */
+export const ritualLabel = () => api ? TITLE[due()] : TITLE.check;
 
 function render(focus) {
   if (!R) return; const s = R.steps[R.i], c = R.c, last = !R.steps.slice(R.i + 1).some(x => !x.skip || !x.skip(c)), many = R.steps.length > 1;

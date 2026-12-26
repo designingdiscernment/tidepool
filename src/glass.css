@@ -540,3 +540,29 @@ body[data-layout=phone] .p-top .p-since{margin-bottom:10px}
 .r-where:has(li:nth-child(7)){gap:4px}
 .r-where:has(li:nth-child(7)) i{width:5px;height:5px}
 .r-where:has(li:nth-child(7)) .now i{width:8px;height:8px}
+
+/* ---------- The daily surface, built like the pillar panel (December 26, usability phase 4) ---------- */
+/* The anchor card is the same column as the pillar panel (same left edge and width on wide screens, the same sheet edges on phones)
+   and ends in the same pinned row: the quiet action on the left, the one main button on the right. The main button is the day's ritual. */
+.desk .anchor{width:min(var(--pw,500px),100%);box-sizing:border-box}
+.phone .anchor{left:calc(8px - var(--fx,0px));width:calc(100vw - 16px);box-sizing:border-box;bottom:calc(max(8px,env(safe-area-inset-bottom)) - var(--fy,0px))}
+.anchor .a-acts{display:flex;align-items:center;gap:var(--space-2);margin-top:var(--space-2)}
+.anchor .a-acts>:last-child{margin-left:auto}
+.anchor .a-acts .a-add,.anchor .a-acts .a-rit,.anchor .a-acts .a-set{display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin:0;padding:0 18px;border:0;border-radius:var(--radius-control);font:600 16px/1 var(--font-sans);transition:var(--t-ease)}
+.anchor .a-acts .a-add,.anchor .a-acts .a-rit.quiet{background:var(--t-quiet);color:var(--ink);font-weight:500}
+.anchor .a-acts .a-add:hover,.anchor .a-acts .a-rit.quiet:hover{background:var(--t-quiet-hover)}
+.anchor .a-acts .a-rit.main,.anchor .a-acts .a-set{background:var(--ink);color:var(--on-creature)}
+.anchor .a-acts .a-rit.main:hover,.anchor .a-acts .a-set:hover{background:var(--seafoam)}
+.anchor .a-acts button:active{transform:scale(.97)}
+.anchor .a-lastlab{margin-top:0}
+.anchor[data-state=invite]>.lab:first-child:not(:only-of-type){display:none}
+.phone .anchor[data-state=invite] .a-set{width:auto;min-height:44px}
+.desk .anchor.tight .a-acts button{min-height:40px;font-size:15px}
+/* phones: no room under the rows (the card must stay clear of the creature labels), so the day's ritual sits in the card's top row, beside its name */
+.phone .anchor[data-state=set]>.lab:first-child{display:flex;align-items:center;min-height:36px;margin:0 6px 6px}
+.phone .anchor .a-acts .a-rit.main{position:absolute;top:var(--space-2);right:var(--space-2);min-height:36px;padding:0 14px;font-size:15px}
+.phone .anchor .a-acts .a-rit.main::after{content:"";position:absolute;inset:-4px}
+.phone .anchor[data-state=set] .a-acts:not(:has(.a-add)){margin:0}
+.anchor .a-acts>button:last-child{margin-left:auto}
+.phone .anchor[data-state=set]>.lab:first-child{min-height:34px;margin:0 6px 2px}
+.phone .anchor .a-acts .a-rit.main{min-height:34px;margin-left:0}

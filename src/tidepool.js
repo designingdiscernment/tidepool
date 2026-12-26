@@ -8,7 +8,7 @@ import {initDial} from './dial.js';
 import {store,WATER} from './data.js';
 import {initDataMenu} from './datamenu.js';
 import {anchorHTML,stripHTML} from './anchor.js';
-import {initCheckin,openRitual} from './rituals.js';
+import {initCheckin,openRitual,ritualLabel} from './rituals.js';
 import {initSunday,openSunday,sundayRect} from './sunday.js';
 import {lookAt,hold,focus,camAt,detail,initFocus,enter as focusEnter,tap as focusTap,step as focusStep,leave as focusLeave,paint as focusPaint} from './focus.js';
 const TAU=Math.PI*2,PI=Math.PI,{sin,cos,hypot,atan2,exp,min,max,pow}=Math;
@@ -242,7 +242,7 @@ class View{
    if(this.mode==='palm'){this.palm.drag=false;if(still){this.palm.ox=-.012*s;this.palm.oy=-.02*s;if(this.palm.peak>=1)tend('body');this.palm.peak=0;}}this.mode=null;this.drawing=false;};
   g.addEventListener('pointerup',up);g.addEventListener('pointercancel',up);g.addEventListener('pointerleave',()=>{this.ptr=null});
   this.el.querySelector('.anchor').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-   if(b.matches('.a-set'))openSunday();else if(b.matches('.a-add'))openRitual('anchor','This week');else if(b.matches('.a-go'))focusEnter(b.dataset.p);
+   if(b.matches('.a-set'))openSunday();else if(b.matches('.a-rit'))openRitual(b.dataset.r||undefined);else if(b.matches('.a-add'))openRitual('anchor','This week');else if(b.matches('.a-go'))focusEnter(b.dataset.p);
    else if(b.matches('.drop')){const it=S.card.items[+b.dataset.i];store.markDone(clock.date,+b.dataset.i);if(it&&it.p){const f=this.fpos(it.p);this.ripple(f[0],f[1]);}const li=this.el.querySelector('.anchor [data-ix="'+b.dataset.i+'"]');if(li){li.classList.add('just');const c=li.querySelector('.a-ck');c&&c.focus&&(c.tabIndex=-1,c.focus({preventScroll:true}));}}});
  }
 
@@ -462,7 +462,7 @@ function sync(){relight();for(const v of views){const el=v.el,low=S.small;el.dat
   el.querySelector('.rockhead p').textContent=fmtDay(clock.date);
   const rt=rituals(clock.date);el.dataset.rituals=Object.keys(rt).filter(k=>rt[k]).join(' ');el.dataset.phase=LIGHT.phase;el.classList.toggle('dim',LIGHT.paper<.995);el.style.setProperty('--paper-dim',LIGHT.paper.toFixed(3));
   const A=S.A,hd=S.head?S.head:low?['Small day.','Still counts.']:A?(A.head||[A.text.replace(/[.!]$/,'')+'.','The rest can float today.']):['Nothing set yet.','The pool can wait.'];el.querySelector('.h-a').textContent=hd[0];el.querySelector('.h-b').textContent=hd[1];
-  const card=el.querySelector('.anchor'),html=anchorHTML(S.card,{small:low,stretch:null,names:NAMES,sunday:clock.date.getDay()===0});
+  const card=el.querySelector('.anchor'),html=anchorHTML(S.card,{small:low,stretch:null,names:NAMES,sunday:clock.date.getDay()===0,ritual:ritualLabel()});
   if(card._h!==html&&!card.querySelector('input')){card._h=html;card.innerHTML=html;}card.dataset.state=S.card.state;
   stillBtn.setAttribute('aria-pressed',String(still));stillBtn2.setAttribute('aria-pressed',String(still));stillBtn2.textContent=still?'Let the pool move':'Hold the pool still';for(const k in NAMES){v.tg[k].dataset.st=S.st[k];v.tg[k].querySelector('i').textContent=S.look[k];}smallBtn.setAttribute('aria-pressed',String(S.small));v.dirty=true;}measure();focusPaint();}
 
