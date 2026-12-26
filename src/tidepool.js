@@ -10,6 +10,7 @@ import {initDataMenu} from './datamenu.js';
 import {anchorHTML,stripHTML} from './anchor.js';
 import {initCheckin,openRitual,ritualLabel} from './rituals.js';
 import {initSunday,openSunday,sundayRect} from './sunday.js';
+import {initToday,paintToday} from './today.js';
 import {lookAt,hold,focus,camAt,detail,initFocus,enter as focusEnter,tendIn,tap as focusTap,step as focusStep,leave as focusLeave,paint as focusPaint} from './focus.js';
 const TAU=Math.PI*2,PI=Math.PI,{sin,cos,hypot,atan2,exp,min,max,pow}=Math;
 const lerp=(a,b,t)=>a+(b-a)*t,clamp=(x,a,b)=>max(a,min(b,x)),sm=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
@@ -463,7 +464,7 @@ function sync(){relight();for(const v of views){const el=v.el,low=S.small;el.dat
   const A=S.A,hd=S.head?S.head:low?['Small day.','Still counts.']:A?(A.head||[A.text.replace(/[.!]$/,'')+'.','The rest can float today.']):['Nothing set yet.','The pool can wait.'];el.querySelector('.h-a').textContent=hd[0];el.querySelector('.h-b').textContent=hd[1];
   const card=el.querySelector('.anchor'),html=anchorHTML(S.card,{small:low,stretch:null,names:NAMES,sunday:clock.date.getDay()===0,ritual:ritualLabel()});
   if(card._h!==html&&!card.querySelector('input')){card._h=html;card.innerHTML=html;}card.dataset.state=S.card.state;
-  stillBtn.setAttribute('aria-pressed',String(still));stillBtn2.setAttribute('aria-pressed',String(still));stillBtn2.textContent=still?'Let the pool move':'Hold the pool still';for(const k in NAMES){v.tg[k].dataset.st=S.st[k];v.tg[k].querySelector('i').textContent=S.look[k];}smallBtn.setAttribute('aria-pressed',String(S.small));v.dirty=true;}measure();focusPaint();}
+  stillBtn.setAttribute('aria-pressed',String(still));stillBtn2.setAttribute('aria-pressed',String(still));stillBtn2.textContent=still?'Let the pool move':'Hold the pool still';for(const k in NAMES){v.tg[k].dataset.st=S.st[k];v.tg[k].querySelector('i').textContent=S.look[k];}smallBtn.setAttribute('aria-pressed',String(S.small));v.dirty=true;}measure();focusPaint();paintToday();}
 
 const app=document.getElementById('app');let cur=null;
 const pick=()=>innerWidth<640||innerWidth/innerHeight<.86?'phone':'desk';
@@ -500,6 +501,7 @@ const scene={
  revive:k=>revive(k),still:()=>still,view:()=>views[0],looks:()=>S.look,real:k=>S.V.p[k].look,
 };
 initSunday({store,clock,scene});
+initToday({names:NAMES,enter:k=>focusEnter(k),ritual:id=>openRitual(id),sunday:()=>openSunday(),revive,tag:k=>views[0]&&views[0].tg[k]});
 window.__tidepool={views,S,clock,store,scene,focus,openSunday}; // handle for tests and reference captures
 mount(pick());addEventListener('resize',()=>{const n=pick();if(n!==cur)mount(n);else measure();});if(still)setStill(true);
 const st=document.createElement('style');st.textContent='.is-still .float{animation:none}';document.head.appendChild(st);
