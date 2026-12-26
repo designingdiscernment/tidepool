@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tidepool nav lab</title>
+<style>
+@font-face{font-family:'Young Serif';src:url(fonts/YoungSerif-Regular.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Doto;src:url(fonts/Doto-Black.woff2) format('woff2');font-weight:900;font-display:swap}
+@font-face{font-family:Onest;src:url(fonts/Onest-Variable.woff2) format('woff2');font-weight:100 900;font-display:swap}
+:root{--ink:#e6eee8;--ink-soft:#a9c2b8;--glass-top:rgba(58,104,94,.34);--glass-bottom:rgba(10,28,26,.76);--tile:rgba(190,230,215,.07);--hair:inset 0 0 0 1px rgba(190,230,215,.09);
+  --wash:inset 4px 10px 30px -22px rgba(240,230,200,.35),inset 0 0 0 1px rgba(190,230,215,.07);
+  --lead:#a795e0;--body:#b3c25e;--voice:#e3805f;--wealth:#d9a08b;--play:#6fca95;--home:#e3a771;
+  --serif:'Young Serif',Georgia,serif;--dot:Doto,'Courier New',monospace;--sans:Onest,system-ui,sans-serif;--ease:cubic-bezier(.2,.8,.2,1);--spring:cubic-bezier(.34,1.4,.5,1)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#071311;color:var(--ink);font:400 15px/1.4 var(--sans);-webkit-font-smoothing:antialiased;overscroll-behavior:none}
+button{font:inherit;color:inherit}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+/* ---------- the lab around the frame ---------- */
+.lab{display:grid;grid-template-columns:300px 1fr;height:100%}
+.side{padding:28px 22px;overflow:auto;border-right:1px solid rgba(190,230,215,.06)}
+.side h1{margin:0 0 4px;font:400 26px/1.1 var(--serif)}
+.side>p{margin:0 0 18px;color:var(--ink-soft)}
+.vlist{display:grid;gap:4px;margin:0 0 22px;padding:0;list-style:none}
+.vlist button{width:100%;display:grid;grid-template-columns:24px 1fr;gap:2px 10px;padding:10px 12px;border:0;border-radius:14px 17px 13px 16px;background:none;text-align:left;cursor:pointer}
+.vlist button:hover{background:rgba(190,230,215,.05)}
+.vlist button[aria-current=true]{background:rgba(190,230,215,.11)}
+.vlist .n{grid-row:span 2;color:var(--ink-soft);font:600 13px/1.5 var(--sans)}
+.vlist b{font-weight:500}
+.vlist small{color:var(--ink-soft);font-size:13px}
+.note{padding:14px 16px;border-radius:16px 19px 15px 18px;background:var(--tile);box-shadow:var(--hair)}
+.note h2{margin:0 0 6px;font:400 19px/1.2 var(--serif)}
+.note p{margin:0 0 8px;color:var(--ink-soft);font-size:14px}
+.note p:last-child{margin:0}
+.note b{color:var(--ink);font-weight:500}
+.stage{position:relative;display:grid;place-items:center;overflow:hidden;padding:24px}
+.sizes{position:absolute;top:18px;left:50%;translate:-50% 0;display:flex;gap:2px;padding:3px;border-radius:13px 15px 12px 14px;background:rgba(190,230,215,.06);z-index:5}
+.sizes button{height:32px;padding:0 14px;border:0;border-radius:10px 12px 9px 11px;background:none;color:var(--ink-soft);font-weight:500;cursor:pointer}
+.sizes button[aria-pressed=true]{background:rgba(190,230,215,.14);color:var(--ink)}
+.holder{position:relative}
+.frame{position:relative;width:390px;height:800px;border-radius:46px;overflow:hidden;box-shadow:0 0 0 10px #0e1c1a,0 0 0 11px rgba(190,230,215,.08),0 40px 80px -30px rgba(0,0,0,.8);container-type:size;container-name:app;transform-origin:center}
+.frame.desk{width:1200px;height:750px;border-radius:18px;box-shadow:0 0 0 1px rgba(190,230,215,.1),0 40px 80px -30px rgba(0,0,0,.8)}
+
+/* on a real phone the lab steps aside and the frame is the screen */
+@media (max-width:700px){
+  .lab{display:block}.side{display:none}.stage{position:fixed;inset:0;padding:0}.sizes{display:none}
+  .frame,.frame.desk{width:100vw!important;height:calc(100dvh - 42px - env(safe-area-inset-bottom))!important;border-radius:0;box-shadow:none;transform:none!important}
+  .mchips{display:flex!important}
+}
+.mchips{display:none;position:fixed;z-index:100;left:0;right:0;bottom:0;padding:6px 8px calc(6px + env(safe-area-inset-bottom));gap:4px;overflow-x:auto;background:rgba(4,12,11,.92);scrollbar-width:none}
+.mchips button{flex:none;height:30px;padding:0 10px;border:0;border-radius:10px;background:none;color:var(--ink-soft);font-size:12.5px;font-weight:500}
+.mchips button[aria-current=true]{background:rgba(190,230,215,.14);color:var(--ink)}
+
+/* ---------- the app inside the frame ---------- */
+.app{position:absolute;inset:0;overflow:hidden;font-size:15px;-webkit-user-select:none;user-select:none}
+.bg{position:absolute;inset:-4%;background:url(pool-tall.jpg) center/cover;transition:filter 1.2s var(--ease)}
+@container app (min-aspect-ratio:1/1){.bg{background-image:url(pool.jpg)}}
+.light{position:absolute;inset:0;pointer-events:none;transition:background 1.2s var(--ease),opacity 1.2s}
+.app[data-light=morning] .bg{filter:saturate(.9) brightness(1.05) hue-rotate(-8deg)}
+.app[data-light=morning] .light{background:linear-gradient(160deg,rgba(255,214,180,.22),rgba(160,200,220,.08) 60%,transparent)}
+.app[data-light=noon] .bg{filter:saturate(1.08) brightness(1.12)}
+.app[data-light=noon] .light{background:linear-gradient(170deg,rgba(255,250,220,.12),transparent 50%)}
+.app[data-light=golden] .bg{filter:sepia(.32) saturate(1.25) brightness(.98) hue-rotate(-10deg)}
+.app[data-light=golden] .light{background:linear-gradient(200deg,rgba(255,170,90,.28),rgba(200,90,60,.1) 55%,transparent)}
+.app[data-light=night] .bg{filter:brightness(.42) saturate(.7) hue-rotate(28deg)}
+.app[data-light=night] .light{background:radial-gradient(120% 80% at 70% 10%,rgba(120,140,220,.18),rgba(8,12,30,.45))}
+
+.scroll{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.scroll::-webkit-scrollbar{display:none}
+.spacer{height:46cqh}
+.cards{display:grid;gap:10px;padding:0 10px 120px;max-width:460px}
+@container app (min-aspect-ratio:1/1){.spacer{height:150px}.cards{padding:0 0 60px 40px}}
+
+.glass{border-radius:22px 28px 20px 26px;background:linear-gradient(160deg,rgba(240,230,200,.07),transparent 46%),linear-gradient(180deg,var(--glass-top),var(--glass-bottom) 60%);-webkit-backdrop-filter:blur(22px) saturate(1.3);backdrop-filter:blur(22px) saturate(1.3);box-shadow:var(--wash),0 20px 40px -26px rgba(0,0,0,.6)}
+.card{padding:16px}
+.kick{margin:0;font:600 11.5px/1.3 var(--sans);letter-spacing:.07em;text-transform:uppercase;color:var(--ink-soft)}
+.ttl{margin:6px 0 4px;font:400 23px/1.15 var(--serif)}
+.why{margin:0;color:var(--ink-soft)}
+.cta{margin-top:12px;height:44px;padding:0 18px;border:0;border-radius:15px 18px 14px 17px;background:var(--ink);color:#10241f;font-weight:600;cursor:pointer}
+.h3{margin:0 4px 8px;font:600 12.5px/1.3 var(--sans);color:var(--ink-soft)}
+.pri{display:grid;gap:5px;margin:0;padding:0;list-style:none}
+.pri li{display:flex;align-items:center;gap:10px;min-height:48px;padding:6px 8px 6px 10px;border-radius:14px 16px 13px 15px;background:var(--tile);box-shadow:var(--hair)}
+.pri .no{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;font:600 11px/1 var(--sans);color:var(--c);box-shadow:inset 0 0 0 1.5px var(--c)}
+.pri .tx{flex:1;min-width:0}.pri .tx b{display:block;font-weight:500}.pri .tx small{color:var(--ink-soft);font-size:12.5px}
+.pri .ck{flex:none;width:34px;height:34px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--c)}
+.six{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.six div{display:flex;align-items:center;gap:8px;min-height:50px;padding:6px 10px;border-radius:14px 16px 13px 15px;background:var(--tile);box-shadow:var(--hair);font-size:13.5px;font-weight:500}
+.six small{display:block;font-weight:400;color:var(--ink-soft);font-size:12px}
+.mk{width:22px;height:22px;flex:none}
+[data-p=lead]{--c:var(--lead)}[data-p=body]{--c:var(--body)}[data-p=voice]{--c:var(--voice)}[data-p=wealth]{--c:var(--wealth)}[data-p=play]{--c:var(--play)}[data-p=home]{--c:var(--home)}
+
+/* the title zone, shared by most variants */
+.head{position:absolute;left:0;right:0;top:0;z-index:4;padding:calc(14px + env(safe-area-inset-top)) 16px 0;pointer-events:none}
+.head>*{pointer-events:auto}
+.when{display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:15px 17px 14px 16px;background:rgba(4,16,14,.42);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.when .t{padding:0 10px;font-weight:500;font-size:13.5px;white-space:nowrap}
+.sw{display:flex;gap:2px;padding-left:4px;border-left:1px solid rgba(190,230,215,.12)}
+.sw button{display:grid;place-items:center;width:30px;height:30px;border:0;border-radius:10px 12px 9px 11px;background:none;cursor:pointer}
+.sw button[aria-checked=true]{background:rgba(190,230,215,.16)}
+.dot{width:12px;height:12px;border-radius:50%}
+.d-morning{background:linear-gradient(135deg,#f6d6b8,#a9c9d8)}.d-noon{background:linear-gradient(135deg,#fff6d8,#8fd0c4)}.d-golden{background:linear-gradient(135deg,#ffc77a,#d0764a)}.d-night{background:linear-gradient(135deg,#4a5c8c,#141c33)}
+.title{margin:14px 0 0;font:400 34px/1.05 var(--serif);text-shadow:0 2px 20px rgba(0,0,0,.4)}
+.title span{display:block;font:300 24px/1.15 var(--sans)}
+
+/* =========== 1. the bar that shrinks ========== */
+.v-shrink .head{padding-bottom:10px;transition:background .3s}
+.v-shrink .head .bar{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.v-shrink .title{transform-origin:0 0;will-change:transform,opacity}
+.v-shrink .mini{position:absolute;left:50%;top:calc(14px + env(safe-area-inset-top));translate:-50% 0;display:flex;align-items:center;gap:8px;height:40px;padding:0 6px 0 14px;border-radius:20px 22px 19px 21px;background:rgba(4,16,14,.62);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);opacity:0;pointer-events:none;white-space:nowrap;font-weight:500;font-size:13.5px}
+.v-shrink .mini i.dot{margin-left:2px}
+.v-shrink .mini b{font:400 15px/1 var(--serif)}
+.v-shrink .mini .go{height:30px;padding:0 10px;border:0;border-radius:11px 13px 10px 12px;background:var(--ink);color:#10241f;font-weight:600;font-size:12.5px;cursor:pointer}
+
+/* =========== 2. the FAB that grows into the menu ========== */
+.fab{position:absolute;z-index:8;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));width:60px;height:60px;border:0;border-radius:22px 26px 20px 24px;background:var(--ink);color:#10241f;cursor:pointer;
+  display:grid;place-items:center;box-shadow:0 16px 30px -12px rgba(0,0,0,.7);transition:transform .25s var(--spring)}
+.fab:active{transform:scale(.94)}
+.fab svg{transition:transform .45s var(--spring)}
+.v-grow.open .fab svg,.v-merge.open .fab svg{transform:rotate(135deg)}
+.menu{position:absolute;z-index:7;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));width:calc(100% - 20px);max-width:400px;padding:18px 16px 88px;
+  clip-path:inset(calc(100% - 74px) 6px 8px calc(100% - 74px) round 24px);opacity:0;transition:clip-path .55s var(--ease),opacity .2s .35s;pointer-events:none}
+.v-grow.open .menu,.v-merge.open .menu{clip-path:inset(0 0 0 0 round 28px);opacity:1;transition:clip-path .55s var(--ease),opacity .1s;pointer-events:auto}
+.menu>*{opacity:0;translate:0 10px;transition:opacity .25s,translate .35s var(--ease)}
+.v-grow.open .menu>*,.v-merge.open .menu>*{opacity:1;translate:0 0}
+.v-grow.open .menu>*:nth-child(2){transition-delay:.05s}.v-grow.open .menu>*:nth-child(3){transition-delay:.09s}.v-grow.open .menu>*:nth-child(4){transition-delay:.13s}.v-grow.open .menu>*:nth-child(5){transition-delay:.17s}
+.big{width:100%;display:flex;align-items:center;gap:12px;padding:14px;border:0;border-radius:18px 22px 16px 20px;background:var(--ink);color:#10241f;text-align:left;cursor:pointer}
+.big b{display:block;font:400 19px/1.1 var(--serif)}.big small{font-size:13px;opacity:.75}
+.mlab{margin:16px 4px 8px;font:600 12px/1.3 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft)}
+.cre{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+.cre button{display:grid;justify-items:center;gap:4px;padding:8px 0 6px;border:0;border-radius:13px 15px 12px 14px;background:var(--tile);box-shadow:var(--hair);cursor:pointer;font-size:10.5px;color:var(--ink-soft)}
+.cre button:hover{background:color-mix(in srgb,var(--c) 18%,var(--tile))}
+.rowb{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.rowb button{height:46px;border:0;border-radius:13px 15px 12px 14px;background:var(--tile);box-shadow:var(--hair);cursor:pointer;font-weight:500;font-size:13.5px}
+.rowb button[aria-pressed=true]{background:rgba(190,230,215,.18);box-shadow:none}
+.lightrow{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.lightrow button{display:grid;justify-items:center;gap:6px;padding:10px 0;border:0;border-radius:13px 15px 12px 14px;background:var(--tile);box-shadow:var(--hair);cursor:pointer;font-size:12px;font-weight:500}
+.lightrow button[aria-checked=true]{background:rgba(190,230,215,.18);box-shadow:none}
+.scrim{position:absolute;inset:0;z-index:6;background:rgba(2,8,7,.4);opacity:0;pointer-events:none;transition:opacity .4s}
+.open .scrim{opacity:1;pointer-events:auto}
+
+/* =========== 3 & 4. tabs that move, and hold for shortcuts ========== */
+.tabs{position:absolute;z-index:8;left:50%;translate:-50% 0;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;gap:2px;padding:5px;border-radius:26px 30px 24px 28px;background:rgba(4,16,14,.6);-webkit-backdrop-filter:blur(20px) saturate(1.3);backdrop-filter:blur(20px) saturate(1.3);box-shadow:var(--wash),0 18px 34px -16px rgba(0,0,0,.7)}
+.peb{position:absolute;top:5px;bottom:5px;left:5px;width:72px;border-radius:20px 24px 18px 22px;background:rgba(190,230,215,.16);transition:translate .5s var(--spring),width .4s var(--ease)}
+.tab{position:relative;width:72px;height:56px;display:grid;justify-items:center;align-content:center;gap:3px;border:0;background:none;cursor:pointer;color:var(--ink-soft);font-size:11px;font-weight:500;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.tab[aria-selected=true]{color:var(--ink)}
+.tab svg{width:26px;height:26px;overflow:visible}
+.tab .ring{transform-origin:12px 12px;opacity:0}
+.tab.play .ring{animation:ring 1s var(--ease)}
+.tab.play .ring.r2{animation-delay:.18s}
+@keyframes ring{0%{transform:scale(.3);opacity:.9}100%{transform:scale(1.25);opacity:0}}
+.tab.play .anc{animation:drop .9s var(--spring)}
+@keyframes drop{0%{transform:translateY(-9px) rotate(-14deg)}55%{transform:translateY(2px) rotate(8deg)}100%{transform:none}}
+.tab.play .star{animation:spin .8s var(--spring);transform-origin:12px 12px}
+@keyframes spin{0%{transform:rotate(-72deg) scale(.7)}100%{transform:none}}
+.tab.play .moon-sh{animation:wax 1s var(--ease)}
+@keyframes wax{0%{transform:translateX(0)}100%{transform:translateX(9px)}}
+.tab .hold{position:absolute;inset:3px;border-radius:18px 22px 16px 20px;box-shadow:inset 0 0 0 2px rgba(230,238,232,.5);clip-path:inset(100% 0 0 0);transition:none}
+.tab.charging .hold{clip-path:inset(0 0 0 0);transition:clip-path .45s linear}
+.shorts{position:absolute;z-index:9;bottom:calc(92px + env(safe-area-inset-bottom));display:grid;gap:6px;width:220px;padding:8px;opacity:0;translate:0 14px;scale:.92;transform-origin:50% 100%;pointer-events:none;transition:opacity .2s,translate .35s var(--spring),scale .35s var(--spring)}
+.shorts.on{opacity:1;translate:0 0;scale:1;pointer-events:auto}
+.shorts p{margin:2px 6px 4px;font:600 11.5px/1.3 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft)}
+.shorts button{display:flex;align-items:center;gap:10px;height:46px;padding:0 12px;border:0;border-radius:13px 15px 12px 14px;background:var(--tile);box-shadow:var(--hair);text-align:left;cursor:pointer;font-weight:500;transition:background .15s,transform .15s}
+.shorts button.hot{background:rgba(190,230,215,.22);box-shadow:none;transform:scale(1.03)}
+.screen-tag{position:absolute;z-index:3;left:16px;top:calc(110px + env(safe-area-inset-top));padding:6px 10px;border-radius:10px;background:rgba(4,16,14,.5);font-size:12.5px;color:var(--ink-soft)}
+
+/* =========== 5. the creature dock ========== */
+.dock{position:absolute;z-index:8;left:50%;translate:-50% 0;bottom:calc(16px + env(safe-area-inset-bottom));display:flex;align-items:flex-end;gap:4px;padding:8px 10px;border-radius:26px 30px 24px 28px;background:rgba(4,16,14,.6);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:var(--wash);touch-action:none}
+.dock button{position:relative;width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:15px 17px 14px 16px;background:color-mix(in srgb,var(--c) 14%,transparent);cursor:pointer;transform-origin:50% 100%;transition:transform .18s var(--ease),margin .18s var(--ease)}
+.dock button img{width:24px;height:24px;pointer-events:none}
+.dock button i{position:absolute;bottom:-5px;left:50%;translate:-50% 0;width:5px;height:5px;border-radius:50%;background:var(--c)}
+.dock button i.rest{background:none;box-shadow:inset 0 0 0 1.2px var(--c)}
+.dock .sep{width:1px;align-self:stretch;margin:4px 4px;background:rgba(190,230,215,.12)}
+.dock .plus{background:var(--ink);color:#10241f}
+.bubble{position:absolute;z-index:9;padding:8px 12px;border-radius:13px 15px 12px 14px;background:rgba(4,16,14,.82);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);white-space:nowrap;pointer-events:none;opacity:0;translate:-50% 0;transition:opacity .15s}
+.bubble.on{opacity:1}
+.bubble b{display:block;font:400 16px/1.15 var(--serif)}.bubble small{color:var(--ink-soft);font-size:12px}
+
+/* =========== 6. the tide line ========== */
+.tl{position:absolute;z-index:8;left:14px;right:14px;top:calc(14px + env(safe-area-inset-top));height:58px;padding:0 14px;border-radius:20px 24px 18px 22px;background:rgba(4,16,14,.5);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);touch-action:none;cursor:grab}
+.tl:active{cursor:grabbing}
+.tl .track{position:absolute;left:14px;right:14px;top:36px;height:2px;border-radius:1px;background:linear-gradient(90deg,#141c33 0%,#4a5c8c 18%,#f6d6b8 27%,#fff6d8 45%,#ffe9b0 62%,#ffc77a 70%,#d0764a 77%,#4a5c8c 84%,#141c33 100%)}
+.tl .tick{position:absolute;top:30px;width:1px;height:14px;background:rgba(230,238,232,.25)}
+.tl .tlab{position:absolute;top:44px;translate:-50% 0;font-size:10.5px;color:var(--ink-soft);white-space:nowrap}
+.tl .knob{position:absolute;top:24px;width:26px;height:26px;margin-left:-13px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fffbe8,#ffd58a 60%,#e39a4a);box-shadow:0 0 18px 4px rgba(255,210,140,.45);transition:box-shadow .3s}
+.tl .knob.moon{background:radial-gradient(circle at 40% 35%,#eef2ff,#aab6e0 70%);box-shadow:0 0 16px 3px rgba(170,182,224,.4)}
+.tl .readout{position:absolute;left:14px;top:7px;font-weight:500;font-size:13.5px}
+.tl .readout span{color:var(--ink-soft);font-weight:400}
+
+/* =========== 7. pull a line to check in ========== */
+.line{position:absolute;z-index:5;left:50%;top:0;width:2px;margin-left:-1px;height:0;background:linear-gradient(rgba(200,180,138,.0),rgba(200,180,138,.8));pointer-events:none}
+.bob{position:absolute;z-index:5;left:50%;width:30px;height:30px;margin-left:-15px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#e2f2ec,#9fcfcf 55%,#3f8ea6);box-shadow:0 6px 14px -6px rgba(0,0,0,.6),inset 0 0 0 1.5px rgba(200,180,138,.7);pointer-events:none;top:-40px}
+.pullhint{position:absolute;z-index:5;left:50%;translate:-50% 0;padding:7px 12px;border-radius:12px;background:rgba(4,16,14,.6);font-size:13px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .2s}
+.ci{position:absolute;z-index:9;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:420px;margin:0 auto;padding:18px;translate:0 110%;transition:translate .55s var(--spring)}
+.ci.on{translate:0 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.chips button{height:38px;padding:0 13px;border:0;border-radius:12px 14px 11px 13px;background:var(--tile);box-shadow:var(--hair);cursor:pointer;font-size:13.5px;font-weight:500}
+.chips button[aria-pressed=true]{background:color-mix(in srgb,var(--c,#cfe9dd) 30%,transparent);box-shadow:none}
+
+/* =========== 0. the merge: a + for doing, a pill for when ========== */
+.v-merge .head{padding-top:calc(52px + env(safe-area-inset-top))}
+.pill{position:absolute;left:16px;top:calc(12px + env(safe-area-inset-top));z-index:10;display:inline-flex;align-items:center;gap:10px;height:44px;padding:0 14px 0 12px;border:0;border-radius:16px 19px 15px 18px;background:rgba(4,16,14,.32);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);cursor:pointer;color:var(--ink);transition:opacity .2s,background .3s}
+.v-merge.top-open .pill{background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.pill .num{font:900 19px/1 var(--dot);letter-spacing:.02em}
+.pill .ap{font:600 11px/1 var(--sans);color:var(--ink-soft);margin-left:-6px}
+.pill .day{font:500 13.5px/1 var(--sans);color:var(--ink-soft)}
+.pill .sun{width:14px;height:14px;border-radius:50%;flex:none}
+.pill .chev{width:14px;height:14px;color:var(--ink-soft);transition:rotate .35s var(--ease)}
+.v-merge.top-open .pill .chev{rotate:180deg}
+.topm{position:absolute;z-index:8;left:10px;right:10px;top:calc(8px + env(safe-area-inset-top));max-width:420px;padding:58px 16px 12px;border-radius:20px 24px 18px 22px;
+  background:rgba(4,16,14,.58);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+  clip-path:inset(4px calc(100% - 250px) calc(100% - 52px) 6px round 16px);opacity:0;transition:clip-path .5s var(--ease),opacity .2s .3s;pointer-events:none}
+.v-merge.top-open .topm{clip-path:inset(0 0 0 0 round 20px);opacity:1;transition:clip-path .5s var(--ease),opacity .1s;pointer-events:auto}
+.topm>*{opacity:0;transition:opacity .2s}
+.v-merge.top-open .topm>*{opacity:1;transition:opacity .3s .12s}
+.tlrow{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:28px;margin-bottom:4px}
+.tlrow .pv{font-size:12.5px;color:var(--ink-soft)}
+.tlrow .now{height:28px;padding:0 10px;border:0;border-radius:9px 11px 8px 10px;background:rgba(190,230,215,.1);font:500 12px/1 var(--sans);cursor:pointer}
+.tl2{position:relative;height:52px;margin:0 6px;touch-action:none;cursor:grab}
+.tl2 .track{position:absolute;left:0;right:0;top:14px;height:3px;border-radius:2px;background:linear-gradient(90deg,#141c33 0%,#4a5c8c 18%,#f6d6b8 27%,#fff6d8 45%,#ffe9b0 62%,#ffc77a 70%,#d0764a 77%,#4a5c8c 84%,#141c33 100%)}
+.tl2 .tick{position:absolute;top:9px;width:1px;height:13px;background:rgba(230,238,232,.28)}
+.tl2 .tlab{position:absolute;top:30px;translate:-50% 0;font-size:11.5px;color:var(--ink-soft);white-space:nowrap;cursor:pointer}
+.tl2 .tlab.on{color:var(--ink);font-weight:600}
+.tl2 .knob{position:absolute;top:2px;width:26px;height:26px;margin-left:-13px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fffbe8,#ffd58a 60%,#e39a4a);box-shadow:0 0 16px 3px rgba(255,210,140,.45)}
+.tl2 .knob.moon{background:radial-gradient(circle at 40% 35%,#eef2ff,#aab6e0 70%);box-shadow:0 0 14px 3px rgba(170,182,224,.4)}
+.quiet{display:flex;gap:4px;margin-top:8px;padding-top:8px;border-top:1px solid rgba(190,230,215,.08)}
+.quiet button{height:32px;padding:0 10px;border:0;border-radius:10px 12px 9px 11px;background:none;color:var(--ink-soft);font:500 13px/1 var(--sans);cursor:pointer}
+.quiet button:hover{color:var(--ink);background:rgba(190,230,215,.06)}
+.quiet .tog[aria-pressed=true]{color:var(--ink);background:rgba(190,230,215,.12)}
+.quiet .tog[aria-pressed=true]::before{content:"";display:inline-block;width:6px;height:6px;margin-right:6px;border-radius:50%;background:#6fca95;vertical-align:1px}
+.quiet .meet{margin-left:auto;width:auto;margin-top:0;box-shadow:none}
+/* while the light is being previewed, the cards step back so the pool shows */
+.v-merge .scroll,.v-merge .head{transition:opacity .45s var(--ease),translate .55s var(--ease)}
+.v-merge.top-open .scroll{opacity:.08;translate:0 40px;pointer-events:none}
+.v-merge.top-open .head{opacity:0}
+.v-merge.top-open .pill .num{font-size:22px}
+.v-merge .pill .num{transition:font-size .35s var(--ease)}
+.v-merge .menu{padding-bottom:86px}
+.v-merge .cre button{padding:10px 0 8px;font-size:11px}
+.v-merge .cre button i{width:5px;height:5px;border-radius:50%;background:var(--c)}
+.v-merge .cre button i.rest{background:none;box-shadow:inset 0 0 0 1.2px var(--c)}
+.v-merge .scrim{z-index:7}
+.v-merge.top-open .scrim{opacity:0;pointer-events:auto}
+.v-merge .fab{z-index:9}
+.v-merge.top-open .fab{opacity:0;pointer-events:none}
+.v-merge.open .pill{opacity:.35;pointer-events:none}
+.badge{position:absolute;top:-3px;right:-3px;width:13px;height:13px;border-radius:50%;background:#e3805f;box-shadow:0 0 0 3px rgba(10,26,24,.9)}
+
+/* =========== desktop: the same patterns, placed for a wide screen ========== */
+@container app (min-aspect-ratio:1/1){
+  .title{font-size:44px}.title span{font-size:30px}
+  .head{padding:22px 32px 0}
+  .tabs{left:20px;top:50%;bottom:auto;translate:0 -50%;flex-direction:column}
+  .peb{left:5px;right:5px;top:5px;width:auto;height:56px;bottom:auto}
+  .shorts{left:110px!important;bottom:auto!important;transform-origin:0 50%}
+  .v-tabs .cards,.v-hold .cards{padding-left:120px}
+  .v-tabs .head,.v-hold .head{padding-left:120px}
+  .fab{right:28px;bottom:28px}
+  .menu{right:20px;bottom:20px;width:400px}
+  .tl{left:50%;right:auto;width:560px;translate:-50% 0}
+  .v-merge .head{padding-top:72px}
+  .v-merge .pill{left:32px;top:22px}
+  .v-merge .spacer{height:200px}
+  .topm{left:22px;right:auto;width:460px;top:14px}
+  .ci{left:auto;right:28px;bottom:28px;width:420px}
+  .screen-tag{left:120px;top:140px}
+}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important;animation-duration:.01s!important}}
+</style>
+</head>
+<body>
+<div class="lab">
+  <aside class="side">
+    <h1>Nav lab</h1>
+    <p>Seven ways to move around Tidepool. Each one is live. Try it in the frame.</p>
+    <ul class="vlist" id="vlist"></ul>
+    <div class="note" id="note"></div>
+  </aside>
+  <main class="stage" id="stage">
+    <div class="sizes" role="group" aria-label="Frame"><button type="button" data-s="phone" aria-pressed="true">Phone</button><button type="button" data-s="desk" aria-pressed="false">Desktop</button></div>
+    <div class="holder"><div class="frame" id="frame"><div class="app" id="app" data-light="noon"></div></div></div>
+  </main>
+</div>
+<nav class="mchips" id="mchips" aria-label="Variants"></nav>
+
+<script>
+const P = ['lead', 'body', 'voice', 'wealth', 'play', 'home'];
+const NAME = { lead: 'Leadership', body: 'Strong body', voice: 'My voice', wealth: 'Quiet wealth', play: 'Connection and play', home: 'Home and harbor' };
+const CRE = { lead: 'Sea star', body: 'Sea palm', voice: 'Octopus', wealth: 'Abalone', play: 'Anemone', home: 'Hermit crab' };
+const FILE = { lead: 'sea-star', body: 'sea-palm', voice: 'octopus', wealth: 'abalone', play: 'anemone', home: 'hermit-crab' };
+const LOOK = { lead: 'Thriving', body: 'Thriving', voice: 'Tended', wealth: 'Tended', play: 'Resting', home: 'Steady' };
+const LIGHTS = [['morning', 'Morning', '7:30 AM'], ['noon', 'Noon', '12:30 PM'], ['golden', 'Golden', '5:30 PM'], ['night', 'Night', '9:30 PM']];
+const mk = (k, s = 22) => `<img class="mk" src="creatures/${FILE[k]}.svg" alt="" width="${s}" height="${s}">`;
+const PLUS = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+const app = document.getElementById('app');
+let light = 'noon', cleanup = null, cleanupPull = null;
+
+function setLight(l) {
+  light = l; app.dataset.light = l;
+  app.querySelectorAll('[data-l]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.l === l)));
+  app.querySelectorAll('.t-time').forEach(e => e.textContent = LIGHTS.find(x => x[0] === l)[2]);
+}
+const when = () => `<div class="when"><span class="t">Sun 26 Dec · <span class="t-time">${LIGHTS.find(x => x[0] === light)[2]}</span></span><div class="sw" role="radiogroup" aria-label="Light">${LIGHTS.map(([id, t]) => `<button type="button" role="radio" data-l="${id}" aria-label="${t}" aria-checked="${id === light}"><i class="dot d-${id}"></i></button>`).join('')}</div></div>`;
+const title = () => `<h2 class="title">Quiet week.<span>Small moves count.</span></h2>`;
+const cards = () => `<div class="spacer"></div><div class="cards">
+  <article class="glass card"><p class="kick">Next step · No. 3</p><h3 class="ttl">Book one honest one-to-one</h3><p class="why">Fifteen minutes is enough.</p><button class="cta" type="button">Mark done</button></article>
+  <section class="glass card"><p class="h3">This week</p><ol class="pri">${[['voice', 'Close the year gently', 'Done Saturday'], ['lead', 'Run the design review', 'Starts Monday'], ['wealth', 'Money ritual on Sunday', 'Starts Monday']].map(([k, t, s], i) => `<li data-p="${k}"><span class="no">${i + 1}</span><span class="tx"><b>${t}</b><small>${s}</small></span><span class="ck"></span></li>`).join('')}</ol></section>
+  <section class="glass card"><p class="h3">The six</p><div class="six">${P.map(k => `<div data-p="${k}">${mk(k)}<span>${NAME[k]}<small>${LOOK[k]}</small></span></div>`).join('')}</div></section>
+  <section class="glass card"><p class="h3">Traces this week</p><p class="why">Wrote the year-end team notes. Two strength sessions. A long walk with Rue. Moved the essay one stage forward.</p></section>
+</div>`;
+function wireLight(root = app) { root.querySelectorAll('[data-l]').forEach(b => b.onclick = e => { e.stopPropagation(); setLight(b.dataset.l); }); }
+const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
+
+// ---------------- the variants ----------------
+const V = [
+ { id: 'merge', name: 'Do and when', sub: 'The + and the tide line, together',
+   note: '<h2>Do and when</h2><p>Two doors, each with one job.</p><p><b>The + is for doing.</b> It opens into Check in, the main move, and the six creatures, so you can tend one straight away. A dot on the + says today\'s check-in is still open.</p><p><b>The time pill is for when.</b> Tap it and it opens down into the big dot clock and the tide line. Drag the sun to preview the light, which is mostly for the demo, with Back to now beside it. Small day, Still and Meet the six live here too, out of the daily menu.</p><p>Both grow out of the thing you tapped and fold back into it.</p>',
+   mount() {
+     const H0 = { morning: 7.5, noon: 12.5, golden: 17.5, night: 21.5 };
+     app.innerHTML = `<div class="bg"></div><div class="light"></div><div class="scroll">${cards()}</div>
+       <header class="head">${title()}</header><button type="button" class="pill" aria-expanded="false" aria-label="Time, light and day settings"><i class="sun"></i><span class="day">Sun 26 Dec</span><span class="num t-n"></span><span class="ap t-ap"></span><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6l4 4 4-4"/></svg></button>
+       <div class="scrim"></div>
+       <div class="topm" role="dialog" aria-label="Time, light and day">
+         <div class="tlrow"><span class="pv t-lt"></span><button type="button" class="now">Back to now</button></div>
+         <div class="tl2" role="slider" tabindex="0" aria-label="Preview the light" aria-valuemin="0" aria-valuemax="24"><div class="track"></div>
+           ${[[7.5, 'morning', 'Morning'], [12.5, 'noon', 'Noon'], [17.5, 'golden', 'Golden'], [21.5, 'night', 'Night']].map(([h, id, t]) => `<i class="tick" style="left:${h / 24 * 100}%"></i><span class="tlab" data-h="${h}" data-id="${id}" style="left:${h / 24 * 100}%">${t}</span>`).join('')}<div class="knob"></div></div>
+         <div class="quiet"><button type="button" class="tog" aria-pressed="false">Small day</button><button type="button" class="tog" aria-pressed="false">Still</button><button type="button" class="meet">Meet the six</button></div>
+       </div>
+       <div class="menu glass" role="dialog" aria-label="Check in or tend one">
+         <button class="big" type="button">${PLUS}<span><b>Check in</b><small>Across all six, about a minute</small></span></button>
+         <div><p class="mlab">Tend one</p><div class="cre">${P.map(k => `<button type="button" data-p="${k}" aria-label="Tend ${NAME[k]}">${mk(k, 26)}${CRE[k].split(' ').pop()}<i class="${LOOK[k] === 'Resting' ? 'rest' : ''}"></i></button>`).join('')}</div></div>
+       </div>
+       <button class="fab" type="button" aria-expanded="false" aria-label="Check in or tend one. Today's check-in is still open">${PLUS}<i class="badge"></i></button>
+       <div class="screen-tag" hidden></div>`;
+     const fab = app.querySelector('.fab'), pill = app.querySelector('.pill'), tag = app.querySelector('.screen-tag');
+     const setOpen = on => { app.classList.toggle('open', on); fab.setAttribute('aria-expanded', on); if (on) setTop(false); };
+     const setTop = on => { app.classList.toggle('top-open', on); pill.setAttribute('aria-expanded', on); if (on) setOpen(false); };
+     fab.onclick = () => setOpen(!app.classList.contains('open'));
+     pill.onclick = () => setTop(!app.classList.contains('top-open'));
+     app.querySelector('.scrim').onclick = () => { setOpen(false); setTop(false); };
+     const say = t => { tag.hidden = false; tag.textContent = t; clearTimeout(say.h); say.h = setTimeout(() => tag.hidden = true, 1600); };
+     app.querySelector('.menu .big').onclick = () => { setOpen(false); say('Opens the check-in'); };
+     app.querySelectorAll('.menu .cre button').forEach(b => b.onclick = () => { setOpen(false); say(`Opens ${NAME[b.dataset.p]}, ready to tend`); });
+     app.querySelectorAll('.tog').forEach(b => b.onclick = () => b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')));
+     app.querySelector('.meet').onclick = () => { setTop(false); say('Opens Meet the six'); };
+     // the tide line
+     const tl = app.querySelector('.tl2'), knob = tl.querySelector('.knob'), sun = pill.querySelector('.sun');
+     let h = H0[light]; const NOW = 12.5;
+     const th = x => x < 5 || x >= 19 ? 'night' : x < 8 ? 'morning' : x < 16 ? 'noon' : 'golden';
+     const SUN = { morning: 'linear-gradient(135deg,#f6d6b8,#a9c9d8)', noon: 'linear-gradient(135deg,#fff6d8,#ffd58a)', golden: 'linear-gradient(135deg,#ffc77a,#d0764a)', night: 'linear-gradient(135deg,#aab6e0,#4a5c8c)' };
+     const draw = () => {
+       const H = Math.floor(h) % 24, M = Math.floor((h - H) * 60 / 5) * 5 % 60, n = `${(H % 12) || 12}:${String(M).padStart(2, '0')}`, ap = H < 12 ? 'AM' : 'PM', l = th(h);
+       app.querySelectorAll('.t-n').forEach(e => e.textContent = n); app.querySelectorAll('.t-ap').forEach(e => e.textContent = ap);
+       app.querySelector('.t-lt').textContent = Math.abs(h - NOW) < .01 ? 'Now. Drag the sun to preview the light.' : 'Previewing the light';
+       app.querySelector('.now').hidden = Math.abs(h - NOW) < .01;
+       knob.style.left = (h / 24 * 100) + '%'; knob.classList.toggle('moon', l === 'night'); sun.style.background = SUN[l];
+       tl.querySelectorAll('.tlab').forEach(x => x.classList.toggle('on', x.dataset.id === l));
+       tl.setAttribute('aria-valuenow', h.toFixed(2)); tl.setAttribute('aria-valuetext', `${n} ${ap}`);
+       if (l !== light) setLight(l);
+     };
+     const at = e => { const r = tl.getBoundingClientRect(); return Math.max(0, Math.min(23.92, (e.clientX - r.left) / r.width * 24)); };
+     let drag = false;
+     tl.onpointerdown = e => { if (e.target.classList.contains('tlab')) return; drag = true; tl.setPointerCapture(e.pointerId); h = at(e); draw(); };
+     tl.onpointermove = e => { if (!drag) return; let x = at(e); for (const s of [7.5, 12.5, 17.5, 21.5]) if (Math.abs(x - s) < .4) { if (Math.abs(h - s) >= .01) buzz(6); x = s; } h = x; draw(); };
+     tl.onpointerup = () => drag = false;
+     tl.querySelectorAll('.tlab').forEach(x => x.onclick = () => { h = +x.dataset.h; draw(); });
+     tl.onkeydown = e => { if (e.key === 'ArrowRight') { h = Math.min(23.9, h + .25); draw(); } if (e.key === 'ArrowLeft') { h = Math.max(0, h - .25); draw(); } };
+     app.querySelector('.now').onclick = () => { h = NOW; draw(); };
+     draw();
+     const esc = e => { if (e.key === 'Escape') { setOpen(false); setTop(false); } }; addEventListener('keydown', esc); return () => removeEventListener('keydown', esc);
+   } },
+ { id: 'shrink', name: 'The bar that shrinks', sub: 'Scroll, and the title folds into a pill',
+   note: '<h2>The bar that shrinks</h2><p>At the top, the date, time, light and headline are all there. <b>Scroll</b> and the headline fades as the date and time fold into one small pill, which carries your next step with a button.</p><p>Good for: phones, where the headline takes a third of the screen. On desktop it hardly moves, since there is room.</p>',
+   mount() {
+     app.innerHTML = `<div class="bg"></div><div class="light"></div><div class="scroll">${cards()}</div>
+       <header class="head"><div class="bar">${when()}</div>${title()}</header>
+       <div class="mini" aria-hidden="true"><i class="dot d-${light}"></i><span class="t-time"></span><b>Quiet week.</b><button class="go" type="button" tabindex="-1">Next step</button></div>`;
+     setLight(light); wireLight();
+     const sc = app.querySelector('.scroll'), t = app.querySelector('.title'), bar = app.querySelector('.bar'), mini = app.querySelector('.mini');
+     const f = () => { const y = sc.scrollTop, k = Math.min(1, y / 160);
+       t.style.transform = `translateY(${-y * .35}px) scale(${1 - .25 * k})`; t.style.opacity = 1 - k * 1.3;
+       bar.style.opacity = 1 - Math.min(1, Math.max(0, (y - 90) / 50)); bar.style.pointerEvents = y > 110 ? 'none' : '';
+       const m = Math.min(1, Math.max(0, (y - 110) / 50)); mini.style.opacity = m; mini.style.translate = `-50% ${(1 - m) * -8}px`; mini.style.pointerEvents = m > .5 ? 'auto' : 'none'; };
+     sc.addEventListener('scroll', f, { passive: true }); f();
+     mini.onclick = () => sc.scrollTo({ top: 0, behavior: 'smooth' });
+   } },
+ { id: 'grow', name: 'The button that grows', sub: 'A + that opens into the whole menu',
+   note: '<h2>The button that grows</h2><p>One button, bottom right. <b>Tap</b> it and it opens out into everything else you can do: check in across all six, open one creature, small day, the light, Still, Meet the six.</p><p>The menu grows from the button itself, so you always know where it came from and where it goes back to.</p>',
+   mount() {
+     app.innerHTML = `<div class="bg"></div><div class="light"></div><div class="scroll">${cards()}</div><header class="head">${when()}${title()}</header>
+       <div class="scrim"></div>
+       <div class="menu glass" role="dialog" aria-label="What else">
+         <button class="big" type="button">${PLUS}<span><b>Check in</b><small>Across all six, about a minute</small></span></button>
+         <div><p class="mlab">Tend one</p><div class="cre">${P.map(k => `<button type="button" data-p="${k}">${mk(k, 24)}${CRE[k].split(' ').pop()}</button>`).join('')}</div></div>
+         <div><p class="mlab">Today</p><div class="rowb"><button type="button" aria-pressed="false" class="tg">Small day</button><button type="button" aria-pressed="false" class="tg">Still</button><button type="button">Meet the six</button></div></div>
+         <div><p class="mlab">Light</p><div class="lightrow" role="radiogroup">${LIGHTS.map(([id, t]) => `<button type="button" role="radio" data-l="${id}" aria-checked="${id === light}"><i class="dot d-${id}"></i>${t}</button>`).join('')}</div></div>
+       </div>
+       <button class="fab" type="button" aria-expanded="false" aria-label="What else can I do">${PLUS}</button>`;
+     setLight(light); wireLight();
+     const fab = app.querySelector('.fab'), set = on => { app.classList.toggle('open', on); fab.setAttribute('aria-expanded', on); };
+     fab.onclick = () => set(!app.classList.contains('open'));
+     app.querySelector('.scrim').onclick = () => set(false);
+     app.querySelectorAll('.tg').forEach(b => b.onclick = () => b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')));
+     const esc = e => { if (e.key === 'Escape') set(false); }; addEventListener('keydown', esc); return () => removeEventListener('keydown', esc);
+   } },
+ { id: 'tabs', name: 'Tabs that move', sub: 'Each icon acts out what it is',
+   note: '<h2>Tabs that move</h2><p>Four places: <b>Pool, Week, Six, Year</b>. Each icon does its own small thing when you tap it. The pool ripples, the anchor drops and sways, the sea star spins, the moon fills.</p><p>A soft pebble slides to the tab you picked. On desktop the bar stands up as a rail on the left.</p>',
+   mount() { return tabsMount(false); } },
+ { id: 'hold', name: 'Hold for shortcuts', sub: 'Press and hold a tab',
+   note: '<h2>Hold for shortcuts</h2><p>Same tabs. <b>Press and hold</b> one and its shortcuts rise above it. Slide your finger onto one and let go, or just tap it.</p><p><b>Pool:</b> the four lights. <b>Week:</b> mark one of your three done. <b>Six:</b> jump to a creature. <b>Year:</b> full moon or the compass.</p><p>A ring fills as you hold, so you can see it coming. Tap still just switches tabs.</p>',
+   mount() { return tabsMount(true); } },
+ { id: 'dock', name: 'The creature dock', sub: 'Slide across the six to peek',
+   note: '<h2>The creature dock</h2><p>The six live in a dock at the bottom. <b>Slide</b> your finger (or mouse) across and each one swells as you pass, with its name and how it\'s doing. Let go on one to open it.</p><p>The + at the end checks in across all six. Each creature\'s dot shows its state, filled when tended.</p>',
+   mount() {
+     app.innerHTML = `<div class="bg"></div><div class="light"></div><div class="scroll">${cards()}</div><header class="head">${when()}${title()}</header>
+       <div class="bubble"><b></b><small></small></div>
+       <div class="dock" role="toolbar" aria-label="The six">${P.map(k => `<button type="button" data-p="${k}" aria-label="${NAME[k]}, ${LOOK[k]}">${mk(k, 24)}<i class="${LOOK[k] === 'Resting' ? 'rest' : ''}"></i></button>`).join('')}<span class="sep"></span><button type="button" class="plus" aria-label="Check in across all six">${PLUS}</button></div>
+       <div class="screen-tag" hidden></div>`;
+     setLight(light); wireLight();
+     const dock = app.querySelector('.dock'), bs = [...dock.querySelectorAll('button[data-p]')], bub = app.querySelector('.bubble'), tag = app.querySelector('.screen-tag');
+     let down = false, hot = null;
+     const mag = x => { if (x == null) { bs.forEach(b => { b.style.transform = ''; b.style.margin = ''; }); bub.classList.remove('on'); hot = null; return; }
+       let best = null, bd = 1e9; bs.forEach(b => { const r = b.getBoundingClientRect(), c = r.left + r.width / 2, d = Math.abs(x - c), s = 1 + .7 * Math.max(0, 1 - d / 90); b.style.transform = `scale(${s})`; b.style.margin = `0 ${(s - 1) * 10}px`; if (d < bd) { bd = d; best = b; } });
+       if (best !== hot) { hot = best; if (down) buzz(6); }
+       const fr = app.getBoundingClientRect(), r = hot.getBoundingClientRect(), k = hot.dataset.p, sc = fr.width / app.offsetWidth;
+       bub.querySelector('b').textContent = NAME[k]; bub.querySelector('small').textContent = `${CRE[k]} · ${LOOK[k]}`;
+       bub.style.left = ((r.left + r.width / 2 - fr.left) / sc) + 'px'; bub.style.top = ((r.top - fr.top) / sc - 64) + 'px'; bub.classList.add('on'); };
+     const open = k => { tag.hidden = false; tag.textContent = `Opens ${NAME[k]}`; setTimeout(() => tag.hidden = true, 1600); };
+     dock.onpointerdown = e => { if (e.target.closest('.plus')) return; down = true; dock.setPointerCapture(e.pointerId); mag(e.clientX); };
+     dock.onpointermove = e => { if (down || e.pointerType === 'mouse') mag(e.clientX); };
+     dock.onpointerup = e => { if (!down) return; down = false; if (hot) open(hot.dataset.p); mag(null); };
+     dock.onpointerleave = e => { if (!down) mag(null); };
+     dock.querySelector('.plus').onclick = () => { tag.hidden = false; tag.textContent = 'Opens the check-in'; setTimeout(() => tag.hidden = true, 1600); };
+   } },
+ { id: 'tide', name: 'The tide line', sub: 'Date, time and light on one line',
+   note: '<h2>The tide line</h2><p>Date, time and light become one thing: a line across the day with the sun on it. <b>Drag</b> the sun and the pool\'s light follows, snapping softly to morning, noon, golden and night. At night the sun becomes the moon.</p><p>It answers "connect the date and time" by making them the same control.</p>',
+   mount() {
+     app.innerHTML = `<div class="bg"></div><div class="light"></div><div class="scroll">${cards()}</div>
+       <header class="head" style="padding-top:calc(86px + env(safe-area-inset-top))">${title()}</header>
+       <div class="tl" role="slider" tabindex="0" aria-label="Time of day" aria-valuemin="0" aria-valuemax="24"><div class="readout">Sun 26 Dec · <b class="tt"></b> <span class="tn"></span></div><div class="track"></div>
+       ${[[7.5, 'Morning'], [12.5, 'Noon'], [17.5, 'Golden'], [21.5, 'Night']].map(([h, t]) => `<i class="tick" style="left:calc(14px + (100% - 28px) * ${h / 24})"></i><span class="tlab" style="left:calc(14px + (100% - 28px) * ${h / 24})">${t}</span>`).join('')}<div class="knob"></div></div>`;
+     setLight(light);
+     const tl = app.querySelector('.tl'), knob = tl.querySelector('.knob'), tt = tl.querySelector('.tt'), tn = tl.querySelector('.tn');
+     let h = { morning: 7.5, noon: 12.5, golden: 17.5, night: 21.5 }[light];
+     const fmt = x => { const H = Math.floor(x) % 24, M = Math.round((x - Math.floor(x)) * 60 / 5) * 5 % 60; return `${(H % 12) || 12}:${String(M).padStart(2, '0')} ${H < 12 ? 'AM' : 'PM'}`; };
+     const th = x => x < 5 || x >= 19 ? 'night' : x < 8 ? 'morning' : x < 16 ? 'noon' : 'golden';
+     const draw = () => { knob.style.left = `calc(14px + (100% - 28px) * ${h / 24})`; tt.textContent = fmt(h); const l = th(h); tn.textContent = '· ' + LIGHTS.find(x => x[0] === l)[1]; knob.classList.toggle('moon', l === 'night'); tl.setAttribute('aria-valuenow', h.toFixed(1)); tl.setAttribute('aria-valuetext', fmt(h)); if (l !== light) setLight(l); };
+     const at = e => { const r = tl.getBoundingClientRect(); return Math.max(0, Math.min(23.99, (e.clientX - r.left - 14 * r.width / tl.offsetWidth) / (r.width - 28 * r.width / tl.offsetWidth) * 24)); };
+     let drag = false;
+     tl.onpointerdown = e => { drag = true; tl.setPointerCapture(e.pointerId); h = at(e); draw(); };
+     tl.onpointermove = e => { if (!drag) return; let x = at(e); for (const s of [7.5, 12.5, 17.5, 21.5]) if (Math.abs(x - s) < .35) x = s; h = x; draw(); };
+     tl.onpointerup = () => drag = false;
+     tl.onkeydown = e => { if (e.key === 'ArrowRight') { h = Math.min(23.9, h + .5); draw(); } if (e.key === 'ArrowLeft') { h = Math.max(0, h - .5); draw(); } };
+     draw();
+   } },
+ { id: 'pull', name: 'Pull a line', sub: 'Pull the pool down to check in',
+   note: '<h2>Pull a line</h2><p>From the top of the page, <b>pull down</b> on the pool. A float drops in on a line. Pull far enough and it bobs, let go and the check-in rises from below.</p><p>It\'s the pull-to-refresh gesture, made into the planner\'s own move: dropping a line into the water to see what\'s there.</p><p>On desktop, the same check-in sits behind a + in the corner.</p>',
+   mount() {
+     app.innerHTML = `<div class="bg"></div><div class="light"></div><div class="line"></div><div class="bob"></div><div class="pullhint">Pull to check in</div><div class="scroll">${cards()}</div><header class="head">${when()}${title()}</header>
+       <div class="scrim"></div>
+       <div class="ci glass" role="dialog" aria-label="Check in"><p class="kick">Check in</p><h3 class="ttl">What happened today?</h3><div class="chips">${[['body', 'Strength session'], ['voice', '15 minutes writing'], ['play', 'Walk with Rue'], ['lead', 'Mentored someone'], ['wealth', 'Looked at spending'], ['home', 'Fixed something']].map(([k, t]) => `<button type="button" data-p="${k}" aria-pressed="false">${t}</button>`).join('')}</div><button class="cta done" type="button">Done</button></div>`;
+     setLight(light); wireLight();
+     const sc = app.querySelector('.scroll'), line = app.querySelector('.line'), bob = app.querySelector('.bob'), hint = app.querySelector('.pullhint'), ci = app.querySelector('.ci');
+     let y0 = null, pulled = 0, armed = false;
+     const show = d => { pulled = d; const L = Math.min(260, d * .8); line.style.height = L + 'px'; bob.style.top = (L > 0 ? L - 10 : -40) + 'px'; hint.style.top = (L + 30) + 'px'; hint.style.opacity = d > 20 ? 1 : 0; const a = L > 150; if (a !== armed) { armed = a; if (a) buzz(10); hint.textContent = a ? 'Let go to check in' : 'Pull to check in'; } sc.style.transform = `translateY(${L * .5}px)`; };
+     const settle = () => { line.style.transition = bob.style.transition = sc.style.transition = 'all .5s cubic-bezier(.34,1.4,.5,1)'; show(0); setTimeout(() => { line.style.transition = bob.style.transition = sc.style.transition = ''; }, 520); };
+     const openCi = on => { ci.classList.toggle('on', on); app.classList.toggle('open', on); };
+     const pd = e => { if (e.target.closest('button, .ci, .when') || ci.classList.contains('on')) return; if (sc.scrollTop <= 0) y0 = e.clientY; };
+     const pm = e => { if (y0 == null) return; const d = (e.clientY - y0) / (app.getBoundingClientRect().height / app.offsetHeight); if (d > 4) { try { app.setPointerCapture(e.pointerId); } catch (_) {} e.preventDefault(); show(d); } else if (d < -6) y0 = null; };
+     const end = () => { if (y0 == null) return; y0 = null; const go = armed; settle(); armed = false; if (go) setTimeout(() => openCi(true), 200); };
+     app.addEventListener('pointerdown', pd); app.addEventListener('pointermove', pm); app.addEventListener('pointerup', end); app.addEventListener('pointercancel', end);
+     sc.style.touchAction = 'pan-y';
+     cleanupPull = () => { app.removeEventListener('pointerdown', pd); app.removeEventListener('pointermove', pm); app.removeEventListener('pointerup', end); app.removeEventListener('pointercancel', end); };
+     app.querySelector('.scrim').onclick = () => openCi(false); ci.querySelector('.done').onclick = () => openCi(false);
+     ci.querySelectorAll('.chips button').forEach(b => b.onclick = () => b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')));
+   } },
+];
+
+// tabs (shared by "Tabs that move" and "Hold for shortcuts")
+const ICON = {
+  pool: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 13c2.5-2 4.5-2 7 0s4.5 2 7 0 3-1.5 4-1"/><path d="M3 17c2.5-2 4.5-2 7 0s4.5 2 7 0 3-1.5 4-1" opacity=".6"/><circle class="ring" cx="12" cy="12" r="9"/><circle class="ring r2" cx="12" cy="12" r="9"/></svg>',
+  week: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><g class="anc" style="transform-origin:12px 3px"><circle cx="12" cy="4.5" r="1.8"/><path d="M12 6.3V20M8 9h8M5 14c1 4 4 6 7 6s6-2 7-6"/></g></svg>',
+  six: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path class="star" d="M12 2.8l2.1 5.6 5.9.3-4.6 3.8 1.6 5.8L12 15l-5 3.3 1.6-5.8L4 8.7l5.9-.3z"/></svg>',
+  year: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><defs><clipPath id="mc"><circle cx="12" cy="12" r="8"/></clipPath></defs><circle cx="12" cy="12" r="8"/><g clip-path="url(#mc)"><circle class="moon-sh" cx="7" cy="12" r="8" fill="currentColor" opacity=".55" stroke="none"/></g></svg>' };
+const TABS = [['pool', 'Pool'], ['week', 'Week'], ['six', 'Six'], ['year', 'Year']];
+const SHORT = {
+  pool: { t: 'Light', items: LIGHTS.map(([id, t]) => ({ h: `<i class="dot d-${id}"></i>${t}`, do: () => setLight(id) })) },
+  week: { t: 'Mark done', items: [['voice', 'Close the year gently'], ['lead', 'Run the design review'], ['wealth', 'Money ritual on Sunday']].map(([k, t], i) => ({ h: `${mk(k, 18)}${i + 1}. ${t}`, do: () => {} })) },
+  six: { t: 'Open', items: P.map(k => ({ h: `${mk(k, 18)}${NAME[k]}`, do: () => {} })) },
+  year: { t: 'This year', items: [{ h: '<span style="font-size:17px">◐</span> Full moon', do: () => {} }, { h: '<span style="font-size:17px">✶</span> The compass', do: () => {} }] } };
+const SCREEN = { pool: 'The pool', week: 'This week: your three and the traces', six: 'The six, one card each', year: 'This year: the compass and full moons' };
+function tabsMount(hold) {
+  app.innerHTML = `<div class="bg"></div><div class="light"></div><div class="scroll">${cards()}</div><header class="head">${when()}${title()}</header>
+    <div class="screen-tag"></div><div class="shorts glass" role="menu"></div>
+    <nav class="tabs" role="tablist" aria-label="Places"><i class="peb"></i>${TABS.map(([id, t], i) => `<button type="button" role="tab" class="tab" data-t="${id}" aria-selected="${i === 0}">${hold ? '<i class="hold"></i>' : ''}${ICON[id]}<span>${t}</span></button>`).join('')}</nav>`;
+  setLight(light); wireLight();
+  const tabs = [...app.querySelectorAll('.tab')], peb = app.querySelector('.peb'), tag = app.querySelector('.screen-tag'), sh = app.querySelector('.shorts');
+  const vert = () => app.offsetWidth > app.offsetHeight;
+  const pick = (b, play = true) => {
+    tabs.forEach(x => x.setAttribute('aria-selected', String(x === b)));
+    const i = tabs.indexOf(b); peb.style.translate = vert() ? `0 ${i * 58}px` : `${i * 74}px 0`;
+    if (play) { b.classList.remove('play'); void b.offsetWidth; b.classList.add('play'); }
+    tag.textContent = SCREEN[b.dataset.t];
+  };
+  pick(tabs[0], false);
+  if (!hold) { tabs.forEach(b => b.onclick = () => pick(b)); return; }
+  let timer = null, open = false, hot = null, cur = null;
+  const close = () => { sh.classList.remove('on'); open = false; hot = null; cur && cur.classList.remove('charging'); };
+  const showFor = b => {
+    const S = SHORT[b.dataset.t]; sh.innerHTML = `<p>${S.t}</p>` + S.items.map((x, i) => `<button type="button" role="menuitem" data-i="${i}">${x.h}</button>`).join('');
+    const fr = app.getBoundingClientRect(), r = b.getBoundingClientRect(), s = fr.width / app.offsetWidth;
+    if (vert()) { sh.style.left = ''; sh.style.top = Math.max(10, ((r.top - fr.top) / s) - 20) + 'px'; }
+    else { sh.style.top = ''; sh.style.left = Math.min(app.offsetWidth - 230, Math.max(10, (r.left + r.width / 2 - fr.left) / s - 110)) + 'px'; }
+    sh.classList.add('on'); open = true; buzz(14);
+    sh.querySelectorAll('button').forEach(x => x.onclick = () => { S.items[+x.dataset.i].do(); close(); });
+  };
+  tabs.forEach(b => {
+    b.onpointerdown = e => { cur = b; b.setPointerCapture(e.pointerId); b.classList.add('charging'); timer = setTimeout(() => { b.classList.remove('charging'); showFor(b); }, 450); };
+    b.onpointermove = e => { if (!open) return; const el = document.elementFromPoint(e.clientX, e.clientY), x = el && el.closest('.shorts button'); if (x !== hot) { hot && hot.classList.remove('hot'); hot = x; hot && (hot.classList.add('hot'), buzz(5)); } };
+    b.onpointerup = e => { clearTimeout(timer); b.classList.remove('charging');
+      if (open) { if (hot) { SHORT[b.dataset.t].items[+hot.dataset.i].do(); close(); } return; } pick(b); };
+    b.onpointercancel = () => { clearTimeout(timer); b.classList.remove('charging'); };
+    b.oncontextmenu = e => e.preventDefault();
+    b.onkeydown = e => { if (e.key === 'ArrowUp' || e.key === 'ContextMenu') { e.preventDefault(); showFor(b); sh.querySelector('button').focus(); } };
+  });
+  const out = e => { if (open && !e.target.closest('.shorts') && !e.target.closest('.tab')) close(); };
+  app.addEventListener('pointerdown', out);
+  return () => app.removeEventListener('pointerdown', out);
+}
+
+// ---------------- the lab ----------------
+const vlist = document.getElementById('vlist'), note = document.getElementById('note'), mch = document.getElementById('mchips'), frame = document.getElementById('frame');
+vlist.innerHTML = V.map((v, i) => `<li><button type="button" data-v="${v.id}"><span class="n">${i + 1}</span><b>${v.name}</b><small>${v.sub}</small></button></li>`).join('');
+mch.innerHTML = V.map((v, i) => `<button type="button" data-v="${v.id}">${i + 1}. ${v.name}</button>`).join('');
+function go(id) {
+  const v = V.find(x => x.id === id) || V[0];
+  if (cleanup) cleanup(); if (cleanupPull) { cleanupPull(); cleanupPull = null; } app.className = 'app v-' + (v.id === 'tabs' ? 'tabs' : v.id); app.dataset.light = light;
+  cleanup = v.mount() || null; note.innerHTML = v.note;
+  document.querySelectorAll('[data-v]').forEach(b => b.setAttribute('aria-current', String(b.dataset.v === id)));
+  try { history.replaceState(null, '', '#' + id); } catch (e) {}
+}
+document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => go(b.dataset.v));
+// fit the frame to the stage
+function fit() {
+  if (innerWidth <= 700) { frame.removeAttribute('style'); frame.parentElement.removeAttribute('style'); return; }
+  const st = document.getElementById('stage').getBoundingClientRect(), w = frame.offsetWidth + 24, h = frame.offsetHeight + 24, s = Math.min(1, (st.width - 48) / w, (st.height - 80) / h);
+  frame.style.transform = `scale(${s})`; frame.parentElement.style.width = frame.offsetWidth * s + 'px'; frame.parentElement.style.height = frame.offsetHeight * s + 'px';
+  frame.style.position = 'absolute'; frame.style.left = (frame.offsetWidth * s - frame.offsetWidth) / 2 + 'px'; frame.style.top = (frame.offsetHeight * s - frame.offsetHeight) / 2 + 'px';
+}
+document.querySelectorAll('.sizes button').forEach(b => b.onclick = () => { document.querySelectorAll('.sizes button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); frame.classList.toggle('desk', b.dataset.s === 'desk'); fit(); go(document.querySelector('.vlist [aria-current=true]').dataset.v); });
+addEventListener('resize', fit); fit();
+go((location.hash || '#merge').slice(1));
+</script>
+</body>
+</html>

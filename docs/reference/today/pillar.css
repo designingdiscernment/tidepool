@@ -1,0 +1,99 @@
+/* The pillar view. One scroll area; the page and the pool never scroll with it. */
+html,body{overscroll-behavior:none}
+body.td-on .panel,body.td-on .p-strip{display:none!important}
+
+#pl{position:fixed;z-index:25;left:var(--colx,44px);top:calc(var(--coly,214px) + 22px);bottom:16px;width:min(var(--pw,500px),440px);display:flex;flex-direction:column;
+  border-radius:24px 30px 22px 28px;color:var(--ink);font:400 15px/1.4 var(--font-sans);
+  background:linear-gradient(var(--tp-wash-angle,160deg),var(--sun-wash,rgba(240,230,200,.08)),rgba(0,0,0,0) 46%),linear-gradient(180deg,var(--glass-top),var(--glass-bottom) 55%);
+  -webkit-backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-saturate));backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  box-shadow:var(--glass-edge),0 24px 48px -28px rgba(0,0,0,.6);animation:pl-in .4s cubic-bezier(.2,.8,.2,1) both}
+#pl[hidden]{display:none}
+@keyframes pl-in{from{opacity:0;translate:0 14px}to{opacity:1;translate:0 0}}
+.pl-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-width:none;padding:0 18px 18px}
+.pl-scroll::-webkit-scrollbar{display:none}
+
+.pl-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 -18px;padding:16px 18px 10px;
+  background:linear-gradient(180deg,var(--glass-top) 70%,transparent)}
+.pl-id{display:flex;align-items:center;gap:10px}
+.pl-id h2{margin:0;font:400 24px/1.1 var(--font-serif,'Young Serif',serif)}
+.pl-id h2:focus{outline:none}
+.pl-id small{color:var(--ink-soft);font-size:13px}
+.pl-x{display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:13px 15px 12px 14px;background:var(--glass-tile);box-shadow:var(--tile-edge);color:var(--ink);cursor:pointer}
+.pl-six{display:flex;gap:4px;margin:0 0 12px}
+.pl-six button{flex:1;display:grid;place-items:center;height:36px;border:0;border-radius:11px 13px 10px 12px;background:none;cursor:pointer;opacity:.55}
+.pl-six button:hover{opacity:1;background:rgba(190,230,215,.06)}
+.pl-six button[aria-current=true]{opacity:1;background:color-mix(in srgb,var(--c) 22%,transparent)}
+
+.pl-how{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 12px;color:var(--ink-soft)}
+.pl-chip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:13px 11px 14px 10px;background:color-mix(in srgb,var(--c) 22%,transparent);color:var(--ink);font:500 13px/1 var(--font-sans)}
+.pl-chip i{width:7px;height:7px;border-radius:50%;background:var(--c)}
+.pl-chip[data-state=resting] i{background:linear-gradient(90deg,var(--c) 50%,transparent 50%);box-shadow:inset 0 0 0 1.3px var(--c)}
+.pl-chip[data-state=dormant]{background:rgba(190,230,215,.08)}
+.pl-chip[data-state=dormant] i{background:none;box-shadow:inset 0 0 0 1.3px var(--c)}
+
+/* this week's aim: only when this creature holds one of the three */
+.pl-aim{position:relative;display:grid;gap:2px;margin:0 0 10px;padding:12px 58px 12px 14px;border-radius:16px 19px 15px 18px;background:color-mix(in srgb,var(--c) 14%,var(--glass-tile));box-shadow:var(--tile-edge)}
+.pl-aim small{font:600 12px/1.3 var(--font-sans);letter-spacing:.05em;text-transform:uppercase;color:var(--ink-soft)}
+.pl-aim b{font:400 18px/1.25 var(--font-serif,'Young Serif',serif)}
+.pl-aim span{font-size:13px;color:var(--ink-soft)}
+.pl-aim.is-done b{color:var(--ink-soft)}
+.pl-ck{position:absolute;right:10px;top:50%;translate:0 -50%;display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:50%;background:none;color:transparent;cursor:pointer;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c) 70%,#fff)}
+.pl-ck[aria-pressed=true]{background:var(--c);color:var(--on-creature,#0b1513);box-shadow:none}
+
+/* tend it: an update in her own words leaves a trace */
+.pl-tend{margin:0 0 14px}
+.pl-tend.open{padding:12px;border-radius:16px 19px 15px 18px;background:var(--glass-well,rgba(4,16,14,.3))}
+.pl-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pl-open,.pl-go{height:46px;padding:0 22px;border:0;border-radius:15px 18px 14px 17px;background:color-mix(in srgb,var(--c) 80%,#fff);color:var(--on-creature,#0b1513);font:600 16px/1 var(--font-sans);cursor:pointer}
+.pl-open{flex:1}
+.pl-open.quiet{flex:none;margin-left:auto;height:40px;padding:0 14px;background:none;color:var(--ink);box-shadow:inset 0 0 0 1px rgba(190,230,215,.18);font-weight:500;font-size:14px}
+.pl-go{margin-left:auto}
+.pl-q2{height:40px;padding:0 12px;border:0;background:none;color:var(--ink-soft);font:500 14px/1 var(--font-sans);cursor:pointer}
+.pl-fed{flex:1;min-width:0;display:flex;align-items:center;gap:6px;margin:0;color:var(--ink)}
+.pl-fed svg{flex:none;color:var(--c)}
+.pl-fed span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl-lab{display:block;margin:0 2px 6px;font-size:13px;color:var(--ink-soft)}
+.pl-field{display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px;padding:2px 4px 2px 12px;margin-bottom:10px;border-radius:12px 15px 11px 14px;background:rgba(4,16,14,.35);box-shadow:inset 0 1px 3px rgba(0,0,0,.3)}
+.pl-field:focus-within{box-shadow:inset 0 1px 3px rgba(0,0,0,.3),inset 0 0 0 1px rgba(190,230,215,.22)}
+.pl-field.on{box-shadow:inset 0 1px 3px rgba(0,0,0,.3),inset 0 0 0 1.5px color-mix(in srgb,var(--c) 70%,transparent)}
+.pl-field textarea{flex:1;min-width:0;min-height:44px;max-height:9.5em;padding:11px 0;box-sizing:border-box;border:0;background:none;color:inherit;font:400 16px/1.4 var(--font-sans);outline:none!important;box-shadow:none;resize:none;overflow-y:auto}
+.pl-field textarea::placeholder{color:rgba(232,241,236,.4)}
+.pl-mic{flex:none;width:40px;height:40px;margin-top:2px;border:0;border-radius:50%;background:none;color:var(--ink-soft);cursor:pointer}
+.pl-field.on .pl-mic{background:color-mix(in srgb,var(--c) 40%,transparent);color:var(--ink)}
+.pl-live{flex-basis:100%;margin:0 0 6px;font-size:12px;color:var(--c)}
+.pl-live:empty{display:none}
+.pl-acts{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.pl-acts button{height:36px;padding:0 12px;border:0;border-radius:12px 14px 11px 13px;background:rgba(190,230,215,.08);box-shadow:var(--tile-edge);color:inherit;font:500 13.5px/1 var(--font-sans);cursor:pointer}
+.pl-acts button[aria-pressed=true]{background:color-mix(in srgb,var(--c) 28%,transparent);box-shadow:none;cursor:default}
+
+/* today, this week, this year */
+.pl-tabs{position:sticky;top:66px;z-index:1;display:flex;gap:2px;padding:3px;margin:0 0 12px;border-radius:13px 15px 12px 14px;background:rgba(4,16,14,.4);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.pl-tabs button{flex:1;height:36px;border:0;border-radius:10px 12px 9px 11px;background:none;color:var(--ink-soft);font:500 14px/1 var(--font-sans);cursor:pointer}
+.pl-tabs button[aria-selected=true]{background:rgba(190,230,215,.16);color:var(--ink)}
+.pl-tr{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.pl-tr li{display:grid;gap:1px;padding:8px 2px;border-bottom:1px solid rgba(190,230,215,.07)}
+.pl-tr li:last-child{border-bottom:0}
+.pl-when{font-size:12px;color:var(--ink-soft)}
+.pl-what{font-size:15px}
+.pl-none{margin:4px 2px;color:var(--ink-soft)}
+.pl-mh{margin:14px 2px 2px;font:600 12px/1.3 var(--font-sans);letter-spacing:.05em;text-transform:uppercase;color:var(--ink-soft)}
+.pl-days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:0 0 10px}
+.pl-days span{display:grid;justify-items:center;gap:5px;font-size:11.5px;color:var(--ink-soft)}
+.pl-days i{width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 1.4px color-mix(in srgb,var(--c) 55%,transparent)}
+.pl-days .on i{background:var(--c);box-shadow:none}
+.pl-days .now{color:var(--ink);font-weight:600}
+.pl-q{margin:0 2px 8px;font-style:italic;color:var(--ink-soft)}
+.pl-compass{padding:12px 14px;border-radius:16px 19px 15px 18px;background:var(--glass-tile);box-shadow:var(--tile-edge)}
+.pl-compass small{font:600 12px/1.3 var(--font-sans);letter-spacing:.05em;text-transform:uppercase;color:var(--ink-soft)}
+.pl-compass p{margin:4px 0 0;font:400 17px/1.35 var(--font-serif,'Young Serif',serif)}
+#pl button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+/* phones and portrait tablets: a bottom sheet under the creature, one scroll inside it */
+body[data-layout=phone] #pl{left:8px;right:8px;width:auto;top:auto;bottom:calc(8px + env(safe-area-inset-bottom));height:min(62dvh,640px);border-radius:24px 28px 20px 26px}
+body[data-layout=phone] .pl-scroll{padding:0 16px 16px}
+body[data-layout=phone] .pl-head{margin:0 -16px;padding:14px 16px 8px}
+body[data-layout=phone] .pl-id h2{font-size:22px}
+/* the Today sheet: one scroll area, held inside itself */
+#today{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+body.pl-on #today{opacity:0;pointer-events:none}
+@media (prefers-reduced-motion:reduce){#pl{animation:none}}
