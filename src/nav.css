@@ -24,7 +24,7 @@
 #chrome .when.open{clip-path:inset(0 0 0 0 round 20px);opacity:1;pointer-events:auto;transition:clip-path .5s var(--nv-ease),opacity .1s}
 #chrome .when>*{opacity:0;transition:opacity .2s}
 #chrome .when.open>*{opacity:1;transition:opacity .3s .12s}
-[data-layout=phone] #chrome .when{left:8px;right:8px;width:auto;top:calc(max(12px,env(safe-area-inset-top)) - 6px)}
+[data-layout=phone] #chrome .when{left:8px;right:8px;width:auto;max-width:460px;top:calc(max(12px,env(safe-area-inset-top)) - 6px)}
 .when .tlrow{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px;margin-bottom:4px}
 .when .pv{font:400 14px/1.3 var(--font-sans);color:var(--ink-soft)}
 .when .now{height:32px;padding:0 12px;border:0;border-radius:9px 11px 8px 10px;background:rgba(190,230,215,.12);color:var(--ink);font:500 14px/1 var(--font-sans);cursor:pointer}

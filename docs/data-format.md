@@ -115,3 +115,13 @@ The one door for a guest. "Load from a file" adds the workouts to Strong body an
 - `days[date].r`: which rituals were finished that day, for example `{ "anchor": true }`.
 - `days[date].feel`: full moon feelings in words, for example `{ "playful": "Some days" }`. `days[date].find` and `days[date].theme`: the month's find and next month's theme.
 - Clearing a next step is a `next` entry with empty text.
+
+## Traces (the pillar view)
+
+`store.traces(p, from, to)` is a read, not a new kind of entry: nothing new is saved. It returns what one pillar was fed between two dates (both included), newest first, as `{ d, kind, t }`:
+
+- `d`: the day, `YYYY-MM-DD`.
+- `kind`: `''` for an activity (entries with `k: 'act'`, including her own words logged with `logFree`, which have `a: 'free'`), or `Saved line`, `Ink line`, `Wednesday note`, `Full moon answer` for her lines (`k`: `saved`, `ink`, `wednesday`, `fullmoon`), or `Came back` for a day the pillar returned from a rest (worked out from care, not stored).
+- `t`: the words.
+
+Tending with words in the pillar view writes two entries for the day: `{ d, p, k: 'act', a: 'free', t }` (the trace) and the usual `tend`. Words and dates only; no totals are kept or returned.
