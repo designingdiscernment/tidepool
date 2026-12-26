@@ -33,6 +33,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&am
 const both = a => a.length < 2 ? a[0] : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
 const cap = s => s[0].toUpperCase() + s.slice(1);
 const The = k => cap(CREATURE[k]);
+const X = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 let api = null, btn = null, card = null, wrap = null, R = null;   // R: the running ritual { id, steps, i, c }
 const st = () => api.store, D = () => clock.date;
 const V = k => api.vital(k);
@@ -130,7 +131,7 @@ const goingWell = {
   name: 'Going well', lit: c => c.well || null,
   view(c) {
     const ks = worstFirst().reverse();
-    return `<p class="r-step" tabindex="-1">What's going well?</p><div class="r-chips r-who">${ks.map(k => `<button type="button" data-a="well" data-v="${k}" aria-pressed="${c.well === k}">${mark(k)}${esc(The(k))}<i>${V(k).look}</i></button>`).join('')}</div>
+    return `<p class="r-step" tabindex="-1">What's going well?</p><div class="r-chips r-who r-col">${ks.map(k => `<button type="button" data-a="well" data-v="${k}" aria-pressed="${c.well === k}">${mark(k)}${esc(The(k))}<i>${V(k).look}</i></button>`).join('')}</div>
       ${c.well ? input('well', c, `A line about ${CREATURE[c.well]}, if you like`, 'What is going well', 'next') : ''}`;
   },
   act(c, a, v) { c.well = v; return '[data-in=well]'; },
@@ -167,14 +168,13 @@ const reset = {
 
 // ----- Full moon -----
 const FEEL = ['playful', 'peaceful', 'inspired'], OFTEN = ['Most days', 'Some days', 'Rarely'];
-const feelings = {
-  name: 'This month',
+// one feeling a screen; the answers are rows, like the Sunday scene's
+const feeling = f => ({
+  name: cap(f),
   enter(c) { c.feel = c.feel || { ...(st().day(D()).feel || {}) }; },
-  view(c) {
-    return `<p class="r-step" tabindex="-1">How often did you feel playful, peaceful and inspired this month?</p>` + FEEL.map(f => `<p class="r-q">${cap(f)}</p><div class="r-chips">${OFTEN.map(o => `<button type="button" data-a="feel" data-v="${f}:${o}" aria-pressed="${c.feel[f] === o}">${o}</button>`).join('')}</div>`).join('');
-  },
-  act(c, a, v) { const [f, o] = v.split(':'); c.feel[f] = o; st().setDay(D(), 'feel', { ...c.feel }); return `[data-v="${v}"]`; },
-};
+  view(c) { return `<p class="r-step" tabindex="-1">How often did you feel ${f} this month?</p><div class="r-chips r-col">${OFTEN.map(o => `<button type="button" data-a="feel" data-v="${o}" aria-pressed="${c.feel[f] === o}">${o}</button>`).join('')}</div>`; },
+  act(c, a, v) { c.feel[f] = v; st().setDay(D(), 'feel', { ...c.feel }); return `[data-v="${v}"]`; },
+});
 const moonPillar = k => ({
   name: api.names[k], lit: () => k,
   enter(c) { c.next0 = c.next0 || {}; if (!(k in c.next0)) c.next0[k] = st().panel(k, D()).next || ''; },
@@ -204,7 +204,7 @@ const FLOW = {
   check: () => [activities],
   anchor: () => [activities, lastWeek, chooseAnchor, weekSet],
   drift: () => [activities, goingWell, drifting, reset],
-  moon: () => [activities, feelings, ...KEYS.map(moonPillar), theme],
+  moon: () => [activities, ...FEEL.map(feeling), ...KEYS.map(moonPillar), theme],
 };
 
 // ---------- the card ----------
@@ -214,8 +214,12 @@ function label() { if (!btn) return; const id = due(); btn.innerHTML = BTN[id]; 
 
 function render(focus) {
   if (!R) return; const s = R.steps[R.i], c = R.c, last = !R.steps.slice(R.i + 1).some(x => !x.skip || !x.skip(c)), many = R.steps.length > 1;
-  card.innerHTML = `<div class="tp-tile r-tile"><p class="r-kick tp-label">${R.title || TITLE[R.id] + (many ? ` · ${esc(s.name)}` : '')}</p>${s.view(c)}</div>
-    <div class="r-acts">${R.i > 0 ? '<button type="button" class="r-back">Back</button>' : ''}${many ? '<button type="button" class="r-close">Finish later</button>' : ''}<button type="button" class="r-next r-done">${last ? 'Done' : 'Next'}</button></div>`;
+  // the same parts as the Sunday scene: a head tile (where you are, the way out), one question, and a pinned row with Back left and the main button right
+  const live = R.steps.map((x, i) => ({ x, i })).filter(o => o.i === R.i || !o.x.skip || !o.x.skip(c)), lit = s.lit ? s.lit(c) : null;
+  const dots = many ? `<ol class="r-where" aria-label="Step ${live.findIndex(o => o.i === R.i) + 1} of the ritual: ${esc(s.name)}"${lit ? ` data-p="${lit}"` : ''}>${live.map(o => `<li class="${o.i < R.i ? 'done' : o.i === R.i ? 'now' : ''}"${o.i === R.i ? ' aria-current="step"' : ''}><i></i></li>`).join('')}</ol>` : '';
+  card.innerHTML = `<div class="tp-tile r-head"><p class="r-kick">${R.title || TITLE[R.id] + (many ? ` · ${esc(s.name)}` : '')}</p>${dots}<button type="button" class="r-x r-close" aria-label="${many ? 'Finish later. It keeps your answers.' : 'Close'}" title="${many ? 'Finish later' : 'Close'}">${X}</button></div>
+    <div class="tp-tile r-tile">${s.view(c)}</div>
+    <div class="r-acts">${R.i > 0 ? '<button type="button" class="r-back">Back</button>' : ''}<button type="button" class="r-next r-done">${last ? 'Done' : 'Next'}<kbd aria-hidden="true">↵</kbd></button></div>`;
   api.lit(s.lit ? s.lit(c) : null); api.dirty();
   const f = focus && card.querySelector(focus) || card.querySelector('.r-step'); f && f.focus({ preventScroll: true });
 }
@@ -261,7 +265,18 @@ export function initCheckin(a) {
     if (!R || e.key !== 'Enter' || !e.target.dataset.enter) return; e.preventDefault(); const a = e.target.dataset.enter;
     if (a === 'next') return go(1); const s = R.steps[R.i]; const f = s.act && s.act(R.c, a); render(f);
   });
-  addEventListener('keydown', e => { if (R && e.key === 'Escape' && !e.defaultPrevented) { close(); btn.focus(); e.preventDefault(); } });
+  addEventListener('keydown', e => {
+    if (!R || e.defaultPrevented) return;
+    if (e.key === 'Escape') { close(); btn.focus(); e.preventDefault(); }
+    // Enter goes on, from anywhere that has no Enter of its own (a button presses itself; a field may add or save first)
+    else if (e.key === 'Enter' && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      const t = e.target, inCard = card.contains(t);
+      if (t.closest && t.closest('button,a,textarea,select,[contenteditable]')) return;
+      if (t.matches && t.matches('input') && (!inCard || t.dataset.enter)) return;
+      if (!inCard && t !== document.body && !(t.matches && t.matches('.r-step'))) return;
+      e.preventDefault(); go(1);
+    }
+  });
   clock.on(() => { if (R) close(); label(); }); st().on(label);
   new MutationObserver(() => { if (R && document.body.classList.contains('in-focus')) close(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   label();
