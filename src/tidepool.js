@@ -10,7 +10,7 @@ import {initDataMenu} from './datamenu.js';
 import {anchorHTML,stripHTML} from './anchor.js';
 import {initCheckin,openRitual,ritualLabel} from './rituals.js';
 import {initSunday,openSunday,sundayRect} from './sunday.js';
-import {lookAt,hold,focus,camAt,detail,initFocus,enter as focusEnter,tap as focusTap,step as focusStep,leave as focusLeave,paint as focusPaint} from './focus.js';
+import {lookAt,hold,focus,camAt,detail,initFocus,enter as focusEnter,tendIn,tap as focusTap,step as focusStep,leave as focusLeave,paint as focusPaint} from './focus.js';
 const TAU=Math.PI*2,PI=Math.PI,{sin,cos,hypot,atan2,exp,min,max,pow}=Math;
 const lerp=(a,b,t)=>a+(b-a)*t,clamp=(x,a,b)=>max(a,min(b,x)),sm=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 const rgb=c=>`rgb(${c[0]|0},${c[1]|0},${c[2]|0})`,rgba=(c,a)=>`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a})`;
@@ -475,7 +475,7 @@ function mount(name){document.body.dataset.layout=name;for(const v of views)v.di
 await store.load();store.sandbox(clock.mode==='preview');refreshS();
 store.on(()=>{refreshS();sync();});
 clock.on(()=>{LIGHT=lightAt(clock.date);store.sandbox(clock.mode==='preview');refreshS();sync();});
-initNav({store,names:NAMES,looks:()=>S.look,tended:()=>{const o={};for(const k in NAMES)o[k]=S.st[k]==='out';return o;},due:()=>!!rituals(clock.date).tide&&!store.finished(clock.date,'check'),checkIn:()=>openRitual('check'),tendOne:k=>focusEnter(k)});
+initNav({store,names:NAMES,looks:()=>S.look,tended:()=>{const o={};for(const k in NAMES)o[k]=S.st[k]==='out';return o;},due:()=>!!rituals(clock.date).tide&&!store.finished(clock.date,'check'),checkIn:()=>openRitual('check'),tendOne:k=>tendIn(k)});
 // Small day lives in the nav bar: how Beth says she has less to give.
 const smallBtn=document.createElement('button');smallBtn.type='button';smallBtn.className='smallb tog';smallBtn.textContent='Small day';smallBtn.title='Less to give today: smallest versions, and nothing fades';smallBtn.setAttribute('aria-pressed','false');
 document.querySelector('#chrome .when .quiet').append(smallBtn);smallBtn.addEventListener('click',()=>store.setSmall(clock.date,!S.small));
@@ -487,7 +487,7 @@ initMeet({names:NAMES});initShortcuts(); // the field guide: a nav button, and a
 const stillBtn2=document.createElement('button');stillBtn2.type='button';stillBtn2.className='dm-still';stillBtn2.textContent='Hold the pool still';stillBtn2.setAttribute('aria-pressed','false');
 {const dm=document.querySelector('#chrome .dmenu'),at=dm&&dm.querySelector('.dm-confirm');if(dm){dm.insertBefore(stillBtn2,at);stillBtn2.addEventListener('click',()=>setStill(!still));}}
 checkRect=initCheckin({sunday:()=>openSunday(),store,names:NAMES,still:()=>still,look:k=>S.look[k],vital:k=>S.V.p[k],revive,lit:k=>{const v=views[0];if(v)for(const q in v.tg)v.tg[q].classList.toggle('lit',q===k);},dirty:()=>{for(const v of views)v.dirty=true;}});
-initFocus({strip:()=>stripHTML(S.card,S.tide===0),model:k=>store.panel(k,clock.date),edit:(k,f,v)=>store.edit(k,f,v,clock.date),addLine:(k,v)=>store.addLine(k,v,clock.date),log:id=>{for(const k of store.log(id,clock.date))revive(k);},names:NAMES,tips:TIPS,state:k=>stateLine(k),looks:()=>S.look,still:()=>still,fpos:k=>views[0]?views[0].fpos(k):[0,0],tend:k=>{const v=views[0];v&&v.tapTend(k);},
+initFocus({revive,strip:()=>stripHTML(S.card,S.tide===0),model:k=>store.panel(k,clock.date),edit:(k,f,v)=>store.edit(k,f,v,clock.date),addLine:(k,v)=>store.addLine(k,v,clock.date),log:id=>{for(const k of store.log(id,clock.date))revive(k);},names:NAMES,tips:TIPS,state:k=>stateLine(k),looks:()=>S.look,still:()=>still,fpos:k=>views[0]?views[0].fpos(k):[0,0],tend:k=>{const v=views[0];v&&v.tapTend(k);},
  tag:k=>views[0]&&k?views[0].tg[k]:null,dirty:()=>{for(const v of views)v.dirty=true;},cut:()=>{app.classList.remove('cut');void app.offsetWidth;app.classList.add('cut');}});
 // What a scene may do to the pool without touching the store: move the camera with no panel, show a creature at
 // another look, and put its own words in the title zone. end() gives everything back.

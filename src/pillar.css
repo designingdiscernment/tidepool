@@ -1,0 +1,116 @@
+/* The pillar view (src/pillar.js; docs/today-and-nav.md section 2). One sheet, one scroll area; the page and the pool never scroll with it.
+   Wide: a left column under the headline, with the week's three in a slim strip above. Phones and portrait tablets: a bottom sheet. */
+html,body{overscroll-behavior:none}
+#pl{position:fixed;z-index:1;left:var(--colx,44px);top:calc(var(--coly,214px) + 16px);bottom:16px;width:min(var(--pw,500px),440px);display:flex;flex-direction:column;gap:8px;color:var(--ink);font:400 16px/1.4 var(--font-sans)}
+#pl[hidden]{display:none}
+#pl.in{animation:pl-in .4s cubic-bezier(.2,.8,.2,1) both}
+@keyframes pl-in{from{opacity:0;translate:0 14px}to{opacity:1;translate:0 0}}
+.is-still #pl.in{animation:none}
+@media (prefers-reduced-motion:reduce){#pl.in{animation:none}}
+.pl-sheet{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;border-radius:24px 30px 22px 28px;
+  background:linear-gradient(var(--tp-wash-angle,160deg),var(--sun-wash),rgba(0,0,0,0) 46%),var(--sg-deep),linear-gradient(180deg,var(--glass-top),var(--glass-bottom) 55%);
+  -webkit-backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-saturate));backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  box-shadow:inset 0 0 0 1px var(--glass-hairline),0 24px 48px -28px rgba(0,0,0,.6)}
+.pl-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-width:none;padding:0 18px 18px}
+.pl-scroll::-webkit-scrollbar{display:none}
+
+/* sticky: the header, and the tabs under it */
+.pl-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 -18px;padding:16px 18px 10px;background:linear-gradient(180deg,rgb(14,34,31) 78%,rgba(14,34,31,0))}
+.pl-id{display:flex;align-items:center;gap:10px;min-width:0}
+.pl-id h2{margin:0;font:400 24px/1.1 var(--font-serif)}
+.pl-id h2:focus{outline:none}
+.pl-id small{font:400 14px/1.3 var(--font-sans);color:var(--ink-soft)}
+.pl-x{flex:none;display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:var(--sg-r);background:var(--sg-wet);box-shadow:var(--sg-wet-edge);color:var(--ink);cursor:pointer;transition:var(--t-ease)}
+.pl-x:hover{background:var(--sg-wet-hover)}
+.pl-six{display:flex;gap:4px;margin:0 0 12px}
+.pl-six button{flex:1;display:grid;place-items:center;height:44px;border:0;border-radius:var(--sg-r);background:none;cursor:pointer;opacity:.6;transition:var(--t-ease)}
+.pl-six button:hover{opacity:1;background:var(--t-hover)}
+.pl-six button[aria-current=true]{opacity:1;background:color-mix(in srgb,var(--c) 24%,transparent);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c) 60%,transparent)}
+
+.pl-how{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 12px;color:var(--ink-soft);font-size:15px}
+.pl-chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:13px 11px 14px 10px;background:color-mix(in srgb,var(--c) 22%,transparent);color:var(--ink);font:500 14px/1 var(--font-sans)}
+.pl-chip i{width:7px;height:7px;border-radius:50%;background:var(--c)}
+.pl-chip[data-state=resting] i{background:linear-gradient(90deg,var(--c) 50%,transparent 50%);box-shadow:inset 0 0 0 1.3px var(--c)}
+.pl-chip[data-state=dormant]{background:rgba(190,230,215,.08)}
+.pl-chip[data-state=dormant] i{background:none;box-shadow:inset 0 0 0 1.3px var(--c)}
+
+/* this week's aim: only when this creature holds one of the three */
+.pl-aim{position:relative;display:grid;gap:2px;margin:0 0 10px;padding:12px 64px 12px 14px;border-radius:16px 19px 15px 18px;background:color-mix(in srgb,var(--c) 16%,rgba(8,26,24,.38))}
+.pl-aim small{font:500 14px/1.3 var(--font-sans);color:var(--ink-soft)}
+.pl-aim b{font:400 19px/1.25 var(--font-serif)}
+.pl-aim span{font-size:14px;color:var(--ink-soft)}
+.pl-aim.is-done b{color:var(--ink-soft)}
+.pl-ck{position:absolute;right:10px;top:50%;translate:0 -50%;display:grid;place-items:center;width:44px;height:44px;border:0;cursor:pointer;color:color-mix(in srgb,var(--c) 55%,transparent);
+  --sg-b:color-mix(in srgb,var(--c) 58%,#fff);--sg-e:color-mix(in srgb,var(--c) 80%,#10221f);border-radius:var(--sg-r-dot);
+  background:var(--sg-grain),color-mix(in srgb,var(--c) 16%,transparent);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c) 75%,#fff),inset 0 0 8px color-mix(in srgb,var(--c) 35%,transparent);transition:transform .12s}
+.pl-ck:active{transform:scale(.94)}
+.pl-ck[aria-pressed=true]{background:var(--sg-piece),var(--sg-b);box-shadow:var(--sg-piece-edge);color:var(--seaglass-ink);cursor:default}
+
+/* tend it: her own words leave a trace */
+.pl-tend{margin:0 0 14px}
+.pl-tend.open{padding:12px;border-radius:16px 19px 15px 18px;background:var(--glass-well)}
+.pl-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pl-open,.pl-go{height:48px;padding:0 22px;border:0;cursor:pointer;font:600 16px/1 var(--font-sans);color:var(--seaglass-ink);border-radius:var(--sg-r);
+  --sg-b:color-mix(in srgb,var(--c) 58%,#fff);--sg-e:color-mix(in srgb,var(--c) 80%,#10221f);background:var(--sg-piece),var(--sg-b);box-shadow:var(--sg-piece-edge);transition:filter .15s,transform .12s}
+.pl-open:hover,.pl-go:hover{filter:brightness(1.07)}
+.pl-open:active,.pl-go:active{transform:scale(.975)}
+.pl-open{flex:1}
+.pl-open.quiet{flex:none;margin-left:auto;height:44px;padding:0 14px;background:var(--sg-wet);box-shadow:var(--sg-wet-edge);color:var(--ink);font-weight:500;font-size:15px}
+.pl-go{margin-left:auto}
+.pl-q2{height:44px;padding:0 14px;border:0;border-radius:var(--sg-r);background:none;color:var(--ink-soft);font:500 15px/1 var(--font-sans);cursor:pointer}
+.pl-q2:hover{color:var(--ink);background:var(--t-hover)}
+.pl-fed{flex:1;min-width:0;display:flex;align-items:center;gap:6px;margin:0;color:var(--ink)}
+.pl-fed svg{flex:none;color:var(--c)}
+.pl-fed span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl-lab{display:block;margin:0 2px 6px;font-size:14px;color:var(--ink-soft)}
+.pl-tend .sd-field{margin-bottom:10px}
+.pl-acts{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.pl-acts button{min-height:40px;padding:0 12px;border:0;border-radius:var(--sg-r);background:var(--sg-wet);box-shadow:var(--sg-wet-edge);color:var(--ink);font:500 14px/1.2 var(--font-sans);cursor:pointer;transition:var(--t-ease)}
+.pl-acts button:hover{background:var(--sg-wet-hover)}
+.pl-acts button[aria-pressed=true]{background:color-mix(in srgb,var(--c) 28%,transparent);box-shadow:none;cursor:default}
+
+/* today, this week, this year */
+.pl-tabs{position:sticky;top:70px;z-index:1;display:flex;gap:2px;padding:3px;margin:0 0 12px;border-radius:13px 15px 12px 14px;background:rgba(6,20,18,.92)}
+.pl-tabs button{flex:1;height:40px;border:0;border-radius:10px 12px 9px 11px;background:none;color:var(--ink-soft);font:500 15px/1 var(--font-sans);cursor:pointer;transition:var(--t-ease)}
+.pl-tabs button:hover{color:var(--ink)}
+.pl-tabs button[aria-selected=true]{background:rgba(190,230,215,.16);color:var(--ink)}
+.pl-tr{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.pl-tr li{display:grid;gap:1px;padding:8px 2px;border-bottom:1px solid rgba(190,230,215,.07)}
+.pl-tr li:last-child{border-bottom:0}
+.pl-when{font-size:14px;color:var(--ink-soft)}
+.pl-what{font-size:16px}
+.pl-none{margin:4px 2px;color:var(--ink-soft)}
+.pl-mh{margin:16px 2px 2px;font:500 14px/1.3 var(--font-sans);color:var(--ink-soft)}
+.pl-days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:0 0 10px}
+.pl-days span{display:grid;justify-items:center;gap:5px;font-size:13px;color:var(--ink-faint)}
+.pl-days i{width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 1.4px color-mix(in srgb,var(--c) 55%,transparent)}
+.pl-days .on i{background:var(--c);box-shadow:none}
+.pl-days .now{color:var(--ink);font-weight:600}
+.pl-q{margin:0 2px 8px;color:var(--ink-soft)}
+.pl-compass{padding:12px 14px;border-radius:16px 19px 15px 18px;background:rgba(8,26,24,.38)}
+.pl-compass small{font:500 14px/1.3 var(--font-sans);color:var(--ink-soft)}
+.pl-compass p{margin:4px 0 0;font:400 18px/1.35 var(--font-serif)}
+.pl-st{list-style:none;margin:0;padding:0}
+.pl-st li{display:flex;justify-content:space-between;gap:12px;padding:8px 2px;border-bottom:1px solid rgba(190,230,215,.07)}
+.pl-st em{font-style:normal;color:var(--ink-soft)}
+#pl button:focus-visible{outline:2px solid var(--seafoam);outline-offset:2px}
+
+/* the week's three, above the sheet on wide screens */
+.pl-strip{display:none}
+body[data-layout=desk] .pl-strip:not(:empty){flex:none;display:grid;gap:2px;padding:6px;border-radius:18px 22px 16px 20px;background:rgba(6,20,18,.72);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:inset 0 0 0 1px var(--glass-hairline)}
+.pl-strip button{display:flex;align-items:center;gap:8px;min-height:34px;padding:0 10px;border:0;border-radius:11px 13px 10px 12px;background:none;color:var(--ink-soft);font:500 14px/1.2 var(--font-sans);text-align:left;cursor:pointer;transition:var(--t-ease)}
+.pl-strip button:hover{color:var(--ink);background:var(--t-hover)}
+.pl-strip button[aria-current=true]{color:var(--ink);background:color-mix(in srgb,var(--c) 20%,transparent)}
+.pl-strip .pl-no{flex:none;font:900 13px/1 var(--font-dot);color:var(--ink-faint)}
+.pl-strip .pl-st2{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl-strip .is-done .pl-st2{text-decoration:line-through}
+.pl-strip svg{flex:none;color:var(--c)}
+
+/* phones and portrait tablets: a bottom sheet under the creature */
+body[data-layout=phone] #pl{left:8px;right:8px;width:auto;top:auto;bottom:max(8px,env(safe-area-inset-bottom));height:min(62dvh,640px)}
+body[data-layout=phone] .pl-sheet{border-radius:24px 28px 20px 26px}
+body[data-layout=phone] .pl-scroll{padding:0 16px 16px}
+body[data-layout=phone] .pl-head{margin:0 -16px;padding:14px 16px 8px}
+body[data-layout=phone] .pl-id h2{font-size:22px}
+body[data-layout=phone] .pl-tabs{top:66px}
+body[data-layout=phone] .pl-tabs button{height:44px}

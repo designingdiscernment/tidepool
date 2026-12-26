@@ -1,7 +1,7 @@
 // Pillar focus: the camera move into one pillar and the ways in, across and out.
 // The pool (tidepool.js) asks camAt() for the camera each frame and detail() for how much extra detail to draw.
-// The glass panel beside the creature lives in panels.js.
-import { initPanels, showPanel, panelHeading, refreshPanel } from './panels.js';
+// The pillar view beside the creature lives in pillar.js.
+import { initPanels, showPanel, panelHeading, refreshPanel, startTend } from './pillar.js';
 
 export const ORDER = ['lead', 'body', 'voice', 'wealth', 'play', 'home'];
 export const ZOOM = { lead: 2.1, body: 1.8, voice: 1.9, wealth: 2.1, play: 2.1, home: 2.2 };
@@ -71,6 +71,8 @@ export function enter(k) {
   document.body.classList.add('in-focus');
   requestAnimationFrame(() => { const h = panelHeading(); h && h.focus({ preventScroll: true }); });
 }
+/** Open a creature ready to tend: its view, with the "What did you do?" field open (the + menu's Tend one). */
+export function tendIn(k) { if (focus.held || !k) return; enter(k); startTend(); }
 export function leave() {
   if (focus.held || !focus.key) return;
   if (focus.quiet) { lookAt(null, DUR); return; }
@@ -95,7 +97,7 @@ export function paint() { if (api && focus.key && !focus.quiet) { showPanel(focu
 
 export function initFocus(a) {
   api = a;
-  initPanels({ step, leave, go: k => enter(k), looks: () => api.looks(), tend: k => api.tend(k), strip: () => api.strip(), drift: (v, px) => { focus.drift = v; focus.scroll = px || 0; api.dirty(); }, model: k => api.model(k), log: id => api.log(id), edit: (k, f, v) => api.edit(k, f, v), addLine: (k, v) => api.addLine(k, v) });
+  initPanels({ step, leave, go: k => enter(k), revive: k => api.revive(k), looks: () => api.looks(), tend: k => api.tend(k), strip: () => api.strip(), drift: (v, px) => { focus.drift = v; focus.scroll = px || 0; api.dirty(); }, model: k => api.model(k), log: id => api.log(id), edit: (k, f, v) => api.edit(k, f, v), addLine: (k, v) => api.addLine(k, v) });
   addEventListener('keydown', e => {
     if (!focus.key || focus.held || e.defaultPrevented) return;
     const t = e.target; if (t.closest && (t.closest('.when,.fmenu') || t.matches('input,textarea,[contenteditable]'))) return;

@@ -325,6 +325,15 @@ export const store = {
       traces: traces.slice(0, 80), seeds: acts.filter(a => !ever.has(a.id)).map(a => a.name) };
   },
 
+  /** What one pillar was fed between two dates (inclusive), newest first: her activities (kind ''), her own lines
+      (saved, ink, Wednesday, full moon) and the days it came back from a rest. Each is { d, kind, t }. Words and dates only. */
+  traces(p, from, to) {
+    const a = at(from), b = at(to), out = [];
+    data.entries.forEach((e, n) => { if (e.p === p && e.t && e.d >= a && e.d <= b && (e.k === 'act' || e.k in TRACE)) out.push({ d: e.d, kind: e.k === 'act' ? '' : TRACE[e.k], t: e.t, n }); });
+    for (const r of walk(b).drifts[p]) if (r.to >= a && r.to <= b) out.push({ d: r.to, kind: 'Came back', t: `Back after resting since ${longDay(r.from)}.`, n: -1 });
+    return out.sort((x, y) => x.d < y.d ? 1 : x.d > y.d ? -1 : y.n - x.n).map(({ d, kind, t }) => ({ d, kind, t }));
+  },
+
   // ---------- writes: dated by the clock, saved unless this is the demo or a preview ----------
   tend(p, date) { const s = at(date); if (data.entries.some(e => e.p === p && e.k === 'tend' && e.d === s)) return; data.entries.push({ d: s, p, k: 'tend' }); persist(); emit(); },
   /** The day's tide check is done. */
