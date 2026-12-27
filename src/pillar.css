@@ -8,14 +8,12 @@ html,body{overscroll-behavior:none}
 .is-still #pl.in{animation:none}
 @media (prefers-reduced-motion:reduce){#pl.in{animation:none}}
 .pl-sheet{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;border-radius:24px 30px 22px 28px;
-  background:linear-gradient(var(--tp-wash-angle,160deg),var(--sun-wash),rgba(0,0,0,0) 46%),var(--sg-deep),linear-gradient(180deg,var(--glass-top),var(--glass-bottom) 55%);
-  -webkit-backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-saturate));backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  box-shadow:inset 0 0 0 1px var(--glass-hairline),0 24px 48px -28px rgba(0,0,0,.6)}
+  background:var(--sg-frost);-webkit-backdrop-filter:var(--sg-frost-blur);backdrop-filter:var(--sg-frost-blur);box-shadow:var(--sg-frost-edge)}
 .pl-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-width:none;padding:0 18px 18px}
 .pl-scroll::-webkit-scrollbar{display:none}
 
 /* sticky: the header, and the tabs under it */
-.pl-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 -18px;padding:16px 18px 10px;background:rgb(11,29,27)}
+.pl-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 -18px;padding:16px 18px 10px;background:var(--sg-grain),color-mix(in srgb,var(--seaglass-2) 12%,rgb(13,33,30))}
 .pl-id{display:flex;align-items:center;gap:10px;min-width:0}
 .pl-id h2{margin:0;font:400 24px/1.1 var(--font-serif)}
 .pl-id h2:focus{outline:none}
@@ -35,7 +33,7 @@ html,body{overscroll-behavior:none}
 .pl-chip[data-state=dormant] i{background:none;box-shadow:inset 0 0 0 1.3px var(--c)}
 
 /* this week's aim: only when this creature holds one of the three */
-.pl-aim{position:relative;display:grid;gap:2px;margin:0 0 10px;padding:12px 64px 12px 14px;border-radius:16px 19px 15px 18px;background:color-mix(in srgb,var(--c) 16%,rgba(8,26,24,.38))}
+.pl-aim{position:relative;display:grid;gap:2px;margin:0 0 10px;padding:12px 64px 12px 14px;border-radius:16px 19px 15px 18px;background:var(--sg-grain),radial-gradient(90% 130% at 8% -10%,rgba(255,255,255,.12),rgba(255,255,255,0) 60%),color-mix(in srgb,var(--c) 20%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 30%,transparent)}
 .pl-aim small{font:500 14px/1.3 var(--font-sans);color:var(--ink-soft)}
 .pl-aim b{font:400 19px/1.25 var(--font-serif)}
 .pl-aim span{font-size:14px;color:var(--ink-soft)}
@@ -70,9 +68,9 @@ html,body{overscroll-behavior:none}
 .pl-acts button[aria-pressed=true]{background:color-mix(in srgb,var(--c) 28%,transparent);box-shadow:none;cursor:default}
 
 /* today, this week, this year */
-.pl-tabs{position:sticky;top:70px;z-index:1;display:flex;gap:2px;padding:3px;margin:0 0 12px;border-radius:13px 15px 12px 14px;background:rgba(6,20,18,.92)}
+.pl-tabs{position:sticky;top:70px;z-index:1;display:flex;gap:2px;padding:3px;margin:0 0 12px;border-radius:13px 15px 12px 14px}
 /* a backing behind the pinned tabs, so the list never shows through beside or above them */
-.pl-tabs::before{content:"";position:absolute;z-index:-1;inset:-8px -18px -8px;background:linear-gradient(180deg,rgb(11,29,27) 82%,rgba(11,29,27,0))}
+.pl-tabs::before{content:"";position:absolute;z-index:-1;inset:-8px -18px -8px;background:linear-gradient(180deg,color-mix(in srgb,var(--seaglass-2) 11%,rgb(12,31,28)) 82%,transparent)}
 .pl-tabs button{flex:1;height:40px;border:0;border-radius:10px 12px 9px 11px;background:none;color:var(--ink-soft);font:500 15px/1 var(--font-sans);cursor:pointer;transition:var(--t-ease)}
 .pl-tabs button:hover{color:var(--ink)}
 .pl-tabs button[aria-selected=true]{background:rgba(190,230,215,.16);color:var(--ink)}
@@ -89,7 +87,7 @@ html,body{overscroll-behavior:none}
 .pl-days .on i{background:var(--c);box-shadow:none}
 .pl-days .now{color:var(--ink);font-weight:600}
 .pl-q{margin:0 2px 8px;color:var(--ink-soft)}
-.pl-compass{padding:12px 14px;border-radius:16px 19px 15px 18px;background:rgba(8,26,24,.38)}
+.pl-compass{padding:2px 0 2px 14px;border-left:2px solid var(--c)}
 .pl-compass small{font:500 14px/1.3 var(--font-sans);color:var(--ink-soft)}
 .pl-compass p{margin:4px 0 0;font:400 18px/1.35 var(--font-serif)}
 .pl-st{list-style:none;margin:0;padding:0}
@@ -99,7 +97,7 @@ html,body{overscroll-behavior:none}
 
 /* the week's three, above the sheet on wide screens */
 .pl-strip{display:none}
-body[data-layout=desk] .pl-strip:not(:empty){flex:none;display:grid;gap:2px;padding:6px;border-radius:18px 22px 16px 20px;background:rgba(6,20,18,.72);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:inset 0 0 0 1px var(--glass-hairline)}
+body[data-layout=desk] .pl-strip:not(:empty){flex:none;display:grid;gap:2px;padding:6px;border-radius:18px 22px 16px 20px;background:var(--sg-frost);-webkit-backdrop-filter:var(--sg-frost-blur);backdrop-filter:var(--sg-frost-blur);box-shadow:var(--sg-frost-edge)}
 .pl-strip button{display:flex;align-items:center;gap:8px;min-height:34px;padding:0 10px;border:0;border-radius:11px 13px 10px 12px;background:none;color:var(--ink-soft);font:500 14px/1.2 var(--font-sans);text-align:left;cursor:pointer;transition:var(--t-ease)}
 .pl-strip button:hover{color:var(--ink);background:var(--t-hover)}
 .pl-strip button[aria-current=true]{color:var(--ink);background:color-mix(in srgb,var(--c) 20%,transparent)}

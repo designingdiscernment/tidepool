@@ -1,6 +1,7 @@
 // Today, the home surface (docs/today-and-nav.md, section 1). It replaced the anchor card.
-// Three parts, top to bottom: Next (the one thing to do now), This week (the three, with check circles), The six (tiles that
-// open their creature). The daily check-in is not here: it lives in the + (src/nav.js).
+// Three parts, top to bottom: Next (the one thing to do now), This week (the three, with check circles; left out when
+// nothing is set, so home never shows an empty state), The six (a quiet row of marks that open their creature; each mark's
+// look carries its state, and the words show only while it is pointed at). The daily check-in is not here: it lives in the + (src/nav.js).
 // Wide screens: a column under the headline. Phones: a bottom sheet with one scroll area. Words only, never a count.
 import { store, PILLARS } from './data.js';
 import { clock, rituals } from './time.js';
@@ -33,12 +34,11 @@ function html() {
       <h2 class="td-title">${esc(n.title)}</h2>${n.why ? `<p class="td-why">${esc(n.why)}</p>` : ''}
       ${n.cta ? `<div class="td-row"><button type="button" class="td-cta" data-k="${n.kind}"${n.kind === 'step' ? ` data-i="${n.i}"` : ''}>${n.kind === 'step' ? CHECK : ''}${esc(n.cta)}</button>
         ${n.kind === 'step' && n.p ? `<button type="button" class="td-quiet td-open" data-p="${n.p}">Open ${esc(N[n.p])}</button>` : ''}</div>` : ''}</article>
-    <section class="td-sec" aria-labelledby="td-h1"><h3 class="td-h" id="td-h1">${A.ahead ? 'Next week' : 'This week'}</h3>${pri.length ? `<ol class="td-pri">${pri.map(x => `<li class="${x.done ? 'is-done' : ''}" data-p="${x.p || ''}">
+    ${pri.length ? `<section class="td-sec" aria-labelledby="td-h1"><h3 class="td-h" id="td-h1">${A.ahead ? 'Next week' : 'This week'}</h3><ol class="td-pri">${pri.map(x => `<li class="${x.done ? 'is-done' : ''}" data-p="${x.p || ''}">
       ${x.p ? `<button type="button" class="td-go" data-p="${x.p}" aria-label="${esc(x.text)}. Open ${esc(N[x.p])}">` : '<span class="td-go">'}<span class="td-no" aria-hidden="true">${x.i + 1}</span><span class="td-tx"><b>${esc(x.text)}</b>${x.done || x.where ? `<small>${x.done ? `Done ${esc(x.done)}` : esc(x.where)}</small>` : ''}</span>${x.p ? '</button>' : '</span>'}
-      ${A.ahead ? '' : `<button type="button" class="td-ck" data-i="${x.i}" aria-pressed="${!!x.done}" aria-label="${x.done ? 'Done' : 'Mark done'}: ${esc(x.text)}">${CHECK}</button>`}</li>`).join('')}</ol>`
-      : `<p class="td-empty">${n.kind === 'anchor' ? 'Nothing set yet. Drop the anchor to choose three.' : 'No anchor yet. Sunday, drop one.'}</p>`}</section>
-    <section class="td-sec" aria-labelledby="td-h2"><h3 class="td-h" id="td-h2">The six <span>Tap one to open it</span></h3><div class="td-grid">${PILLARS.map(k => { const v = V.p[k];
-      return `<button type="button" class="td-tend${v.today ? ' is-out' : ''}" data-p="${k}">${img(k, 24)}<span class="td-tn">${esc(N[k])}</span><span class="td-st" data-state="${v.look}"><i></i>${WORD[v.look]}${v.today ? ' · tended today' : ''}</span></button>`; }).join('')}</div></section>`;
+      ${A.ahead ? '' : `<button type="button" class="td-ck" data-i="${x.i}" aria-pressed="${!!x.done}" aria-label="${x.done ? 'Done' : 'Mark done'}: ${esc(x.text)}">${CHECK}</button>`}</li>`).join('')}</ol></section>` : ''}
+    <nav class="td-six" aria-label="The six">${PILLARS.map(k => { const v = V.p[k], say = `${N[k]}, ${WORD[v.look].toLowerCase()}${v.today ? ', tended today' : ''}`;
+      return `<button type="button" class="td-tend${v.today ? ' is-out' : ''}" data-p="${k}" data-state="${v.look}" data-say="${esc(say)}" aria-label="${esc(say)}. Open it">${img(k, 26)}<i aria-hidden="true"></i></button>`; }).join('')}<p class="td-say" aria-hidden="true"></p></nav>`;
 }
 
 /** Redraw if anything changed. Focus stays where it was. */
@@ -48,7 +48,8 @@ export function paintToday() {
   el.innerHTML = h; el.scrollTop = top;
   if (sel) { const f = el.querySelector(sel) || el.querySelector('.td-title'); if (f) { if (f.matches('.td-title')) f.tabIndex = -1; f.focus({ preventScroll: true }); } }
 }
-const light = k => { for (const q of PILLARS) { const t = api.tag(q); t && t.classList.toggle('td-lit', q === k); } };
+// pointing at a mark says its name and state in words, under the row and on the pool; otherwise the mark alone carries it
+const light = k => { for (const q of PILLARS) { const t = api.tag(q); t && t.classList.toggle('td-lit', q === k); } const b = k && el.querySelector(`.td-tend[data-p="${k}"]`), say = el.querySelector('.td-say'); if (say) { say.textContent = b ? b.dataset.say : ''; say.classList.toggle('on', !!b); } };
 
 export function initToday(a) {
   api = a;

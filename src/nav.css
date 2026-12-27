@@ -67,8 +67,7 @@ body.when-open .ui .rockhead{opacity:0}
 [data-layout=phone] #chrome .fab{right:max(16px,env(safe-area-inset-right));bottom:calc(max(18px,env(safe-area-inset-bottom)) + var(--fab-lift,0px));width:56px;height:56px}
 /* the one glass, card-style menu */
 #chrome .fmenu{z-index:7;right:20px;bottom:20px;width:400px;max-width:calc(100vw - 20px);box-sizing:border-box;padding:18px 16px 86px;color:var(--ink);border-radius:22px 28px 20px 26px;
-  background:linear-gradient(var(--tp-wash-angle),var(--sun-wash),rgba(0,0,0,0) 44%),linear-gradient(rgba(6,20,18,.54),rgba(6,20,18,.54)),linear-gradient(180deg,var(--glass-top),var(--glass-bottom) 55%);
-  -webkit-backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-saturate));backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-saturate));box-shadow:inset 0 0 0 1px var(--glass-hairline),0 20px 40px -26px rgba(0,0,0,.6);
+  background:var(--sg-frost);-webkit-backdrop-filter:var(--sg-frost-blur);backdrop-filter:var(--sg-frost-blur);box-shadow:var(--sg-frost-edge);
   clip-path:inset(calc(100% - 74px) 6px 8px calc(100% - 74px) round 24px);opacity:0;pointer-events:none;transition:clip-path .55s var(--nv-ease),opacity .2s .35s}
 #chrome .fmenu.open{clip-path:inset(0 0 0 0 round 28px);opacity:1;pointer-events:auto;transition:clip-path .55s var(--nv-ease),opacity .1s}
 #chrome .fmenu>*{opacity:0;translate:0 10px;transition:opacity .25s,translate .35s var(--nv-ease)}

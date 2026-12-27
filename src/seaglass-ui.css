@@ -19,6 +19,10 @@
   --sg-wet-hover:var(--sg-grain),radial-gradient(90% 130% at 8% -10%,rgba(228,250,240,.2),rgba(228,250,240,0) 60%),rgba(207,233,221,.15);
   --sg-wet-edge:inset 0 0 0 1px rgba(228,250,240,.13),inset 0 0 8px rgba(3,13,12,.25);
   --sg-deep:linear-gradient(rgba(6,20,18,.54),rgba(6,20,18,.54));
+  /* a card as one frosted piece of sea glass: pitting, frost light from the top left, a darker mottled rim, and the hour's glass hue in the body. The pool's colors come through the blur. */
+  --sg-frost:var(--sg-grain),radial-gradient(95% 120% at 6% -12%,rgba(236,252,244,.2),rgba(236,252,244,0) 58%),radial-gradient(60% 80% at 96% 108%,color-mix(in srgb,var(--seaglass-edge-2) 26%,transparent),transparent 72%),radial-gradient(45% 60% at 20% 112%,color-mix(in srgb,var(--seaglass-edge-2) 18%,transparent),transparent 70%),linear-gradient(180deg,color-mix(in srgb,var(--seaglass-2) 20%,rgba(8,26,23,.56)),color-mix(in srgb,var(--seaglass-2) 9%,rgba(6,20,18,.7)));
+  --sg-frost-edge:inset 0 0 0 1px rgba(236,252,244,.2),inset 0 1px 0 0 rgba(255,255,255,.14),inset 0 0 22px 2px color-mix(in srgb,var(--seaglass-edge-2) 22%,transparent),0 20px 40px -26px rgba(0,0,0,.6);
+  --sg-frost-blur:blur(20px) saturate(1.7);
 }
 
 /* ---- 1. one piece of glass ---- */
