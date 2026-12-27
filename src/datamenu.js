@@ -7,18 +7,24 @@ import { saveLine, lastSynced } from './saveline.js';
 import { openRitual, closeRitual } from './rituals.js';
 import { openSunday, closeSunday } from './sunday.js';
 import { openMeet, closeMeet } from './meet.js';
-import { enter, leave } from './focus.js';
+import { leave, tendIn } from './focus.js';
+import { openWhen, closeNav } from './nav.js';
 
-// The demo guide: things to see in the sample year. Each sets a moment in 2027 and opens one part of the design.
+// The demo guide: the main parts of the experience, in three short groups. Each row sets a moment in the sample year
+// and opens one part, and the row you are on stays marked.
 const TOUR = [
-  { t: 'The pool at midday', s: 'Six creatures, one light. Tap any of them.', at: '2027-01-06T12:00' },
-  { t: 'A pillar up close', s: 'The camera moves to the octopus and its panel rises.', at: '2027-01-06T12:00', go: () => enter('voice') },
-  { t: 'Drop the anchor', s: 'Sunday: look back, then set the week on the pool.', at: '2027-01-10T10:00', go: () => openSunday(true) },
-  { t: 'Wednesday check', s: 'A short guided ritual, one question at a time.', at: '2027-01-13T12:30', go: () => openRitual('drift') },
-  { t: 'Full moon', s: 'The monthly look at the whole pool.', at: '2027-01-31T19:00', go: () => openRitual('moon') },
-  { t: 'Meet the six', s: 'The field guide: a sea glass card for each creature.', at: '2027-01-06T12:00', go: () => openMeet() },
-  { t: 'Golden hour', s: 'The same pool in low evening light.', at: '2027-06-18T18:30' },
-  { t: 'Night', s: 'A glow where pillars were tended that day.', at: '2027-03-09T22:00' },
+  { g: 'Every day' },
+  { t: 'Today', s: 'One next thing, the week’s three, and the six.', at: '2027-01-06T12:00' },
+  { t: 'Tend a creature', s: 'Open one and say what you did. It wakes up.', at: '2027-01-06T12:00', go: () => tendIn('voice') },
+  { t: 'Check in', s: 'About a minute, across all six.', at: '2027-01-06T12:00', go: () => openRitual('check') },
+  { g: 'The week and the month' },
+  { t: 'Drop the anchor', w: 'Sunday', s: 'Look back, then set the week on the pool.', at: '2027-01-10T10:00', go: () => openSunday(true) },
+  { t: 'Check the line', w: 'Wednesday', s: 'What is going well, and what has drifted.', at: '2027-01-13T12:30', go: () => openRitual('drift') },
+  { t: 'Full moon', w: 'Monthly', s: 'How each pillar felt, and a word for next month.', at: '2027-01-31T19:00', go: () => openRitual('moon') },
+  { g: 'The pool' },
+  { t: 'Meet the six', s: 'A sea glass card for each creature.', at: '2027-01-06T12:00', go: () => openMeet() },
+  { t: 'Change the light', s: 'Drag the sun through the day.', at: '2027-06-18T18:30', go: () => openWhen() },
+  { t: 'Night', s: 'A glow where pillars were tended.', at: '2027-03-09T22:00' },
 ];
 
 export function initDataMenu(store) {
@@ -31,8 +37,8 @@ export function initDataMenu(store) {
   const m = document.createElement('div');
   m.className = 'dmenu tp-glass' + (demo ? ' is-demo' : ''); m.hidden = true; m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', demo ? 'Sample year' : 'Your data');
   m.innerHTML = `
-    ${demo ? `<div class="dm-tour tp-tile"><p class="tp-label">See the design</p>${TOUR.map((x, i) => `<button type="button" data-tour="${i}"><b>${x.t}</b><span>${x.s}</span></button>`).join('')}</div>` : ''}
-    ${demo ? '<p class="dm-note tp-tile">This is a sample 2027. Nothing you do here is saved, and it never touches your own pool.</p>' : `<div class="dm-pool tp-tile">
+    ${demo ? `<div class="dm-tour"><p class="dm-title">A look around</p><p class="dm-note">A sample 2027. Nothing here is saved.</p>${TOUR.map((x, i) => x.g ? `<p class="dm-group">${x.g}</p>` : `<button type="button" data-tour="${i}"><b>${x.t}</b>${x.w ? `<em>${x.w}</em>` : ''}<span>${x.s}</span></button>`).join('')}</div>` : ''}
+    ${demo ? '' : `<div class="dm-pool tp-tile">
       <p class="dm-save" role="status"></p>
       <button type="button" class="dm-open" hidden>Open my pool</button>
       <form class="dm-sign" hidden novalidate>
@@ -52,7 +58,7 @@ export function initDataMenu(store) {
     <p class="dm-msg tp-well" role="status"></p>`;
   (root.querySelector('.nav') || root).append(btn); root.append(m);
   const $ = s => m.querySelector(s), msg = t => { $('.dm-msg').textContent = t || ''; };
-  const place = () => { const r = btn.getBoundingClientRect(), w = Math.min(300, innerWidth - 24); m.style.width = w + 'px'; m.style.top = (r.bottom + 8) + 'px'; m.style.left = Math.max(12, Math.min(innerWidth - w - 12, r.right - w)) + 'px'; };
+  const place = () => { const r = btn.getBoundingClientRect(), w = Math.min(demo ? 340 : 300, innerWidth - 24); m.style.width = w + 'px'; m.style.top = (r.bottom + 8) + 'px'; m.style.left = Math.max(12, Math.min(innerWidth - w - 12, r.right - w)) + 'px'; };
   // Entries an earlier version of the app left in this browser: offer to add them, then to clear the old copy.
   const day = k => { const [y, mo, d] = k.split('-').map(Number); return new Date(y, mo - 1, d).toLocaleDateString('en-US', { month: 'long', day: 'numeric' }); };
   const old = () => {
@@ -97,7 +103,8 @@ export function initDataMenu(store) {
   btn.onclick = () => open(m.hidden);
   m.querySelectorAll('[data-tour]').forEach(b => b.onclick = () => {
     const x = TOUR[+b.dataset.tour]; open(false);
-    closeSunday(); closeRitual(); closeMeet(); leave();
+    m.querySelectorAll('[data-tour]').forEach(o => o.toggleAttribute('aria-current', o === b));
+    closeNav(); closeSunday(); closeRitual(); closeMeet(); leave();
     clock.preview(new Date(x.at));
     if (x.go) setTimeout(x.go, 700);   // let the pool settle on the new moment first
   });

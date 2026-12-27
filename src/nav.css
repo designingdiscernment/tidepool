@@ -102,3 +102,23 @@ html.loading #chrome .pill,html.loading #chrome .fab{opacity:var(--ld-nav,0)}
 .is-still #chrome .when,.is-still #chrome .when>*,.is-still #chrome .fmenu,.is-still #chrome .fmenu>*,.is-still #chrome .fab,.is-still #chrome .fab svg,.is-still #chrome .pill,.is-still #chrome .pill *,.is-still .ui .rockhead,.is-still .ui .anchor,.is-still #page,.is-still #today{transition:none!important}
 .is-still.when-open .ui .anchor,.is-still.when-open #page,.is-still.when-open #today,.is-still #chrome .fmenu>*{translate:none}
 @media (prefers-reduced-motion:reduce){#chrome .when,#chrome .when>*,#chrome .fmenu,#chrome .fmenu>*,#chrome .fab,#chrome .fab svg,#chrome .pill,#chrome .pill *{transition:none!important}body.when-open .ui .anchor,body.when-open #page,body.when-open #today,#chrome .fmenu>*{translate:none}}
+
+/* ---- the demo guide (src/datamenu.js): a quiet outline button, and a menu that reads as a short map of the experience ---- */
+#chrome .nav .databtn.is-demo{background:rgba(4,16,14,.28);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:var(--ink);font-weight:500;box-shadow:inset 0 0 0 1px rgba(230,238,232,.5);border-radius:var(--sg-r);transition:var(--t-ease)}
+#chrome .nav .databtn.is-demo:hover,#chrome .nav .databtn.is-demo[aria-expanded=true]{background:rgba(190,230,215,.14);box-shadow:inset 0 0 0 1px rgba(230,238,232,.8)}
+#chrome .nav.tp-nav:has(.databtn.is-demo){background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:0}
+body .dmenu.is-demo{padding:16px 10px 8px;gap:0;border-radius:22px 28px 20px 26px;background:var(--sg-frost);-webkit-backdrop-filter:var(--sg-frost-blur);backdrop-filter:var(--sg-frost-blur);box-shadow:var(--sg-frost-edge)}
+.dmenu.is-demo .dm-tour{display:grid;gap:0;padding:0;background:none}
+.dm-title{margin:0 8px;font:400 22px/1.15 var(--font-serif);color:var(--ink)}
+.dmenu.is-demo .dm-note{margin:4px 8px 4px;font:400 14px/1.4 var(--font-sans);color:var(--ink-soft)}
+.dm-group{margin:14px 8px 4px;padding-top:12px;border-top:1px solid rgba(228,250,240,.1);font:500 14px/1.3 var(--font-sans);color:var(--ink-soft)}
+.dmenu.is-demo .dm-tour button{display:grid;grid-template-columns:1fr auto;column-gap:10px;row-gap:1px;align-items:baseline;width:100%;min-height:52px;padding:8px 10px;border:0;border-radius:var(--sg-r-row);background:none;text-align:left;color:var(--ink);cursor:pointer;transition:var(--t-ease)}
+.dmenu.is-demo .dm-tour button:hover{background:var(--sg-wet-hover)}
+.dmenu.is-demo .dm-tour button:active{transform:scale(.985)}
+.dmenu.is-demo .dm-tour button b{font:500 16px/1.3 var(--font-sans)}
+.dmenu.is-demo .dm-tour button em{font:400 14px/1.3 var(--font-sans);font-style:normal;color:var(--ink-soft)}
+.dmenu.is-demo .dm-tour button span{grid-column:1/-1;font:400 14px/1.35 var(--font-sans);color:var(--ink-soft)}
+.dmenu.is-demo .dm-tour button[aria-current]{background:var(--sg-grain),rgba(190,230,215,.13);box-shadow:inset 2px 0 0 var(--seafoam)}
+.dmenu.is-demo .dm-tour button:focus-visible{outline:2px solid var(--seafoam);outline-offset:-2px}
+.dmenu.is-demo>.dm-link{margin-top:8px;border-top:1px solid rgba(228,250,240,.1);border-radius:0;padding:0 8px;min-height:48px;text-decoration:none;color:var(--ink-soft)}
+body:has(.dmenu:not([hidden])) #chrome .fab{opacity:0;translate:0 10px;pointer-events:none}
