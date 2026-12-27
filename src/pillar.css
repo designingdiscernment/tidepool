@@ -114,3 +114,45 @@ body[data-layout=phone] .pl-head{margin:0 -16px;padding:14px 16px 8px}
 body[data-layout=phone] .pl-id h2{font-size:22px}
 body[data-layout=phone] .pl-tabs{top:66px}
 body[data-layout=phone] .pl-tabs button{height:44px}
+
+/* ---- the dashboard parts (December 27): touches that can be changed, the rhythm, the plan ---- */
+.pl-tr li.pl-can{grid-template-columns:1fr auto;column-gap:8px;align-items:center}
+.pl-tr li.pl-can .pl-when,.pl-tr li.pl-can .pl-what{grid-column:1}
+.pl-edit{grid-column:2;grid-row:1/3;height:36px;padding:0 10px;border:0;border-radius:var(--sg-r);background:none;color:var(--ink-soft);font:500 14px/1 var(--font-sans);cursor:pointer;transition:var(--t-ease)}
+.pl-edit:hover{background:var(--sg-wet-hover);color:var(--ink)}
+.pl-tr li.pl-ed{gap:6px;padding:12px;margin:4px 0;border:0;border-radius:16px 19px 15px 18px;background:var(--glass-well)}
+.pl-in{width:100%;box-sizing:border-box;min-height:44px;padding:10px 12px;border:0;border-radius:var(--radius-control);background:rgba(4,14,13,.5);box-shadow:inset 0 1px 3px rgba(0,0,0,.35);color:var(--ink);font:400 16px/1.4 var(--font-sans);resize:vertical}
+.pl-in:focus-visible{outline:2px solid var(--seafoam);outline-offset:2px}
+.pl-also{display:flex;gap:4px;margin:0 0 10px}
+.pl-also button{flex:1;max-width:56px;display:grid;place-items:center;height:44px;border:0;border-radius:var(--sg-r);background:var(--sg-wet);box-shadow:var(--sg-wet-edge);cursor:pointer;opacity:.7;transition:var(--t-ease)}
+.pl-also button:hover{opacity:1;background:var(--sg-wet-hover)}
+.pl-also button[aria-pressed=true]{opacity:1;background:var(--sg-grain),color-mix(in srgb,var(--c) 34%,transparent);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c) 70%,transparent)}
+.pl-ed .pl-esave{margin-left:0}.pl-ed .pl-ecancel{margin-left:auto}
+.pl-ul{margin:0;padding:0 2px 0 20px;display:grid;gap:4px;color:var(--ink)}
+.pl-p{margin:0 2px;color:var(--ink)}
+.pl-rh{list-style:none;margin:0;padding:0}
+.pl-rh li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:8px 2px;border-bottom:1px solid rgba(190,230,215,.07)}
+.pl-rh li:last-child{border-bottom:0}
+.pl-rh em{flex:none;font-style:normal;font-size:14px;color:var(--ink-soft)}
+.pl-pedit{display:block;margin:16px 0 4px}
+.pl-plan{display:grid;gap:4px}
+.pl-plan .pl-lab{margin-top:10px}
+.pl-hint{margin:2px 2px 0;font-size:14px;color:var(--ink-soft)}
+.pl-seg{display:flex;gap:6px}
+.pl-seg button,.pl-rest{min-height:44px;padding:0 14px;border:0;border-radius:var(--sg-r);background:var(--sg-wet);box-shadow:var(--sg-wet-edge);color:var(--ink);font:500 15px/1 var(--font-sans);cursor:pointer;transition:var(--t-ease)}
+.pl-seg button[aria-pressed=true],.pl-rest[aria-pressed=true]{background:var(--sg-grain),color-mix(in srgb,var(--c) 34%,transparent);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c) 70%,transparent)}
+.pl-rest{justify-self:start;margin-top:12px}
+.pl-pfoot{position:sticky;bottom:-18px;margin:14px -18px -18px;padding:10px 18px 14px;background:color-mix(in srgb,var(--seaglass-2) 8%,rgb(11,28,25))}
+
+/* the daily touch (src/rituals.js): anchors, quick taps, today so far */
+.r-lab{margin:10px 0 0;font:500 14px/1.3 var(--font-sans);color:var(--ink-soft)}
+.r-anch,.r-sofar{list-style:none;margin:0;padding:0;display:grid}
+.r-anch li,.r-sofar li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid rgba(228,250,240,.09);font:400 16px/1.35 var(--font-sans);color:var(--ink)}
+.r-anch li:last-child,.r-sofar li:last-child{border-bottom:0}
+.r-anch li>span:first-of-type,.r-sofar li>span{flex:1;min-width:0;display:flex;align-items:center;gap:6px}
+.r-anch li>svg,.r-anch li>img{flex:none}
+.r-anch .r-row{flex:none;margin-left:auto}
+.r-anch .r-stepin{flex-basis:100%}
+.r-stepin .r-in{flex:1;min-width:0}
+.r-chips button{display:inline-flex;align-items:center;gap:6px}
+.r-rstrip button[disabled],.rstrip button[disabled]{opacity:.5;cursor:default}

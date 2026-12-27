@@ -125,3 +125,11 @@ The one door for a guest. "Load from a file" adds the workouts to Strong body an
 - `t`: the words.
 
 Tending with words in the pillar view writes two entries for the day: `{ d, p, k: 'act', a: 'free', t }` (the trace) and the usual `tend`. Words and dates only; no totals are kept or returned.
+
+## The year's plan and touches (December 27)
+
+`plan` is a top-level key: one object per pillar (`lead`, `body`, `voice`, `wealth`, `play`, `home`), each `{ compass, boundary, phase, cadence: 'week' | 'month', rest, evidence: [text], weekly: [{ t, n? }], stretch: [text], monthly: [text], touches: [{ t, r? }], milestones: [{ t, d? }] }`. `n` is how many a week when a rhythm has a number; `r` is the index of the weekly rhythm a touch counts toward. In the pool it rides in the year row's `extra`, with no column of its own.
+
+A plan file for loading through Your data: `{ "tidepool": "year-plan", "year": 2027, "pillars": { "body": { ... } } }`. It replaces the plan of the pillars it names and leaves entries alone. Real plans are never committed.
+
+A touch is one thing she did. It is an `act` entry per pillar it fed, all sharing `x: "g:<id>"`, so it shows in each pillar's history and counts once. Older `act` entries with no group id are matched by day, activity and words. A partial step on a week's priority is a dated pair in that priority's `log`.

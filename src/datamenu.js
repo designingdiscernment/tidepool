@@ -127,6 +127,7 @@ export function initDataMenu(store) {
     const f = input.files[0]; input.value = ''; if (!f) return;
     let r; try { r = store.inspect(await f.text()); } catch (e) { msg(e.message); return; }
     if (r.kind === 'backup') ask('Replace everything on this device with this backup?', 'Replace', () => { r.apply(); msg('Loaded.'); });
+    else if (r.kind === 'year-plan') ask(`Load ${r.summary}? It replaces the plan for those pillars. Your entries stay as they are.`, 'Load the plan', () => { r.apply(); msg('Plan loaded. Open a creature to see it.'); });
     else { const added = r.apply(); msg(added ? `Added the workouts for ${r.summary}.` : `Nothing new in ${r.summary}. No workout was added twice.`); }
   };
   if (!demo) $('.dm-wipe').onclick = () => { if (!previewing()) ask(store.signedIn ? 'Delete everything in your pool, on every device? This can\'t be undone. Download a copy first if you want one.' : 'Delete everything on this device? This can\'t be undone. Download a copy first if you want one.', 'Delete', async () => { try { await store.wipe(); msg('Deleted.'); } catch (_) { msg('Couldn\'t reach the pool. Nothing was deleted.'); } }); };

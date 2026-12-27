@@ -247,5 +247,28 @@ export function sampleYear() {
     if (dow === 0 && (d - new Date(lastNext)) / 864e5 >= 13) { lastNext = s; for (const p in NEXT) { const t = NEXT[p][Math.floor(m * NEXT[p].length / 12)]; if (t !== idx.next[p] && t !== NEXT[p][0]) { idx.next[p] = t; add(s, p, 'next', t); } } }
   }
   E.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
-  return { app: 'tidepool', version: 1, sample: true, entries: E, days, weeks };
+  return { app: 'tidepool', version: 1, sample: true, plan: SAMPLE_PLAN, entries: E, days, weeks };
 }
+
+// An invented plan for the six pillars, so the demo's pillar views and check-in have something to show.
+// It is sample content: none of it is Beth's own plan, which lives only in her private pool.
+const SAMPLE_PLAN = {
+  lead: { compass: 'By December, lead with a steadier hand: fewer decks, clearer calls, and two people growing into bigger work.', boundary: 'Say the hard thing once, kindly. Do not carry what belongs to someone else.',
+    evidence: ['Two people on the team running reviews without me', 'Decisions written down, not re-argued', 'One talk given outside the company'], weekly: [{ t: 'One deliberate leadership move', n: 1 }], monthly: ['Look back at the moves made'],
+    touches: [{ t: 'Made a deliberate move', r: 0 }, { t: 'Mentored someone' }, { t: 'Asked for what I need' }], milestones: [{ t: 'Ran the planning offsite' }, { t: 'Leadership case study shared' }] },
+  body: { compass: 'By December, feel strong enough for a full day outside without thinking about it.', boundary: 'Adjust for pain and sleep. A missed extra is not a miss.',
+    evidence: ['Carrying the groceries up in one trip', 'A long hike that feels easy', 'Back feels fine after a desk day'], weekly: [{ t: 'Strength sessions', n: 2 }, { t: 'Pilates', n: 1 }], stretch: ['A third strength session', 'A long run with Rue'],
+    touches: [{ t: 'Strength session', r: 0 }, { t: 'Pilates', r: 1 }, { t: 'Run with Rue' }, { t: 'Planned recovery' }], milestones: [{ t: 'First pull-up' }] },
+  voice: { compass: 'Turn Designing Discernment into a body of work people can find.', boundary: 'Research has to end in a claim worth publishing.',
+    evidence: ['An essay most months', 'Readers who write back', 'One invitation that came from the writing'], weekly: [{ t: 'One writing block', n: 1 }], monthly: ['One public piece, most months'],
+    touches: [{ t: '15 minutes writing', r: 0 }, { t: 'Moved an idea forward' }, { t: 'Published something' }], milestones: [{ t: 'The retreat essay published' }, { t: 'Tenth essay' }] },
+  wealth: { compass: 'By December, know where the money goes and have a move fund that makes the next step a choice.', boundary: 'No balances on screen. A little spontaneous spending is part of the plan.',
+    evidence: ['The move fund has its own account', 'A monthly look that takes fifteen minutes', 'No surprise bills'], weekly: [{ t: 'One fifteen-minute money look', n: 1 }], monthly: ['Review the plan, not the news'],
+    touches: [{ t: 'Money ritual', r: 0 }, { t: 'Looked at spending' }], milestones: [{ t: 'Move fund opened' }] },
+  play: { compass: 'By December, have people to laugh with most weeks and something silly on the go.', boundary: 'Play does not need to be useful. Not every hobby is a project.',
+    evidence: ['Friends who call first', 'A standing game or class', 'Something made for no reason'], weekly: [{ t: 'Feel connected or absorbed in play', n: 1 }],
+    touches: [{ t: 'Time outside with someone', r: 0 }, { t: 'Built something silly', r: 0 }, { t: 'Pilates with a friend', r: 0 }], milestones: [{ t: 'Hosted a dinner' }] },
+  home: { compass: 'Live here fully while the Bay Area move takes shape for summer.', boundary: 'Finishes and views can give. Everyday ease cannot.',
+    evidence: ['A short list of neighborhoods', 'The storage unit sorted', 'A room that feels finished'], weekly: [{ t: 'One concrete step toward the move', n: 1 }], phase: 'Before the move',
+    touches: [{ t: 'One move step', r: 0 }, { t: 'Tidied one space' }, { t: 'Cooked at home' }], milestones: [{ t: 'Picked the move window' }, { t: 'Visit in March' }] },
+};

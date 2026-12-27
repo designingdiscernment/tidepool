@@ -17,7 +17,7 @@ const SHORT = 8;   // the likeliest few activities first; the rest are one tap a
 // Free text gets a suggested creature from plain keyword matching. She confirms or changes it in one tap.
 const WORDS = {
   lead: 'lead team mentor crit review manager present deck strategy case hire feedback meeting stakeholder coach report roadmap',
-  body: 'gym run ran strength pilates walk lift yoga workout stretch sleep swim hike train mat squat',
+  body: 'gym run ran strength pilates walk lift yoga workout stretch sleep swim hike train mat squat snowboard climb dive ski surf barre class',
   voice: 'write wrote writing essay draft publish post newsletter talk idea blog article edit outline sentence',
   wealth: 'money budget invest save saving spend spending tax bank account bill pay retire',
   play: 'friend dinner game climb date party call family play trip concert coffee picnic silly',
@@ -27,6 +27,13 @@ export function guess(text) {
   const w = String(text).toLowerCase().match(/[a-z']+/g) || []; let best = null, top = 0;
   for (const k of KEYS) { const L = WORDS[k].split(' '); let n = 0; for (const x of w) if (L.some(l => x === l || (l.length > 3 && x.startsWith(l)))) n++; if (n > top) { top = n; best = k; } }
   return best;
+}
+
+/** Every creature the words point at (an activity can tend several), likeliest first. */
+export function guessAll(text) {
+  const w = String(text).toLowerCase().match(/[a-z']+/g) || [], hit = [];
+  for (const k of KEYS) { const L = WORDS[k].split(' '); let n = 0; for (const x of w) if (L.some(l => x === l || (l.length > 3 && x.startsWith(l)))) n++; if (n) hit.push([k, n]); }
+  return hit.sort((a, b) => b[1] - a[1]).map(x => x[0]);
 }
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -46,22 +53,46 @@ const touch = k => { api.lit(k); api.revive(k); };
 // ---------- steps ----------
 // A step: { name, lit(c): creature to light, view(c): html, act(c, a, v): handle a tap (return a selector to focus), typing(c, root), leave(c): save on Next }
 
+// The daily touch: "What did you tend today?" One tap is enough, and nothing asks for all six.
+// In order: this week's anchors (done, or a step), the quick taps (her plan's daily touches, the pillars that have
+// waited longest first; the activity list until she writes a plan), something else in her own words for one creature
+// or several, and today so far, where any touch can be taken back.
 const activities = {
   name: 'Today',
-  enter(c) { c.order = st().activities().map((a, i) => ({ a, i, r: Math.min(...a.feeds.map(p => RANK[V(p).look])) })).sort((x, y) => x.r - y.r || x.i - y.i).map(x => x.a); },
+  enter(c) {
+    c.sel = c.sel || [];
+    const S = st(), d = D(), quick = [];
+    for (const p of worstFirst()) for (const x of S.plan(p, d).touches.slice(0, S.small(d) ? 1 : 3)) quick.push({ t: x.t, p });
+    c.quick = quick.length ? quick : null;
+    c.order = S.activities().map((a, i) => ({ a, i, r: Math.min(...a.feeds.map(p => RANK[V(p).look])) })).sort((x, y) => x.r - y.r || x.i - y.i).map(x => x.a);
+  },
   view(c) {
-    const done = st().logged(D()), list = c.all ? c.order : c.order.slice(0, SHORT);
-    const chips = list.map(a => `<button type="button" data-a="log" data-v="${esc(a.id)}" aria-pressed="${done.includes(a.id)}">${esc(a.name)}</button>`).join('') + (c.order.length > SHORT ? `<button type="button" class="r-more" data-a="more" aria-expanded="${!!c.all}">${c.all ? 'Fewer' : 'Something else'}</button>` : '');
-    const free = c.pending ? `<p class="r-q">${c.sug ? `“${esc(c.pending)}” sounds like ${CREATURE[c.sug]}.` : `Who does “${esc(c.pending)}” feed?`}</p>${c.sug && !c.pick ? `<div class="r-row"><button type="button" class="r-yes" data-a="freeok">Yes, ${CREATURE[c.sug]}</button><button type="button" class="r-quiet" data-a="freepick">Someone else</button></div>` : who(null, 'freep')}`
-      : `<div class="r-row">${input('free', c, 'Or say it in your own words', 'Something else that happened', 'free')}<button type="button" class="r-quiet" data-a="free">Add</button></div>`;
-    return `<p class="r-step" tabindex="-1">Did any of these happen today?</p><div class="r-chips">${chips}</div>${free}<p class="r-hint" aria-live="polite">${esc(c.hint || '')}</p>`;
+    const S = st(), d = D(), today = S.touches(d), names = today.map(e => e.t.toLowerCase()), ids = today.map(e => e.a);
+    const A = S.anchors(d), open = A.state === 'set' && !A.ahead ? A.items.filter(x => !x.done) : [];
+    const anchors = open.length ? `<p class="r-lab">This week’s anchors</p><ul class="r-anch">${open.map(x => `<li${x.p ? ` data-p="${x.p}"` : ''}>${x.p ? mark(x.p) : ''}<span>${esc(x.text)}</span>${c.stepFor === x.i
+      ? `<div class="r-row r-stepin">${input('step', c, 'What moved?', 'A step on ' + x.text, 'stepok')}<button type="button" class="r-quiet" data-a="stepok">Save</button></div>`
+      : `<span class="r-row"><button type="button" class="r-quiet" data-a="step" data-v="${x.i}">A step</button><button type="button" class="td-ck" data-a="adone" data-v="${x.i}" aria-label="Mark done: ${esc(x.text)}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 12.5l3.4 3.4L17 8.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span>`}</li>`).join('')}</ul>` : '';
+    const src = c.quick ? c.quick.map((q, n) => ({ n, name: q.t, p: q.p, on: names.includes(q.t.toLowerCase()) })) : c.order.map(a => ({ id: a.id, name: a.name, on: ids.includes(a.id) }));
+    const list = c.all ? src : src.slice(0, SHORT);
+    const chips = list.map(q => `<button type="button" data-a="${q.id ? 'log' : 'quick'}" data-v="${esc(q.id || q.n)}"${q.p ? ` data-p="${q.p}"` : ''} aria-pressed="${q.on}">${q.p ? mark(q.p) : ''}${esc(q.name)}</button>`).join('') + (src.length > SHORT ? `<button type="button" class="r-more" data-a="more" aria-expanded="${!!c.all}">${c.all ? 'Fewer' : 'More'}</button>` : '');
+    const free = c.pending ? `<p class="r-q">Who did “${esc(c.pending)}” tend? One or several.</p><div class="r-chips r-who">${KEYS.map(k => `<button type="button" data-a="sel" data-v="${k}" aria-pressed="${c.sel.includes(k)}">${mark(k)}${esc(The(k))}</button>`).join('')}</div><div class="r-row"><button type="button" class="r-quiet" data-a="freeno">Cancel</button><button type="button" class="r-yes" data-a="freeok"${c.sel.length ? '' : ' disabled'}>Add it</button></div>`
+      : `<div class="r-row">${input('free', c, 'Something else, in your own words', 'Something else that happened', 'free')}<button type="button" class="r-quiet" data-a="free">Add</button></div>`;
+    const sofar = today.length ? `<p class="r-lab">Today so far</p><ul class="r-sofar">${today.map((e, n) => `<li><span>${e.ps.map(p => mark(p)).join('')}${esc(e.t)}</span><button type="button" class="r-quiet" data-a="undo" data-v="${n}" aria-label="Take back: ${esc(e.t)}">Undo</button></li>`).join('')}</ul>` : '';
+    return `<p class="r-step" tabindex="-1">What did you tend today?</p><p class="r-q">One is plenty. Skip it if today was for living.</p>${anchors}<div class="r-chips">${chips}</div>${free}${sofar}<p class="r-hint" aria-live="polite">${esc(c.hint || '')}</p>`;
   },
   act(c, a, v) {
+    const S = st(), d = D();
     if (a === 'more') { c.all = !c.all; return '.r-more'; }
-    if (a === 'log') { const A = st().activities().find(x => x.id === v), fed = st().log(v, D()); if (!fed.length) return; fed.forEach(touch); c.hint = `${A.name} feeds ${both(fed.map(p => CREATURE[p]))}.`; return `[data-v="${v}"]`; }
-    if (a === 'free') { const t = (c.in.free || '').trim(); if (!t) return '[data-in=free]'; c.pending = t; c.sug = guess(t); c.pick = !c.sug; return c.sug ? '.r-yes' : '.r-who button'; }
-    if (a === 'freepick') { c.pick = true; return '.r-who button'; }
-    if (a === 'freeok' || a === 'freep') { const p = a === 'freeok' ? c.sug : v; st().logFree(c.pending, p, D()); touch(p); c.hint = `${c.pending} feeds ${CREATURE[p]}.`; c.pending = null; c.in.free = ''; return '[data-in=free]'; }
+    if (a === 'adone') { const it = S.anchors(d).items[+v]; S.markDone(d, +v); if (it && it.p) touch(it.p); c.hint = 'Done. Marked on the week.'; return '.r-step'; }
+    if (a === 'step') { c.stepFor = +v; c.in.step = ''; return '[data-in=step]'; }
+    if (a === 'stepok') { const t = (c.in.step || '').trim(); if (!t) return '[data-in=step]'; const it = S.anchors(d).items[c.stepFor]; S.step(d, c.stepFor, t); if (it && it.p) { S.touch(t, [it.p], d); touch(it.p); } c.stepFor = null; c.in.step = ''; c.hint = 'A step, kept. The anchor stays open.'; return '.r-step'; }
+    if (a === 'quick') { const q = c.quick[+v], was = S.touches(d).find(e => e.t.toLowerCase() === q.t.toLowerCase()); if (was) { S.removeTouch(d, was.key); c.hint = 'Taken back.'; } else { S.touch(q.t, [q.p], d); touch(q.p); c.hint = `${q.t} tends ${CREATURE[q.p]}.`; } return `[data-a=quick][data-v="${v}"]`; }
+    if (a === 'log') { const A = S.activities().find(x => x.id === v), was = S.touches(d).find(e => e.a === v); if (was) { S.removeTouch(d, was.key); c.hint = 'Taken back.'; return `[data-v="${v}"]`; } const fed = S.log(v, d); if (!fed.length) return; fed.forEach(touch); c.hint = `${A.name} tends ${both(fed.map(p => CREATURE[p]))}.`; return `[data-v="${v}"]`; }
+    if (a === 'free') { const t = (c.in.free || '').trim(); if (!t) return '[data-in=free]'; c.pending = t; const g = guessAll(t); c.sel = g; return g.length ? '[data-a=freeok]' : '.r-who button'; }
+    if (a === 'sel') { const n = c.sel.indexOf(v); if (n < 0) c.sel.push(v); else c.sel.splice(n, 1); return `.r-who [data-v="${v}"]`; }
+    if (a === 'freeno') { c.pending = null; c.sel = []; return '[data-in=free]'; }
+    if (a === 'freeok') { if (!c.sel.length) return '.r-who button'; S.touch(c.pending, c.sel, d); c.sel.forEach(touch); c.hint = `${c.pending} tends ${both(c.sel.map(p => CREATURE[p]))}.`; c.pending = null; c.sel = []; c.in.free = ''; return '[data-in=free]'; }
+    if (a === 'undo') { const e = S.touches(d)[+v]; if (e) { S.removeTouch(d, e.key); c.hint = 'Taken back.'; } return '.r-step'; }
   },
 };
 
