@@ -30,13 +30,13 @@ export function suggestWeek(store, date, last = [], answers = []) {
   // (a pillar she just let go of waits at the back: letting go is respected, not undone by the next suggestion)
   const letGo = new Set(last.filter((L, i) => answers[i] && answers[i].next === 'let').map(L => L.p));
   const need = KEYS.slice().sort((a, b) => letGo.has(a) - letGo.has(b) || RANK[V[a].look] - RANK[V[b].look] || (V[a].last || '').localeCompare(V[b].last || ''));
-  const slipped = i => { const A = answers[i]; return last[i] && A && (A.result === 'partly' || A.result === 'not') && (A.next === 'carry' || A.next === 'shrink') ? A.next : null; };
+  const slipped = i => { const A = answers[i]; return last[i] && A && (A.result === 'partly' || A.result === 'not' || A.result === 'later') && (A.next === 'carry' || A.next === 'shrink') ? A.next : null; };
   const piece = (L, how) => how === 'shrink' && L.hasSmall ? bare(L.small) : bare(L.text);
   const fresh = k => bare(P(k).next) || act(k).name || bare(P(k).compass) || 'One small thing';
   const used = new Set(); let anchor;
   const how0 = slipped(0);
   if (how0) {
-    const L = last[0]; anchor = { pillar: L.p, text: piece(L, how0), smallest: bare(how0 === 'shrink' ? act(L.p).small || L.small : L.small), why: how0 === 'shrink' ? 'It slipped, so this is a smaller piece of it.' : 'It slipped, and you chose to carry it. Same thing, one more week.' };
+    const L = last[0]; anchor = { pillar: L.p, text: piece(L, how0), smallest: bare(how0 === 'shrink' ? act(L.p).small || L.small : L.small), why: answers[0].result === 'later' ? (how0 === 'shrink' ? 'You set it down on purpose. This is a smaller piece of it.' : 'You set it down on purpose, and chose to bring it back.') : how0 === 'shrink' ? 'It slipped, so this is a smaller piece of it.' : 'It slipped, and you chose to carry it. Same thing, one more week.' };
   } else {
     const k = need[0], dry = V[k].look === 'dormant' || V[k].look === 'resting';
     anchor = { pillar: k, text: fresh(k), smallest: bare(act(k).small) || fresh(k), why: dry ? `${CRE[k]} has gone longest without water.` : `${CRE[k]} had the least of you lately.` };

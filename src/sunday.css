@@ -154,3 +154,8 @@ body.sd-on .ui .anchor{opacity:0;visibility:hidden}
 @keyframes sd-rise{from{opacity:0;translate:0 8px}to{opacity:1;translate:0 0}}
 .is-still .sd-think i{animation:none;opacity:.7}
 @media (prefers-reduced-motion:reduce){#sd-sheet{transition:none}.sd-think i{animation:none;opacity:.7}.rockhead h2.sd-in>span{animation:none}}
+
+/* December 27: the pillar's question and rhythm above each priority, and the leaving-out chips */
+.sd-ask{margin:2px 0 6px}
+.sd-rhy{display:block;margin-top:2px}
+.sd-rest{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}

@@ -156,3 +156,7 @@ body[data-layout=phone] .pl-tabs button{height:44px}
 .r-stepin .r-in{flex:1;min-width:0}
 .r-chips button{display:inline-flex;align-items:center;gap:6px}
 .r-rstrip button[disabled],.rstrip button[disabled]{opacity:.5;cursor:default}
+
+/* the midweek plan list */
+.r-plan li>span small{display:block;font-size:14px;color:var(--ink-soft)}
+.r-plan li>span{display:block!important}

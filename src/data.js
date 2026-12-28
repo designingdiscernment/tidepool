@@ -303,7 +303,8 @@ export const store = {
     if (shown.length) return { state: 'set', ahead, last: [], items: shown.map((A, i) => {
       const f = fin(A), dr = f && f <= s ? DAYN[parse(f).getDay()] : null; let where = '';
       for (const [d, t] of A.log || []) if (d <= s) where = t;
-      return { i, text: A.t, small: A.s || A.t, p: A.p || null, log: (A.log || []).filter(x => x[0] <= s), done: dr, where: dr ? '' : where || (ahead ? 'Starts Monday.' : 'Not started yet.') };
+      const set = A.defer && A.defer <= s;
+      return { i, text: A.t, small: A.s || A.t, p: A.p || null, log: (A.log || []).filter(x => x[0] <= s), done: dr, defer: !dr && !!set, was: A.o || '', where: dr ? '' : set ? 'Set down for now, on purpose.' : where || (ahead ? 'Starts Monday.' : 'Not started yet.') };
     }) };
     return { state: 'invite', ahead, items: [], last: anchorsOf(data.weeks[prevWeek(tw)]).map(A => ({ text: A.t, p: A.p || null, done: !!(fin(A) && fin(A) <= s) })) };
   },
@@ -407,6 +408,33 @@ export const store = {
   },
   /** A priority on the card is finished. (This was called "dropped" before the Sunday scene took that word.) */
   markDone(date, i = 0) { const A = anchorsOf(data.weeks[cardWeek(date)])[i]; if (!A) return; A.done = at(date); delete A.dropped; persist(); emit(); },
+  /** Midweek: change the week's plan and keep a record of it, so the original stays readable later.
+      kind: 'keep' | 'reduce' | 'replace' | 'defer' | 'capacity' | 'note'. i: which priority (not for keep, capacity, note).
+      text: the new wording (reduce, replace) or the new capacity. The first wording is kept on the priority as `o`. */
+  changeWeek(date, { kind, i, text = '', note = '' } = {}) {
+    const w = cardWeek(date), wk = data.weeks[w] = data.weeks[w] || {}, A = anchorsOf(wk)[i], t = String(text).trim(), n = String(note).trim(), rec = { d: at(date), kind };
+    if (kind === 'reduce' || kind === 'replace') { if (!A || !t || t === A.t) return; rec.i = i; rec.from = A.t; rec.to = t; A.o = A.o || A.t; A.t = t; if (kind === 'reduce') A.s = t; else delete A.s; delete A.defer; }
+    else if (kind === 'defer') { if (!A) return; rec.i = i; rec.from = A.t; A.defer = at(date); }
+    else if (kind === 'capacity') { if (!t) return; rec.from = wk.sunday?.capacity || ''; rec.to = t; wk.sunday = { ...(wk.sunday || {}), capacity: t }; }
+    else if (kind === 'note') { if (!n) return; }
+    else if (kind !== 'keep') return;
+    if (n) rec.note = n;
+    wk.changes = [...(wk.changes || []), rec]; persist(); emit();
+  },
+  /** One whole week for the Week view. w: any date in it (a Date), read as that date's Monday to Sunday.
+      upto: nothing after this date is shown (the clock's date). All six pillars are always there. */
+  weekView(w, upto) {
+    const mon = monday(w), m0 = parse(mon), days = [...Array(7)].map((_, i) => iso(new Date(m0.getFullYear(), m0.getMonth(), m0.getDate() + i))), lim = at(upto), end = days[6] < lim ? days[6] : lim;
+    const wk = data.weeks[mon] || {}, live = !droppedAt(wk) || droppedAt(wk) <= stamp(upto), after = data.weeks[iso(new Date(m0.getFullYear(), m0.getMonth(), m0.getDate() + 7))]?.sunday?.last || [];
+    const pri = !live ? [] : anchorsOf(wk).map((A, i) => { const f = fin(A), done = f && f <= lim ? f : null, log = (A.log || []).filter(x => x[0] <= lim), r = after[i]?.result || null;
+      return { i, text: A.t, was: A.o || '', p: A.p || null, done: done ? DAYN[parse(done).getDay()] : '', defer: !done && !!(A.defer && A.defer <= lim), step: log.length ? log[log.length - 1][1] : '', outcome: done ? null : r }; });
+    const six = {};
+    for (const p of PILLARS) six[p] = { days: days.map(() => false), rhythm: mon > lim ? [] : this.rhythm(p, parse(end)) };
+    for (const e of data.entries) { if (e.d < mon || e.d > end) continue; const n = days.indexOf(e.d); if (n >= 0 && six[e.p] && (e.k === 'act' || e.k === 'tend' || e.k === 'saved' || e.k === 'ink' || e.k === 'workout' || e.k === 'move' || e.k === 'outing' || e.k === 'step')) six[e.p].days[n] = true; }
+    const S = wk.sunday || {}, notes = data.entries.filter(e => e.k === 'wednesday' && e.d >= mon && e.d <= end && e.t).map(e => ({ d: e.d, p: e.p, t: e.t }));
+    return { week: mon, days, todayIx: days.indexOf(lim), ahead: mon > lim, headline: live ? wk.headline || '' : '', capacity: S.capacity || '', capNote: S.capNote || '', rest: (S.rest || []).filter(p => PILLARS.includes(p)),
+      priorities: pri, changes: (wk.changes || []).filter(c => c.d <= lim), notes, six, touches: mon > lim ? [] : eventsIn(mon, end).reverse() };
+  },
   /** A partial step on a priority: a dated line on where it stands. It is not marked done. */
   step(date, i, text) { const A = anchorsOf(data.weeks[cardWeek(date)])[i], t = String(text || '').trim(); if (!A || !t) return; A.log = [...(A.log || []), [at(date), t]]; persist(); emit(); },
   /** compass or next step: a new dated entry, so the panel can show what was true on any day */

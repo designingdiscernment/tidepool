@@ -20,7 +20,7 @@ export function nextUp() {
   if (w.moon && !fin('moon')) return { kind: 'moon', kick: 'Tonight', title: 'Full moon', why: 'Once a month: how each pillar felt, and a word for next month.', cta: 'Start' };
   if (w.anchor && !fin('anchor') && A.state !== 'set') return { kind: 'anchor', kick: 'Sunday', title: 'Drop the anchor', why: 'A quick look back, then one move that makes next week count.', cta: 'Start' };
   if (w.drift && !fin('drift')) return { kind: 'drift', kick: 'Midweek', title: 'Check the line', why: 'What is going well, and what has drifted. Two minutes.', cta: 'Start' };
-  const open = A.state === 'set' && !A.ahead ? A.items.find(x => !x.done) : null;
+  const open = A.state === 'set' && !A.ahead ? A.items.find(x => !x.done && !x.defer) : null;
   if (open) return { kind: 'step', kick: `Next step · No. ${open.i + 1}${open.i === 0 ? ', the anchor' : ''}`, title: open.small || open.text, why: open.where || '', cta: 'Mark done', p: open.p, i: open.i };
   if (!w.tide) return { kind: 'early', kick: 'Early', title: 'Nothing yet.', why: 'The day opens at 7. Let the pool wake up first.' };
   return { kind: 'rest', kick: 'Today', title: 'That’s the day.', why: store.small(d) ? 'A small day still counts.' : 'The pool is tended. Nothing else is asked of you.' };

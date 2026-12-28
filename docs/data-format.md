@@ -133,3 +133,7 @@ Tending with words in the pillar view writes two entries for the day: `{ d, p, k
 A plan file for loading through Your data: `{ "tidepool": "year-plan", "year": 2027, "pillars": { "body": { ... } } }`. It replaces the plan of the pillars it names and leaves entries alone. Real plans are never committed.
 
 A touch is one thing she did. It is an `act` entry per pillar it fed, all sharing `x: "g:<id>"`, so it shows in each pillar's history and counts once. Older `act` entries with no group id are matched by day, activity and words. A partial step on a week's priority is a dated pair in that priority's `log`.
+
+## The week's room, rest and changes (December 27)
+
+On a week: `sunday.capacity` (`more`, `usual`, `low`) and `sunday.capNote`; `sunday.rest`, the pillars left out on purpose; `sunday.last[i].result` may also be `later` (set down on purpose) or `gone` (no longer relevant). `changes` is a list of midweek decisions, oldest first: `{ d, kind: 'keep' | 'reduce' | 'replace' | 'defer' | 'capacity' | 'note', i?, from?, to?, note? }`. A priority that was reworded keeps its first wording in `o`; one set down for now has `defer` (the date).

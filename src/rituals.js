@@ -162,7 +162,7 @@ const goingWell = {
   name: 'Going well', lit: c => c.well || null,
   view(c) {
     const ks = worstFirst().reverse();
-    return `<p class="r-step" tabindex="-1">What's going well?</p><div class="r-chips r-who r-col">${ks.map(k => `<button type="button" data-a="well" data-v="${k}" aria-pressed="${c.well === k}">${mark(k)}${esc(The(k))}<i>${V(k).look}</i></button>`).join('')}</div>
+    return `<p class="r-step" tabindex="-1">What's moving?</p><div class="r-chips r-who r-col">${ks.map(k => `<button type="button" data-a="well" data-v="${k}" aria-pressed="${c.well === k}">${mark(k)}${esc(The(k))}<i>${V(k).look}</i></button>`).join('')}</div>
       ${c.well ? input('well', c, `A line about ${CREATURE[c.well]}, if you like`, 'What is going well', 'next') : ''}`;
   },
   act(c, a, v) { c.well = v; return '[data-in=well]'; },
@@ -195,6 +195,44 @@ const reset = {
     if (a === 'log') { const A = st().activities().find(x => x.id === v), fed = st().log(v, D()); if (!fed.length) return; fed.forEach(touch); c.hint = `${A.small || A.name} feeds ${both(fed.map(p => CREATURE[p]))}.`; return `[data-v="${v}"]`; }
     if (a === 'thu') { const t = (c.in.thu || '').trim(); if (!t) return '[data-in=thu]'; st().edit(k, 'next', t, D()); api.lit(k); c.hint = `Saved as ${CREATURE[k]}'s next step.`; return '.r-next'; }
   },
+};
+
+// Midweek, after the creatures: has the room changed, and one change to the plan before Sunday.
+// Every change is recorded on the week (store.changeWeek) and the first wording is kept, so the decision can be read later.
+const CAPW = { more: 'A lot', usual: 'A usual week', low: 'Not much' };
+const capNow = {
+  name: 'Capacity',
+  enter(c) { c.cap0 = c.cap0 ?? (st().week(D()).sunday?.capacity || ''); c.cap = c.cap || ''; },
+  view(c) {
+    return `<p class="r-step" tabindex="-1">Has your capacity changed?</p>${c.cap0 ? `<p class="r-q">On Sunday: ${CAPW[c.cap0].toLowerCase()}.</p>` : ''}
+      <div class="r-chips r-col"><button type="button" data-a="cap" data-v="same" aria-pressed="${c.cap === 'same'}">About the same</button><button type="button" data-a="cap" data-v="low" aria-pressed="${c.cap === 'low'}">Less than I thought</button><button type="button" data-a="cap" data-v="more" aria-pressed="${c.cap === 'more'}">More than I thought</button></div>
+      ${c.cap && c.cap !== 'same' ? input('capnote', c, 'What changed, if you want to say', 'What changed', 'next') : ''}`;
+  },
+  act(c, a, v) { c.cap = v; return v === 'same' ? '.r-next' : '[data-in=capnote]'; },
+  leave(c) { if (c.cap && c.cap !== 'same' && !c.capSaved) { st().changeWeek(D(), { kind: 'capacity', text: c.cap, note: c.in.capnote || '' }); c.capSaved = true; } },
+};
+const oneChange = {
+  name: 'One change', lit: c => c.chP || null,
+  skip: () => { const A = st().anchors(D()); return A.state !== 'set' || A.ahead; },
+  view(c) {
+    const A = st().anchors(D()), items = A.items, x = c.chI != null ? items[c.chI] : null;
+    const rows = items.map(it => `<li${it.p ? ` data-p="${it.p}"` : ''}>${it.p ? mark(it.p) : ''}<span>${esc(it.text)}<small>${esc(it.done ? 'Done ' + it.done + '.' : it.where)}</small></span>${it.done ? '' : `<span class="r-row"><button type="button" class="r-quiet" data-a="pick" data-v="${it.i}" aria-expanded="${c.chI === it.i}">Change</button></span>`}</li>`).join('');
+    let more = '';
+    if (x && !x.done) {
+      const opt = (v, t) => `<button type="button" data-a="how" data-v="${v}" aria-pressed="${c.how === v}">${t}</button>`;
+      more = `<p class="r-q">${esc(x.text)}</p><div class="r-chips r-col">${opt('reduce', 'Make it smaller')}${opt('replace', 'Swap it for something else')}${opt('defer', 'Set it down for now')}</div>
+        ${c.how === 'reduce' || c.how === 'replace' ? `<div class="r-row r-stepin">${input('chg', c, c.how === 'reduce' ? 'The smaller version' : 'What takes its place', 'The new wording', 'chgok')}<button type="button" class="r-quiet" data-a="chgok">Save</button></div>` : ''}`;
+    }
+    return `<p class="r-step" tabindex="-1">One change before Sunday.</p><p class="r-q">Or keep the plan. Both are fine.</p><ul class="r-anch r-plan">${rows}</ul>${more}
+      ${input('wnote', c, 'A note for later, if you like', 'A note about this week', 'next')}<p class="r-hint" aria-live="polite">${esc(c.hint || '')}</p>`;
+  },
+  act(c, a, v) {
+    const S = st(), d = D(), items = S.anchors(d).items;
+    if (a === 'pick') { c.chI = c.chI === +v ? null : +v; c.how = null; c.chP = c.chI != null ? items[c.chI].p : null; return c.chI != null ? '[data-a=how]' : `[data-a=pick][data-v="${v}"]`; }
+    if (a === 'how') { const x = items[c.chI]; c.how = v; if (v === 'defer') { S.changeWeek(d, { kind: 'defer', i: c.chI }); c.changed = true; c.hint = 'Set down for now, on purpose. Sunday will ask about it.'; c.chI = null; c.how = null; return '.r-step'; } c.in.chg = v === 'reduce' && x.small !== x.text ? x.small : ''; return '[data-in=chg]'; }
+    if (a === 'chgok') { const t = (c.in.chg || '').trim(); if (!t) return '[data-in=chg]'; S.changeWeek(d, { kind: c.how, i: c.chI, text: t }); c.changed = true; c.hint = c.how === 'reduce' ? 'Smaller now. The first version is kept on the week.' : 'Swapped. The first version is kept on the week.'; c.chI = null; c.how = null; c.in.chg = ''; return '.r-step'; }
+  },
+  leave(c) { if (c.planSaved) return; const n = (c.in.wnote || '').trim(); if (n) st().changeWeek(D(), { kind: 'note', note: n }); else if (!c.changed) st().changeWeek(D(), { kind: 'keep' }); c.planSaved = true; },
 };
 
 // ----- Full moon -----
@@ -234,7 +272,7 @@ const theme = {
 const FLOW = {
   check: () => [activities],
   anchor: () => [activities, lastWeek, chooseAnchor, weekSet],
-  drift: () => [activities, goingWell, drifting, reset],
+  drift: () => [activities, goingWell, drifting, reset, capNow, oneChange],
   moon: () => [activities, ...FEEL.map(feeling), ...KEYS.map(moonPillar), theme],
 };
 
