@@ -9,6 +9,7 @@ import { openSunday, closeSunday } from './sunday.js';
 import { openMeet, closeMeet } from './meet.js';
 import { leave, tendIn } from './focus.js';
 import { openWhen, closeNav } from './nav.js';
+import { openLook, closeWeek } from './week.js';
 
 // The demo guide: the main parts of the experience, in three short groups. Each row sets a moment in the sample year
 // and opens one part, and the row you are on stays marked.
@@ -21,6 +22,10 @@ const TOUR = [
   { t: 'Drop the anchor', w: 'Sunday', s: 'Look back, then set the week on the pool.', at: '2027-01-10T10:00', go: () => openSunday(true) },
   { t: 'Check the line', w: 'Wednesday', s: 'What is going well, and what has drifted.', at: '2027-01-13T12:30', go: () => openRitual('drift') },
   { t: 'Full moon', w: 'Monthly', s: 'How each pillar felt, and a word for next month.', at: '2027-01-31T19:00', go: () => openRitual('moon') },
+  { g: 'Looking back' },
+  { t: 'The week', w: 'Any time', s: 'The anchor, the six, and what you tended, day by day.', at: '2027-03-17T12:00', go: () => openLook('week') },
+  { t: 'The month', w: 'Any time', s: 'Rhythms, anchors and a calendar. The pool steps back.', at: '2027-03-30T12:00', go: () => openLook('month') },
+  { t: 'History', w: 'Any time', s: 'Any stretch of days, read back in charts and in words.', at: '2027-06-18T12:00', go: () => openLook('history') },
   { g: 'The pool' },
   { t: 'Meet the six', s: 'A sea glass card for each creature.', at: '2027-01-06T12:00', go: () => openMeet() },
   { t: 'Change the light', s: 'Drag the sun through the day.', at: '2027-06-18T18:30', go: () => openWhen() },
@@ -104,7 +109,7 @@ export function initDataMenu(store) {
   m.querySelectorAll('[data-tour]').forEach(b => b.onclick = () => {
     const x = TOUR[+b.dataset.tour]; open(false);
     m.querySelectorAll('[data-tour]').forEach(o => o.toggleAttribute('aria-current', o === b));
-    closeNav(); closeSunday(); closeRitual(); closeMeet(); leave();
+    closeNav(); closeSunday(); closeRitual(); closeMeet(); closeWeek(true); leave();
     clock.preview(new Date(x.at));
     if (x.go) setTimeout(x.go, 700);   // let the pool settle on the new moment first
   });

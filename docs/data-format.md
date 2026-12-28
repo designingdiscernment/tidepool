@@ -137,3 +137,7 @@ A touch is one thing she did. It is an `act` entry per pillar it fed, all sharin
 ## The week's room, rest and changes (December 27)
 
 On a week: `sunday.capacity` (`more`, `usual`, `low`) and `sunday.capNote`; `sunday.rest`, the pillars left out on purpose; `sunday.last[i].result` may also be `later` (set down on purpose) or `gone` (no longer relevant). `changes` is a list of midweek decisions, oldest first: `{ d, kind: 'keep' | 'reduce' | 'replace' | 'defer' | 'capacity' | 'note', i?, from?, to?, note? }`. A priority that was reworded keeps its first wording in `o`; one set down for now has `defer` (the date).
+
+## Monthly reviews (December 28)
+
+`reviews` is a top-level key, one per month: `{ "2027-03": { d, answers: { changed, proud, compass, way, capacity, more, stop }, pillars: { lead, body, ... } } }`. `d` is the day it was last written. It rides in the year row's `extra` and is kept in a full backup.

@@ -7,6 +7,7 @@
 // The card sits in the left column (a bottom sheet on phones) and the whole pool steps aside so it all stays in view.
 import { clock, rituals as windows } from './time.js';
 import { mark } from './marks.js';
+import { MONTH_ASK, REVIEW } from './week.js';
 
 const KEYS = ['lead', 'body', 'voice', 'wealth', 'play', 'home'];
 const CREATURE = { lead: 'the sea star', body: 'the sea palm', voice: 'the octopus', wealth: 'the abalone', play: 'the anemone', home: 'the hermit crab' };
@@ -244,13 +245,37 @@ const feeling = f => ({
   view(c) { return `<p class="r-step" tabindex="-1">How often did you feel ${f} this month?</p><div class="r-chips r-col">${OFTEN.map(o => `<button type="button" data-a="feel" data-v="${o}" aria-pressed="${c.feel[f] === o}">${o}</button>`).join('')}</div>`; },
   act(c, a, v) { c.feel[f] = v; st().setDay(D(), 'feel', { ...c.feel }); return `[data-v="${v}"]`; },
 });
+// The month at a glance before any question: what was written for each pillar, and how the weeks' anchors ended.
+// The monthly review is a place she digs, so plain counts of days are allowed here. Nothing is scored.
+const ym = () => { const d = D(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
+const monthGlance = {
+  name: 'The month',
+  view() {
+    const d = D(), R = st().range(new Date(d.getFullYear(), d.getMonth(), 1), d, d), ends = R.weeks.flatMap(w => w.priorities.map(x => x.end)), n = e => ends.filter(x => x === e).length;
+    const parts = [['done', 'done'], ['partly', 'partly'], ['later', 'set down on purpose'], ['gone', 'let go'], ['open', 'left open'], ['now', 'still open']].filter(([e]) => n(e)).map(([e, t]) => `${n(e)} ${t}`);
+    return `<p class="r-step" tabindex="-1">First, the month as it was written.</p><ul class="r-anch r-plan">${KEYS.map(k => `<li data-p="${k}">${mark(k)}<span>${esc(api.names[k])}<small>${R.per[k].days ? `Something written on ${R.per[k].days} ${R.per[k].days === 1 ? 'day' : 'days'}.` : 'Nothing written. That may just mean unlogged.'}</small></span></li>`).join('')}</ul>
+      ${ends.length ? `<p class="r-q">Anchors: ${parts.join(', ')}.</p>` : ''}${R.milestones.length ? `<p class="r-q">Milestones: ${R.milestones.map(m => esc(m.t)).join('; ')}.</p>` : ''}`;
+  },
+};
+// The seven questions, all on one screen. Tap one to answer it; every one can be skipped. Saved as the month's review.
+const reviewQs = {
+  name: 'Looking back',
+  enter(c) { if (!c.revIn) { c.revIn = true; const V = st().review(ym()); for (const [q] of REVIEW) if (c.in['q_' + q] == null) c.in['q_' + q] = V?.answers?.[q] || ''; } },
+  view(c) {
+    return `<p class="r-step" tabindex="-1">Looking back on the month.</p><p class="r-q">Answer any. Skip the rest.</p><div class="r-chips r-col r-qs">${REVIEW.map(([q, t]) => c.q === q
+      ? `<div class="r-qopen"><p class="r-lab">${t}</p><textarea class="r-in r-ta" data-in="q_${q}" rows="3" aria-label="${esc(t)}">${esc(c.in['q_' + q] || '')}</textarea></div>`
+      : `<button type="button" data-a="q" data-v="${q}">${t}${(c.in['q_' + q] || '').trim() ? '<i>answered</i>' : ''}</button>`).join('')}</div>`;
+  },
+  act(c, a, v) { c.q = v; return `[data-in="q_${v}"]`; },
+  leave(c) { const answers = {}; for (const [q] of REVIEW) answers[q] = (c.in['q_' + q] || '').trim(); st().setReview(ym(), { answers }, D()); },
+};
 const moonPillar = k => ({
   name: api.names[k], lit: () => k,
-  enter(c) { c.next0 = c.next0 || {}; if (!(k in c.next0)) c.next0[k] = st().panel(k, D()).next || ''; },
+  enter(c) { c.next0 = c.next0 || {}; if (!(k in c.next0)) { c.next0[k] = st().panel(k, D()).next || ''; if (c.in['m_' + k] == null) c.in['m_' + k] = st().review(ym())?.pillars?.[k] || ''; } },
   view(c) {
     const nx = c.next0[k], ch = c['ch_' + k] || (nx ? 'keep' : ''), opt = (v, t) => `<button type="button" data-a="ch" data-v="${v}" aria-pressed="${ch === v}">${t}</button>`;
-    return `<p class="r-step" tabindex="-1">${The(k)}. One sentence for the month.</p><p class="r-q">${esc(api.names[k])}: ${esc(how(k))}.</p>
-      ${input('m_' + k, c, 'What did this month make of it?', `One sentence about ${api.names[k]}`, 'next')}
+    return `<p class="r-step" tabindex="-1">${esc(MONTH_ASK[k])}</p><p class="r-q">${esc(api.names[k])}, ${CREATURE[k]}: ${esc(how(k))}.</p>
+      ${input('m_' + k, c, 'A sentence is enough', `${api.names[k]}: ${MONTH_ASK[k]}`, 'next')}
       ${nx ? `<p class="r-q">Its next step: “${esc(nx)}”</p><div class="r-chips">${opt('keep', 'Keep')}${opt('shift', 'Shift')}${opt('go', 'Let go')}</div>` : `<p class="r-q">No next step set.</p>`}
       ${!nx || ch === 'shift' ? input('n_' + k, c, 'One small next step', `Next step for ${api.names[k]}`, 'next') : ''}`;
   },
@@ -258,6 +283,7 @@ const moonPillar = k => ({
   leave(c) {
     const t = (c.in['m_' + k] || '').trim(), n = (c.in['n_' + k] || '').trim(), ch = c['ch_' + k], nx = c.next0[k];
     if (t) { st().note(k, 'fullmoon', t, D()); st().tend(k, D()); touch(k); }
+    st().setReview(ym(), { pillars: { [k]: t } }, D());
     if ((ch === 'shift' || !nx) && n && n !== nx) { st().edit(k, 'next', n, D()); c.next0[k] = n; }
     else if (ch === 'go' && nx) { st().edit(k, 'next', '', D()); c.next0[k] = ''; }
   },
@@ -273,7 +299,7 @@ const FLOW = {
   check: () => [activities],
   anchor: () => [activities, lastWeek, chooseAnchor, weekSet],
   drift: () => [activities, goingWell, drifting, reset, capNow, oneChange],
-  moon: () => [activities, ...FEEL.map(feeling), ...KEYS.map(moonPillar), theme],
+  moon: () => [activities, monthGlance, reviewQs, ...FEEL.map(feeling), ...KEYS.map(moonPillar), theme],
 };
 
 // ---------- the card ----------

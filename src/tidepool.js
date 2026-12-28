@@ -11,7 +11,7 @@ import {anchorHTML,stripHTML} from './anchor.js';
 import {initCheckin,openRitual,ritualLabel} from './rituals.js';
 import {initSunday,openSunday,sundayRect} from './sunday.js';
 import {initToday,paintToday} from './today.js';
-import {initWeek,openWeek,closeWeek,weekOpen} from './week.js';
+import {initWeek,openLook,closeWeek,lookMode} from './week.js';
 import {lookAt,hold,focus,camAt,detail,initFocus,enter as focusEnter,tendIn,tap as focusTap,step as focusStep,leave as focusLeave,paint as focusPaint} from './focus.js';
 const TAU=Math.PI*2,PI=Math.PI,{sin,cos,hypot,atan2,exp,min,max,pow}=Math;
 const lerp=(a,b,t)=>a+(b-a)*t,clamp=(x,a,b)=>max(a,min(b,x)),sm=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
@@ -480,7 +480,7 @@ function mount(name){document.body.dataset.layout=name;for(const v of views)v.di
 await store.load();store.sandbox(clock.mode==='preview');refreshS();
 store.on(()=>{refreshS();sync();});
 clock.on(()=>{LIGHT=lightAt(clock.date);store.sandbox(clock.mode==='preview');refreshS();sync();});
-initNav({store,names:NAMES,looks:()=>S.look,tended:()=>{const o={};for(const k in NAMES)o[k]=S.st[k]==='out';return o;},due:()=>!!rituals(clock.date).tide&&!store.finished(clock.date,'check'),checkIn:()=>openRitual('check'),tendOne:k=>tendIn(k),week:on=>on?openWeek():closeWeek(true),weekOn:()=>weekOpen()});
+initNav({store,names:NAMES,looks:()=>S.look,tended:()=>{const o={};for(const k in NAMES)o[k]=S.st[k]==='out';return o;},due:()=>!!rituals(clock.date).tide&&!store.finished(clock.date,'check'),checkIn:()=>openRitual('check'),tendOne:k=>tendIn(k),look:m=>m?openLook(m):closeWeek(true),lookMode:()=>lookMode()});
 // Small day lives in the nav bar: how Beth says she has less to give.
 const smallBtn=document.createElement('button');smallBtn.type='button';smallBtn.className='smallb tog';smallBtn.textContent='Small day';smallBtn.title='Less to give today: smallest versions, and nothing fades';smallBtn.setAttribute('aria-pressed','false');
 document.querySelector('#chrome .when .quiet').append(smallBtn);smallBtn.addEventListener('click',()=>store.setSmall(clock.date,!S.small));
@@ -505,7 +505,7 @@ const scene={
  revive:k=>revive(k),still:()=>still,view:()=>views[0],looks:()=>S.look,real:k=>S.V.p[k].look,
 };
 initSunday({store,clock,scene});
-initWeek({store,names:NAMES,enter:k=>focusEnter(k),ritual:id=>openRitual(id),sunday:()=>openSunday()});
+initWeek({revive,store,names:NAMES,enter:k=>focusEnter(k),ritual:id=>openRitual(id),sunday:()=>openSunday()});
 initToday({names:NAMES,enter:k=>focusEnter(k),ritual:id=>openRitual(id),sunday:()=>openSunday(),revive,tag:k=>views[0]&&views[0].tg[k]});
 window.__tidepool={views,S,clock,store,scene,focus,openSunday}; // handle for tests and reference captures
 mount(pick());addEventListener('resize',()=>{const n=pick();if(n!==cur)mount(n);else measure();});if(still)setStill(true);

@@ -160,3 +160,9 @@ body[data-layout=phone] .pl-tabs button{height:44px}
 /* the midweek plan list */
 .r-plan li>span small{display:block;font-size:14px;color:var(--ink-soft)}
 .r-plan li>span{display:block!important}
+
+/* the monthly review's questions */
+.r-qs button{justify-content:space-between;text-align:left}
+.r-qs button i{font-style:normal;font-size:14px;color:var(--ink-soft)}
+.r-qopen{display:grid;gap:6px;padding:4px 0}
+.r-ta{width:100%;box-sizing:border-box;min-height:84px;resize:vertical;font:400 16px/1.4 var(--font-sans)}

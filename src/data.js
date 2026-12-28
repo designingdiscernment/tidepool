@@ -165,6 +165,7 @@ const latest = (p, k, upto) => { let r = null; for (const e of data.entries) if 
 // latest value per title for staged lists (idea stages, move steps), in the order titles first appeared
 function staged(p, k, upto) { const m = new Map(); for (const e of data.entries) if (e.p === p && e.k === k && e.d <= upto) m.set(e.t, e.x); return [...m]; }
 
+const FED = new Set(['act', 'tend', 'saved', 'ink', 'workout', 'move', 'outing', 'step']);
 // One touch is one event, whichever pillars it fed. Its key is its group id, or for older entries its activity and words.
 const evKey = e => typeof e.x === 'string' && e.x.startsWith('g:') ? e.x : (e.a || '') + '|' + (e.t || '');
 function eventsIn(a, b) {
@@ -435,6 +436,35 @@ export const store = {
     return { week: mon, days, todayIx: days.indexOf(lim), ahead: mon > lim, headline: live ? wk.headline || '' : '', capacity: S.capacity || '', capNote: S.capNote || '', rest: (S.rest || []).filter(p => PILLARS.includes(p)),
       priorities: pri, changes: (wk.changes || []).filter(c => c.d <= lim), notes, six, touches: mon > lim ? [] : eventsIn(mon, end).reverse() };
   },
+  // ---------- looking back: a range of days, read for Month, Year and History ----------
+  /** Everything between two dates, nothing after upto. Logged activity, plans, outcomes and her own lines are kept apart.
+      days: { iso: { p: touches that day } } (a day with no key has nothing written, which is not the same as nothing done).
+      weeks: one per Monday in range with its priorities and how each ended, and what was left out.
+      rhythms: per pillar, each weekly rhythm that has a number, with how many it reached in each whole week.
+      lines: her own words (full moon, midweek, saved), newest first. milestones: dated ones in range. */
+  range(from, to, upto) {
+    const lim = at(upto), a = at(from), b0 = at(to), b = b0 < lim ? b0 : lim, days = {}, fed = {};
+    for (const p of PILLARS) fed[p] = new Set();
+    for (const e of data.entries) { if (e.d < a || e.d > b || !FED.has(e.k) || !PILLARS.includes(e.p)) continue; fed[e.p].add(e.d); const D = days[e.d] = days[e.d] || {}; D[e.p] = D[e.p] || 0; }
+    for (const ev of eventsIn(a, b)) for (const p of ev.ps) { const D = days[ev.d] = days[ev.d] || {}; D[p] = (D[p] || 0) + 1; }
+    const weeks = [], rhythms = {}; for (const p of PILLARS) rhythms[p] = this.plan(p, upto).weekly.filter(w => w.n).map(w => ({ t: w.t, n: w.n, weeks: [] }));
+    for (let m = parse(monday(parse(a))); iso(m) <= b; m = new Date(m.getFullYear(), m.getMonth(), m.getDate() + 7)) {
+      const w = iso(m), sun = iso(new Date(m.getFullYear(), m.getMonth(), m.getDate() + 6)), wk = data.weeks[w] || {}, after = data.weeks[iso(new Date(m.getFullYear(), m.getMonth(), m.getDate() + 7))]?.sunday?.last || [];
+      const live = !droppedAt(wk) || droppedAt(wk).slice(0, 10) <= lim;
+      weeks.push({ week: w, whole: sun <= lim, rest: (wk.sunday?.rest || []).filter(p => PILLARS.includes(p)), capacity: wk.sunday?.capacity || '',
+        priorities: !live ? [] : anchorsOf(wk).map((A, i) => { const f = fin(A), r = after[i]?.result; return { text: A.t, p: A.p || null, end: f && f <= lim ? 'done' : A.defer && A.defer <= lim ? 'later' : r === 'partly' || r === 'later' || r === 'gone' ? r : sun <= lim ? 'open' : 'now' }; }) });
+      if (w >= a || sun <= b) for (const p of PILLARS) { if (!rhythms[p].length) continue; const R = this.rhythm(p, parse(sun < lim ? sun : lim)); rhythms[p].forEach(r => { const x = R.find(q => q.t === r.t); r.weeks.push({ week: w, did: x ? x.did : 0, whole: sun <= lim }); }); }
+    }
+    const KIND = { fullmoon: 'Full moon', wednesday: 'Midweek', saved: 'Kept', compass: 'Compass' };
+    const lines = data.entries.filter(e => e.d >= a && e.d <= b && e.t && KIND[e.k]).map(e => ({ d: e.d, p: e.p, kind: KIND[e.k], t: e.t })).reverse();
+    const milestones = []; for (const p of PILLARS) for (const m of this.plan(p, upto).milestones) if (m.d && m.d >= a && m.d <= b) milestones.push({ p, d: m.d, t: m.t });
+    milestones.sort((x, y) => x.d < y.d ? -1 : 1);
+    const per = {}; for (const p of PILLARS) { let n = 0; for (const d in days) n += days[d][p] || 0; per[p] = { days: fed[p].size, touches: n }; }
+    return { from: a, to: b, days, per, weeks, rhythms, lines, milestones, shared: eventsIn(a, b).filter(e => e.ps.length > 1).length };
+  },
+  /** The monthly review, a dated reflection she can come back to: { d, answers: { key: text }, pillars: { p: text } }. ym: '2027-01'. */
+  review(ym) { const r = data.reviews?.[ym]; return r ? JSON.parse(JSON.stringify(r)) : null; },
+  setReview(ym, patch, date) { if (!/^\d{4}-\d{2}$/.test(ym)) return; data.reviews = { ...(data.reviews || {}) }; const was = data.reviews[ym] || {}; data.reviews[ym] = { ...was, d: at(date), answers: { ...(was.answers || {}), ...(patch.answers || {}) }, pillars: { ...(was.pillars || {}), ...(patch.pillars || {}) } }; persist(); emit(); },
   /** A partial step on a priority: a dated line on where it stands. It is not marked done. */
   step(date, i, text) { const A = anchorsOf(data.weeks[cardWeek(date)])[i], t = String(text || '').trim(); if (!A || !t) return; A.log = [...(A.log || []), [at(date), t]]; persist(); emit(); },
   /** compass or next step: a new dated entry, so the panel can show what was true on any day */
@@ -446,7 +476,7 @@ export const store = {
   /** Read a file's JSON. Returns { kind: 'backup' | 'week-plan', apply(), summary } or throws with a plain message. */
   inspect(text) {
     let o; try { o = JSON.parse(text); } catch (_) { throw new Error("That file isn't JSON."); }
-    if (valid(o)) return { kind: 'backup', summary: 'a full Tidepool backup', apply: () => { base = { app: 'tidepool', version: 1, born: o.born, activities: o.activities, plan: o.plan, entries: o.entries, days: o.days || {}, weeks: o.weeks || {} }; if (!base.activities) delete base.activities; if (!base.plan) delete base.plan; if (!base.born) base.born = iso(new Date()); data = base; persist(); emit(); } };
+    if (valid(o)) return { kind: 'backup', summary: 'a full Tidepool backup', apply: () => { base = { app: 'tidepool', version: 1, born: o.born, activities: o.activities, plan: o.plan, reviews: o.reviews, entries: o.entries, days: o.days || {}, weeks: o.weeks || {} }; if (!base.activities) delete base.activities; if (!base.plan) delete base.plan; if (!base.reviews) delete base.reviews; if (!base.born) base.born = iso(new Date()); data = base; persist(); emit(); } };
     if (o && o.tidepool === 'week-plan' && /^\d{4}-\d{2}-\d{2}$/.test(o.week || '') && Array.isArray(o.workouts)) {
       return { kind: 'week-plan', summary: 'the week of ' + o.week, apply: () => {
         let n = 0;

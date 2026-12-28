@@ -24,7 +24,7 @@ function open(which, back) {
   strip.inert = which !== 'when'; menu.inert = which !== 'do';
   pill.setAttribute('aria-expanded', String(which === 'when')); fab.setAttribute('aria-expanded', String(which === 'do'));
   document.body.classList.toggle('when-open', which === 'when'); document.body.classList.toggle('do-open', which === 'do');
-  if (which === 'when') { const wk = api.weekOn(); $('.hz-day').setAttribute('aria-pressed', String(!wk)); $('.hz-week').setAttribute('aria-pressed', String(wk)); $('.tl2').focus({ preventScroll: true }); }
+  if (which === 'when') { const m = api.lookMode() || ''; root.querySelectorAll('.hz button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.hz === m))); $('.tl2').focus({ preventScroll: true }); }
   else if (which === 'do') { paintMenu(); $('.fm-big').focus({ preventScroll: true }); }
   else if (back) (was === 'when' ? pill : fab).focus({ preventScroll: true });
 }
@@ -44,7 +44,7 @@ function drawWhen() {
   pill.querySelector('.num').textContent = n; pill.querySelector('.ap').textContent = ap || '';
   pill.setAttribute('aria-label', `Time, light and day settings. ${preview ? 'Previewing' : 'Now'}: ${pill.querySelector('.day').textContent}, ${n} ${ap || ''}`);
   pill.classList.toggle('is-preview', preview);
-  $('.when .pv').textContent = preview ? 'Previewing the light' : 'Now. Drag the sun to preview the light.';
+  $('.when .pv').textContent = preview ? 'Previewing. Nothing you write here is kept.' : 'Now. Drag the sun to preview the light.';
   $('.when .now').hidden = !preview;
   const tl = $('.tl2'), knob = tl.querySelector('.knob');
   knob.style.left = (h / 24 * 100) + '%'; knob.classList.toggle('moon', th === 'night');
@@ -68,7 +68,7 @@ export function initNav(a) {
   root.innerHTML = `
     <button type="button" class="pill" aria-expanded="false" aria-controls="when"><i class="sun"></i><span class="day"></span><span class="num"></span><span class="ap"></span><svg class="chev" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button>
     <div id="when" class="when" role="dialog" aria-label="Time, light and day" inert>
-      <div class="hz" role="group" aria-label="What to look at"><span>Looking at</span><button type="button" class="hz-day" aria-pressed="true">Today</button><button type="button" class="hz-week" aria-pressed="false">This week</button></div>
+      <div class="hz" role="group" aria-label="What to look at"><span>Looking at</span><button type="button" data-hz="" aria-pressed="true">Today</button><button type="button" data-hz="week" aria-pressed="false">Week</button><button type="button" data-hz="month" aria-pressed="false">Month</button><button type="button" data-hz="year" aria-pressed="false">Year</button><button type="button" data-hz="history" aria-pressed="false">History</button></div>
       <div class="tlrow"><span class="pv"></span><button type="button" class="now" hidden>Back to now</button></div>
       <div class="tl2" role="slider" tabindex="0" aria-label="Preview the light: arrow keys move the sun" aria-valuemin="0" aria-valuemax="24"><div class="track"></div>
         ${STOPS.map(([h, id, t]) => `<i class="tick" style="left:${h / 24 * 100}%"></i><button type="button" class="tlab" data-h="${h}" data-id="${id}" style="left:${h / 24 * 100}%">${t}</button>`).join('')}<div class="knob"></div></div>
@@ -109,8 +109,10 @@ export function initNav(a) {
   $('.when .quiet').addEventListener('click', e => { if (e.target.closest('.meetb')) open(null); });
 
   // what to look at: today (the pool and Today), or the whole week
-  $('.hz-week').onclick = () => { open(null); api.week(true); };
-  $('.hz-day').onclick = () => { open(null); api.week(false); };
+  $('.hz').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; open(null); api.look(b.dataset.hz || null); });
+  // step the day shown: a preview, like the light. What is written while previewing is not kept.
+  const dn = document.createElement('span'); dn.className = 'daynav'; dn.innerHTML = '<button type="button" data-d="-1" aria-label="The day before">Day before</button><button type="button" data-d="1" aria-label="The day after">Day after</button>'; $('.when .tlrow').appendChild(dn);
+  dn.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const d = clock.base(); d.setDate(d.getDate() + +b.dataset.d); clock.preview(d); });
   $('.fm-big').onclick = () => { open(null); api.checkIn(); };
   $('.fm-cre').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; open(null); api.tendOne(b.dataset.p); });
 
