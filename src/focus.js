@@ -1,7 +1,7 @@
 // Pillar focus: the camera move into one pillar and the ways in, across and out.
 // The pool (tidepool.js) asks camAt() for the camera each frame and detail() for how much extra detail to draw.
 // The pillar view beside the creature lives in pillar.js.
-import { initPanels, showPanel, panelHeading, refreshPanel, startTend } from './pillar.js';
+import { initPanels, showPanel, panelHeading, refreshPanel, startTend, startPlan } from './pillar.js';
 
 export const ORDER = ['lead', 'body', 'voice', 'wealth', 'play', 'home'];
 export const ZOOM = { lead: 2.1, body: 1.8, voice: 1.9, wealth: 2.1, play: 2.1, home: 2.2 };
@@ -72,6 +72,8 @@ export function enter(k) {
   requestAnimationFrame(() => { const h = panelHeading(); h && h.focus({ preventScroll: true }); });
 }
 /** Open a creature ready to tend: its view, with the "What did you do?" field open (the + menu's Tend one). */
+/** Open a pillar on its plan form (the Year view's first plan). */
+export function planIn(k) { if (focus.held || !k) return; enter(k); startPlan(); setTimeout(startPlan, 80); }
 export function tendIn(k) { if (focus.held || !k) return; enter(k); startTend(); }
 export function leave() {
   if (focus.held || !focus.key) return;

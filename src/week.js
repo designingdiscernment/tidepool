@@ -46,27 +46,32 @@ function weekPart() {
     const S = W.six[k], fed = DAYL.filter((_, i) => S.days[i]), rest = W.rest.includes(k), hold = W.priorities.some(x => x.p === k);
     // what was done against the rhythm she set; a rhythm not touched yet is shown as the plan, never as a shortfall
     const rh = S.rhythm.filter(r => r.n || r.did).slice(0, 2).map(r => `${esc(r.t)}${!r.did ? (r.n ? `, ${TIMES[r.n] || r.n + ' times'} a week` : '') : r.n ? (r.did >= r.n ? ': done' : `: ${NUM[r.did].toLowerCase()} of ${NUM[r.n].toLowerCase()}`) : ': touched'}`).join(' · ');
-    return `<li><button type="button" class="wk-row${hold ? ' is-held' : ''}" data-p="${k}" aria-label="${esc(N[k])}. ${fed.length ? 'Fed ' + fed.join(', ') : 'Not fed this week'}${rest ? '. Left out on purpose' : ''}. Open it">
+    return `<li><button type="button" class="wk-row${hold ? ' is-held' : ''}" data-p="${k}" aria-label="${esc(N[k])}. ${fed.length ? 'Fed ' + fed.join(', ') : 'Not fed ' + (now ? 'this week' : 'that week')}${rest ? '. Left out on purpose' : ''}. See this week for it">
       <span class="wk-id">${img(k, 20)}<b>${esc(N[k])}</b>${hold ? '<em>anchor</em>' : rest ? '<em>resting on purpose</em>' : ''}</span>
       <span class="wk-dots" aria-hidden="true">${S.days.map((v, i) => `<i class="${v ? 'on' : ''}${i === W.todayIx ? ' now' : ''}"></i>`).join('')}</span>${rh ? `<small>${rh}</small>` : ''}</button></li>`;
   }).join('');
   const byDay = {}; for (const t of W.touches) (byDay[t.d] = byDay[t.d] || []).push(t);
   const days = Object.keys(byDay).sort().reverse().map(d => `<h4 class="wk-day">${dayOf(d)}</h4><ul class="wk-tl">${byDay[d].map(t => `<li>${t.ps.map(p => img(p, 16)).join('')}<span>${esc(t.t)}</span></li>`).join('')}</ul>`).join('');
-  const add = now && !W.ahead ? addForm(W) : '';
-  return { title: W.ahead ? 'Next week' : now ? 'This week' : back === 1 ? 'Last week' : 'The week of ' + parse(W.week).toLocaleDateString('en-US', { month: 'long', day: 'numeric' }), sub: span(W.days), far: Math.min(back, 2), next: !now, html: `    ${W.headline ? `<p class="wk-line">${esc(W.headline)}</p>` : ''}
+  const add = !W.ahead ? addForm(W) : '';
+  const bare = !pri && !mid && !days && !W.headline && !W.capacity && !W.rest.length;   // nothing planned and nothing written
+  const planned = KEYS.some(k => W.six[k].rhythm.some(r => r.n));
+  return { title: W.ahead ? 'Next week' : now ? 'This week' : back === 1 ? 'Last week' : 'The week of ' + parse(W.week).toLocaleDateString('en-US', { month: 'long', day: 'numeric' }), sub: span(W.days), far: Math.min(back, 2), next: !now, html: bare
+    ? `<div class="wk-empty"><p class="wk-line">${W.ahead ? 'Next week is open.' : now ? 'This week is open.' : 'Nothing was written this week.'}</p>
+      <p class="wk-cap">${W.ahead || now ? 'Set an anchor and two smaller things, or just write down what you do as you go. Both are optional.' : 'It may still have been full. You can add something you remember.'}</p>
+      ${now || W.ahead ? '<button type="button" class="wk-main wk-sun">Drop the anchor</button>' : ''}${add}</div>
+      ${now && planned ? sixPart() : ''}`
+    : `    ${W.headline ? `<p class="wk-line">${esc(W.headline)}</p>` : ''}
     ${W.capacity ? `<p class="wk-cap">Room this week: ${CAP[W.capacity] || esc(W.capacity)}.${W.capNote ? ' ' + esc(W.capNote) : ''}</p>` : ''}
-    <h3 class="wk-h">The anchor and its two</h3>
-    ${pri ? `<ol class="wk-pri">${pri}</ol>` : `<p class="wk-none">No anchor ${now ? 'yet this week' : 'that week'}. That is allowed.</p>${now ? '<button type="button" class="wk-act wk-sun">Drop the anchor</button>' : ''}`}
+    ${pri ? `<h3 class="wk-h">The anchor and its two</h3><ol class="wk-pri">${pri}</ol>` : now ? '<h3 class="wk-h">The anchor and its two</h3><p class="wk-none">Not set. One thing that would make the week count, and two smaller ones.</p><button type="button" class="wk-act wk-sun">Drop the anchor</button>' : ''}
     ${W.rest.length ? `<p class="wk-cap">Left out on purpose: ${W.rest.map(k => esc(N[k])).join(', ')}.</p>` : ''}
-    <h3 class="wk-h">Midweek</h3>
-    ${mid ? `<ul class="wk-mid">${mid}</ul>` : `<p class="wk-none">${now ? 'No check yet. It is optional.' : 'No midweek check that week.'}</p>`}
+    ${mid || (now && pri && !W.ahead) ? `<h3 class="wk-h">Midweek</h3>${mid ? `<ul class="wk-mid">${mid}</ul>` : '<p class="wk-none">A two-minute look at what is moving and what has drifted.</p>'}` : ''}
     ${now && pri && !W.ahead ? `<button type="button" class="wk-act wk-drift">${mid ? 'Check the line again' : 'Check the line'}</button>` : ''}
-    <h3 class="wk-h">All six, day by day</h3>
-    <div class="wk-dayrow" aria-hidden="true"><span></span><span class="wk-dots">${DAYS.map((d, i) => `<i class="${i === W.todayIx ? 'now' : ''}">${d}</i>`).join('')}</span></div>
-    <ul class="wk-six">${six}</ul>
-    <h3 class="wk-h">What you tended</h3>
-    ${days || `<p class="wk-none">${W.ahead ? 'It has not started.' : 'Nothing written down. The week may still have been full.'}</p>`}
+    ${sixPart()}
+    ${W.ahead ? '' : `<h3 class="wk-h">What you tended</h3>${days || `<p class="wk-none">Nothing written down${now ? ' yet' : ''}.</p>`}`}
     ${add}` };
+  function sixPart() { return `<h3 class="wk-h">All six, day by day</h3>
+    <div class="wk-dayrow" aria-hidden="true"><span></span><span class="wk-dots">${DAYS.map((d, i) => `<i class="${i === W.todayIx ? 'now' : ''}">${d}</i>`).join('')}</span></div>
+    <ul class="wk-six">${six}</ul>`; }
 }
 
 // ---------- adding something to an earlier day of this week ----------
@@ -116,7 +121,7 @@ function buckets(from, to) {
 const fedIn = (R, p, b) => { let n = 0; for (let d = b.from; d <= b.to; d = plus(d, 1)) if (R.days[d] && p in R.days[d]) n++; return n; };
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 /** A block that folds on phones, where a sentence comes first and the chart is one tap away. */
-const block = (title, sum, chart, table = '') => `<section class="lb-sec"><h3 class="wk-h">${title}</h3>${sum ? `<p class="lb-sum">${sum}</p>` : ''}<details class="lb-fold"${phone() ? '' : ' open'}><summary>Show the chart</summary>${chart}<p class="lb-tip" aria-hidden="true"></p></details>${table ? `<details class="lb-table"><summary>Read it as a list</summary>${table}</details>` : ''}</section>`;
+const block = (title, sum, chart, table = '', open = false) => `<section class="lb-sec"><h3 class="wk-h">${title}</h3>${sum ? `<p class="lb-sum">${sum}</p>` : ''}<details class="lb-fold"${phone() && !open ? '' : ' open'}><summary>Show the chart</summary>${chart}<p class="lb-tip" aria-hidden="true"></p></details>${table ? `<details class="lb-table"><summary>Read it as a list</summary>${table}</details>` : ''}</section>`;
 const phone = () => document.body.dataset.layout === 'phone';
 
 /** Statements the records support, and nothing more. No reasons are offered for any of them. */
@@ -136,10 +141,11 @@ function rangePart() {
   const P = period(), R = api.store.range(parse(P.from), parse(P.to), clock.date), N = api.names, B = buckets(P.from, R.to < P.from ? P.from : R.to);
   const unit = { day: 'day', week: 'week', month: 'month' }[B.unit];
   // all six, each on its own row and its own scale of days (a day either has something written for a pillar or it does not)
-  // one shared scale for all six (the same measure for each: days with something written), set by the fullest column in view
-  let top = 0; for (const k of KEYS) for (const b of B.list) top = Math.max(top, fedIn(R, k, b) / b.max); top = top || 1;
-  const six = KEYS.map(k => `<div class="lb-row" data-p="${k}"><span class="wk-id">${img(k, 18)}<b>${esc(N[k])}</b></span><span class="lb-bars" style="--n:${B.list.length}">${B.list.map(b => { const n = fedIn(R, k, b); return `<i data-tip="${esc(N[k])}, ${esc(b.long)}: ${B.unit === 'day' ? (n ? 'something written' : 'nothing written') : 'written on ' + plural(n, 'day')}" style="--h:${n / b.max / top}"${n ? '' : ' class="none"'}></i>`; }).join('')}</span><em>${plural(R.per[k].days, 'day')}</em></div>`).join('');
-  const axis = `<div class="lb-row lb-axis" aria-hidden="true"><span></span><span class="lb-bars" style="--n:${B.list.length}">${B.list.map((b, i) => `<i>${B.list.length > 16 && i % 2 ? '' : b.label}</i>`).join('')}</span><em></em></div>`;
+  // one strip per pillar, read like the calendar: the deeper the color, the more days with something written
+  const step = { day: [1], week: [1, 2, 3, 5], month: [1, 5, 10, 15] }[B.unit], deep = n => { let l = 0; step.forEach((v, i) => { if (n >= v) l = i + 1; }); return B.unit === 'day' && l ? 4 : l; };
+  const six = KEYS.map(k => `<div class="lb-row" data-p="${k}"><button type="button" class="wk-row lb-name" data-p="${k}" aria-label="${esc(N[k])}: something written on ${plural(R.per[k].days, 'day')}. See it on its own"><span class="wk-id">${img(k, 18)}<b>${esc(N[k])}</b></span></button><span class="lb-strip" style="--n:${B.list.length}">${B.list.map(b => { const n = fedIn(R, k, b); return `<i class="c${deep(n)}" data-tip="${esc(N[k])}, ${esc(b.long)}: ${B.unit === 'day' ? (n ? 'something written' : 'nothing written') : 'written on ' + plural(n, 'day')}"></i>`; }).join('')}</span><em>${plural(R.per[k].days, 'day')}</em></div>`).join('');
+  const sixK = B.unit === 'day' ? '' : `<p class="lb-key" aria-hidden="true"><span><i class="c0"></i>None</span>${step.map((v, i) => `<span><i class="c${i + 1}"></i>${i === step.length - 1 ? `${v} or more` : step[i + 1] - 1 === v ? v : `${v} to ${step[i + 1] - 1}`}</span>`).join('')}<span>days a ${unit}</span></p>`;
+  const axis = `<div class="lb-row lb-axis" aria-hidden="true"><span></span><span class="lb-strip" style="--n:${B.list.length}">${B.list.map((b, i) => `<i>${B.list.length > 16 && i % 2 ? '' : b.label}</i>`).join('')}</span><em></em></div>`;
   const sixT = `<ul>${KEYS.map(k => `<li>${esc(N[k])}: something written on ${plural(R.per[k].days, 'day')}.</li>`).join('')}</ul>`;
   // the rhythms she set, week by week
   const rh = KEYS.flatMap(k => R.rhythms[k].map(r => ({ k, r, whole: r.weeks.filter(w => w.whole) }))).filter(x => x.whole.length);
@@ -157,7 +163,7 @@ function rangePart() {
   const tip = d => { const n = R.days[d] ? Object.keys(R.days[d]) : []; return `${dayOf(d)}, ${fmt(d)}: ${n.length ? n.map(k => N[k]).join(', ') : 'nothing written'}`; };
   const start = plus(P.from, -((parse(P.from).getDay() + 6) % 7)); let cal = '';
   if (mode === 'month') { for (let d = start; d <= P.to; d = plus(d, 1)) cal += d < P.from ? '<i class="out"></i>' : `<i class="l${d > R.to ? 'x' : lvl(d)}" data-tip="${esc(tip(d))}">${parse(d).getDate()}</i>`; cal = `<div class="lb-cal month"><b>M</b><b>T</b><b>W</b><b>T</b><b>F</b><b>S</b><b>S</b>${cal}</div>`; }
-  else { for (let d = start; d <= R.to; d = plus(d, 1)) cal += d < P.from ? '<i class="out"></i>' : `<i class="l${lvl(d)}" data-tip="${esc(tip(d))}"></i>`; cal = `<div class="lb-calwrap"><div class="lb-cal">${cal}</div></div>`; }
+  else { for (let d = start; d <= R.to; d = plus(d, 1)) cal += d < P.from ? '<i class="out"></i>' : `<i class="l${lvl(d)}" data-tip="${esc(tip(d))}"></i>`; cal = `<div class="lb-calwrap">${monthRow(start, P.from, R.to)}<div class="lb-cal">${cal}</div></div>`; }
   const calT = `<ul>${B.list.map(b => { let n = 0; for (let d = b.from; d <= b.to; d = plus(d, 1)) if (R.days[d]) n++; return `<li>${esc(b.long)}: something written ${B.unit === 'day' ? (n ? '' : '(nothing)') : 'on ' + plural(n, 'day')}.</li>`; }).join('')}</ul>`;
   const ins = insights(R);
   // the saved monthly review, and the way into it
@@ -167,19 +173,56 @@ function rangePart() {
     review = `<section class="lb-sec"><h3 class="wk-h">The monthly review</h3>${has ? `<p class="wk-cap">Written ${fmt(V.d)}.</p><dl class="lb-rev">${REVIEW.filter(([q]) => V.answers[q]).map(([q, t]) => `<dt>${t}</dt><dd>${esc(V.answers[q])}</dd>`).join('')}${KEYS.filter(k => V.pillars[k]).map(k => `<dt>${img(k, 16)}${esc(N[k])}</dt><dd>${esc(V.pillars[k])}</dd>`).join('')}</dl>` : `<p class="wk-none">${back ? 'No review was written for this month.' : 'Not written yet. It takes fifteen minutes or so, and every question can be skipped.'}</p>`}
       ${back ? '' : `<button type="button" class="wk-act lb-review">${has ? 'Edit the review' : 'Start the review'}</button>`}</section>`;
   }
-  const year = mode === 'year' ? `<section class="lb-sec"><h3 class="wk-h">Where each is heading</h3><ul class="lb-compass">${KEYS.map(k => { const Y = api.store.plan(k, clock.date); return `<li><button type="button" class="wk-row lb-open" data-p="${k}"><span class="wk-id">${img(k, 20)}<b>${esc(N[k])}</b>${Y.phase ? `<em>${esc(Y.phase)}</em>` : ''}</span><small>${esc(Y.compass || 'No compass line yet.')}</small></button></li>`; }).join('')}</ul></section>` : '';
-  const html = `${mode === 'history' ? `<div class="lb-chips lb-ranges" role="group" aria-label="Which stretch of time">${RANGES.map(([id, t]) => `<button type="button" data-range="${id}" aria-pressed="${rkey === id}">${t}</button>`).join('')}</div>
-      ${rkey === 'custom' ? `<div class="lb-custom"><label>From<input type="date" class="wk-in" id="lb-from" value="${P.from}" max="${iso(clock.date)}"></label><label>To<input type="date" class="wk-in" id="lb-to" value="${P.to}" max="${iso(clock.date)}"></label></div>` : ''}` : ''}
+  const year = mode === 'year' ? `<section class="lb-sec"><h3 class="wk-h">Where each is heading</h3><ul class="lb-compass">${KEYS.map(k => { const Y = api.store.plan(k, clock.date); return `<li><button type="button" class="wk-row lb-open" data-p="${k}"><span class="wk-id">${img(k, 20)}<b>${esc(N[k])}</b>${Y.phase ? `<em>${esc(Y.phase)}</em>` : ''}</span><small>${esc(Y.compass || 'Not written yet.')}</small></button></li>`; }).join('')}</ul></section>` : '';
+  const plans = mode !== 'year' || KEYS.some(k => { const Y = api.store.plan(k, clock.date); return Y.compass || Y.evidence.length || Y.weekly.length; });
+  const noPlan = plans ? '' : `<section class="lb-sec"><h3 class="wk-h">Where each is heading</h3><p class="wk-none">No plan is written yet. Start with one: a line about where it is heading is enough.</p><div class="lb-chips" role="group" aria-label="Write a plan for">${KEYS.map(k => `<button type="button" data-plan="${k}" data-p="${k}">${img(k, 18)}<span>${esc(N[k])}</span></button>`).join('')}</div></section>`;
+  // nothing at all in this stretch: say what this view will hold and offer the one thing that fills it
+  const bare = !Object.keys(R.days).length && !wks.length && !R.milestones.length && !R.lines.length, current = mode === 'history' ? P.to >= iso(clock.date) : !back;
+  const chips = `${mode === 'history' ? `<div class="lb-chips lb-ranges" role="group" aria-label="Which stretch of time">${RANGES.map(([id, t]) => `<button type="button" data-range="${id}" aria-pressed="${rkey === id}">${t}</button>`).join('')}</div>
+      ${rkey === 'custom' ? `<div class="lb-custom"><label>From<input type="date" class="wk-in" id="lb-from" value="${P.from}" max="${iso(clock.date)}"></label><label>To<input type="date" class="wk-in" id="lb-to" value="${P.to}" max="${iso(clock.date)}"></label></div>` : ''}` : ''}`;
+  if (bare) return { title: P.title, sub: P.sub, far: P.far, next: P.next, arrows: mode !== 'history', html: `${chips}<div class="wk-empty"><p class="wk-line">${current ? 'Nothing written here yet.' : 'Nothing was written in this stretch.'}</p>
+      <p class="wk-cap">${current ? 'Each line you write deepens a day on a calendar here, and shows which of the six it went to. Three or four days are enough to start seeing something.' : 'It may still have been full. Only what was written down shows here.'}</p>
+      ${current ? `<div class="lb-cal month lb-ghost" aria-hidden="true">${[0, 0, 1, 0, 2, 0, 0, 1, 0, 3, 0, 1, 0, 2].map(l => `<i class="l${l}"></i>`).join('')}</div><p class="wk-cap">An example, not your days.</p><button type="button" class="wk-main lb-first">Write the first line</button>` : ''}</div>${plans ? year : noPlan}` };
+  const html = `${chips}
     <ul class="lb-ins">${ins.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
     <p class="wk-cap">Only what was written down is here. A quiet stretch may just be unlogged.</p>
-    ${year}
-    ${block(`All six, by ${unit}`, 'Days with something written, for each of the six.', `<div class="lb-six">${axis}${six}</div>`, sixT)}
+    ${plans ? year : noPlan}
+    ${block('The calendar', 'Each day is deeper the more of the six have something written.', cal + '<p class="lb-key" aria-hidden="true"><span><i class="l0"></i>Nothing written</span><span><i class="l1"></i>One</span><span><i class="l2"></i>Two or three</span><span><i class="l3"></i>Four or more</span></p>', calT, true)}
+    ${block(`Each of the six, by ${unit}`, B.unit === 'day' ? 'Filled on the days something was written for it.' : `The deeper the color, the more days that ${unit} had something written for it.`, `<div class="lb-six">${axis}${six}</div>${sixK}`, sixT, true)}
     ${rhythm}${anch}
-    ${block('The calendar', 'Each day is deeper the more of the six have something written.', cal + '<p class="lb-key" aria-hidden="true"><span><i class="l0"></i>Nothing written</span><span><i class="l1"></i>One</span><span><i class="l2"></i>Two or three</span><span><i class="l3"></i>Four or more</span></p>', calT)}
     ${R.milestones.length ? `<section class="lb-sec"><h3 class="wk-h">Milestones</h3><ol class="lb-miles">${R.milestones.map(m => `<li data-p="${m.p}"><span class="wk-when">${fmt(m.d)} · ${esc(N[m.p])}</span><span>${esc(m.t)}</span></li>`).join('')}</ol></section>` : ''}
     ${R.lines.length ? `<section class="lb-sec"><h3 class="wk-h">In your words</h3><ul class="wk-mid">${R.lines.slice(0, 6).map(l => `<li><span class="wk-when">${fmt(l.d)} · ${esc(N[l.p])} · ${l.kind}</span><span>${esc(l.t)}</span></li>`).join('')}</ul></section>` : ''}
     ${review}`;
   return { title: P.title, sub: P.sub, far: P.far, next: P.next, html, arrows: mode !== 'history' };
+}
+
+// ---------- One pillar over the same dates: a row opens it here, so a look at the past stays in the past ----------
+let one = null, oneTop = 0, oneFrom = '';   // the pillar being read on its own, and where the list was scrolled to
+/** Month names over a long calendar, each above the week its month begins in. */
+function monthRow(start, from, to) {
+  let out = '', col = 1; for (let d = start; d <= to; d = plus(d, 7), col++) for (let i = 0; i < 7; i++) { const x = plus(d, i); if (x >= from && x <= to && (x.slice(8) === '01' || (x === from && +x.slice(8) < 20))) out += `<b style="grid-column:${col}">${MONTHS[+x.slice(5, 7) - 1].slice(0, 3)}</b>`; }
+  return `<div class="lb-mons" aria-hidden="true">${out}</div>`;
+}
+function onePart() {
+  const W = mode === 'week' ? weekPart() : null, w0 = plus(iso(base()), -back * 7), P = W ? { from: w0, to: plus(w0, 6), title: W.title, sub: W.sub, far: W.far, next: W.next } : period();
+  const k = one, N = api.names, today = iso(clock.date), to = P.to > today ? today : P.to, began = P.from <= today;
+  const R = api.store.range(parse(P.from), parse(P.to), clock.date), T = began ? api.store.traces(k, parse(P.from), parse(to)) : [];
+  const n = d => (R.days[d] && R.days[d][k]) || 0, lvl = d => { const x = n(d); return x ? (x === 1 ? 2 : x === 2 ? 3 : 4) : 0; };
+  const grid = mode === 'week' || mode === 'month', start = plus(P.from, -((parse(P.from).getDay() + 6) % 7)); let cal = '';
+  for (let d = start; d <= (grid ? P.to : to); d = plus(d, 1)) cal += d < P.from ? '<i class="out"></i>' : `<i class="${d > to ? 'lx' : 'c' + lvl(d)}" data-tip="${dayOf(d)}, ${fmt(d)}: ${n(d) ? plural(n(d), 'thing') + ' written' : 'nothing written'}">${grid ? parse(d).getDate() : ''}</i>`;
+  cal = grid ? `<div class="lb-cal month">${DAYS.map(x => `<b>${x}</b>`).join('')}${cal}</div>` : `<div class="lb-calwrap">${monthRow(start, P.from, to)}<div class="lb-cal">${cal}</div></div>`;
+  const pri = R.weeks.flatMap(w => w.priorities.filter(x => x.p === k).map(x => ({ w: w.week, ...x }))).reverse();
+  const li = x => `<li><span class="wk-when">${dayOf(x.d)}, ${fmt(x.d)}${x.kind ? ` · ${esc(x.kind)}` : ''}${x.ps && x.ps.length > 1 ? ` · with ${x.ps.filter(p => p !== k).map(p => esc(N[p])).join(', ')}` : ''}</span><span>${esc(x.t)}</span></li>`;
+  const Y = mode === 'year' ? api.store.plan(k, clock.date) : null, nowish = P.to >= today;
+  const when = mode === 'week' ? (nowish ? 'this week' : 'that week') : mode === 'month' ? 'in ' + P.title : mode === 'year' ? 'in ' + P.title : 'in this stretch';
+  return { title: N[k], sub: mode === 'week' ? `${P.title}, ${P.sub}` : mode === 'month' ? `${P.title} ${P.sub}` : mode === 'year' ? P.title : P.sub, far: P.far, next: P.next, arrows: mode !== 'history', html: `
+    <button type="button" class="wk-act wk-all">${ARROW(-1)}<span>All six</span></button>
+    <nav class="ah-six" aria-label="The same dates for another pillar">${KEYS.map(x => `<button type="button" data-swap="${x}" data-p="${x}" aria-current="${x === k}" aria-label="${esc(N[x])}" title="${esc(N[x])}">${img(x, 22)}</button>`).join('')}</nav>
+    ${Y && Y.compass ? `<h3 class="wk-h">Where this is heading</h3><p class="wk-line">${esc(Y.compass)}</p>` : ''}
+    <section class="lb-sec lb-fold" data-p="${k}"><h3 class="wk-h">Days with something written</h3>${cal}<p class="lb-tip" aria-hidden="true"></p><p class="lb-key" aria-hidden="true"><span><i class="c0"></i>Nothing</span><span><i class="c2"></i>One thing</span><span><i class="c3"></i>Two</span><span><i class="c4"></i>Three or more</span></p></section>
+    ${pri.length ? `<section class="lb-sec"><h3 class="wk-h">${mode === 'week' ? 'Its place in the week' : 'When it held a place in the week'}</h3><ul class="wk-mid">${pri.slice(0, 8).map(x => `<li><span class="wk-when">${mode === 'week' ? '' : `Week of ${fmt(x.w)} · `}${END[x.end]}</span><span>${esc(x.text)}</span></li>`).join('')}</ul></section>` : ''}
+    <section class="lb-sec"><h3 class="wk-h">What was written</h3>${T.length ? `<ul class="wk-mid">${T.slice(0, 12).map(li).join('')}</ul>${T.length > 12 ? `<details class="lb-table"><summary>Show ${T.length - 12} more</summary><ul class="wk-mid">${T.slice(12).map(li).join('')}</ul></details>` : ''}` : `<p class="wk-none">Nothing written for it ${when}${nowish ? ' yet' : ''}.</p>`}</section>
+    <button type="button" class="wk-act" data-open="${k}">Go to ${esc(N[k])} today</button>` };
 }
 
 // ---------- Ahead: plans and forecasts, from what she entered. Kept apart from what happened. ----------
@@ -241,6 +284,9 @@ function aheadPart() {
   const links = [...A.links.map(l => here('links', l.id) ? `<li class="ah-ed">${edForm()}</li>` : linkRow(l.a, l.b, l.t, l.id)), ...pairs.filter(p => !seen.has([p.a, p.b].sort().join('+'))).map(p => linkRow(p.a, p.b, '', ''))].join('');
   const adding = ed && !ed.id ? `<div class="ah-card ah-ed">${edForm()}</div>` : `<div class="lb-chips ah-add" role="group" aria-label="Add something ahead"><button type="button" data-new="date">Add a date or decision</button><button type="button" data-new="fund">Add a fund</button><button type="button" data-new="scenario">Add a scenario</button><button type="button" data-new="link">Add a connection</button></div>`;
   const anyFig = funds || scen;
+  if (!A.items.length && !links && !rh.length && !ed) return { title: 'Ahead', sub: 'Plans and forecasts', far: 2, next: false, arrows: false, html: `<div class="wk-empty"><p class="wk-line">Nothing is planned here yet.</p>
+    <p class="wk-cap">This is for what is coming, kept apart from what happened. Add whichever is useful; none of it is needed.</p>
+    <div class="ah-start" role="group" aria-label="Add something ahead">${[['date', 'A date or decision', 'Something coming up, and what it waits on.'], ['fund', 'A fund', 'A target and a monthly amount. It works out roughly when.'], ['scenario', 'A scenario', 'What a month might cost, from your own figures.'], ['link', 'A connection', 'Two parts of your year that affect each other.']].map(([id, t, w]) => `<button type="button" class="wk-row" data-new="${id}"><b>${t}</b><small>${w}</small></button>`).join('')}</div></div>` };
   const html = `<p class="lb-ins ah-lead">Plans and forecasts, from what you entered.</p><p class="wk-cap">None of this has happened yet, and none of it is counted as done. Forecasts are arithmetic on your own figures, not promises.</p>
     <nav class="ah-six" aria-label="The six pillars">${KEYS.map(k => `<button type="button" data-open="${k}" data-p="${k}" aria-label="Open ${esc(N[k])}" title="${esc(N[k])}">${img(k, 22)}</button>`).join('')}</nav>
     ${adding}
@@ -261,7 +307,7 @@ function rise() { const p = on && phone() ? Math.min(1, el.scrollTop / Math.max(
 const MODES = [['week', 'Week'], ['month', 'Month'], ['year', 'Year'], ['history', 'History'], ['ahead', 'Ahead']];
 function render(focus) {
   if (!on) return;
-  const V = mode === 'week' ? { ...weekPart(), arrows: true } : mode === 'ahead' ? aheadPart() : rangePart(), unit = mode === 'history' ? '' : mode;
+  const V = one && mode !== 'ahead' ? onePart() : mode === 'week' ? { ...weekPart(), arrows: true } : mode === 'ahead' ? aheadPart() : rangePart(), unit = mode === 'history' ? '' : mode;
   const top = el.firstChild ? scroller().scrollTop : 0;   // a redraw never moves her; opening a view or changing its tab does, and does so itself
   document.body.dataset.look = String(V.far); el.dataset.mode = mode;
   el.innerHTML = `<div class="wk-scroll">
@@ -269,6 +315,8 @@ function render(focus) {
       <div class="wk-nav">${V.arrows ? `<button type="button" class="wk-prev" aria-label="The ${unit} before" title="The ${unit} before">${ARROW(-1)}</button><button type="button" class="wk-next" aria-label="The ${unit} after" title="The ${unit} after"${V.next ? '' : ' disabled'}>${ARROW(1)}</button>` : ''}<button type="button" class="wk-x" aria-label="Back to today" title="Back to today">${X}</button></div></header>
     <div class="lb-modes" role="tablist" aria-label="How far to look">${MODES.map(([id, t]) => `<button type="button" role="tab" data-mode="${id}" aria-selected="${mode === id}">${t}</button>`).join('')}</div>
     ${V.html}</div>`;
+  el.style.setProperty('--wkh', el.querySelector('.wk-head').offsetHeight + 'px');   // the tabs pin right under the header, however tall the name makes it
+  el.querySelectorAll('.lb-calwrap').forEach(c => { c.scrollLeft = c.scrollWidth; });   // a long calendar opens on its latest weeks
   scroller().scrollTop = top; rise();
   wireFields(el, () => { const b = el.querySelector('.wk-addok'); b && b.click(); });
   if (focus) { const f = el.querySelector(focus); f && f.focus({ preventScroll: true }); }
@@ -284,7 +332,7 @@ export const weekOpen = () => on;
 export const lookMode = () => on ? mode : null;
 /** Open the look back at one horizon: 'week', 'month', 'year' or 'history'. */
 export function openLook(m = 'week') {
-  if (!el) return; mode = m; back = 0; adding = null; ed = null;
+  if (!el) return; mode = m; back = 0; adding = null; ed = null; one = null;
   if (!on) { on = true; el.hidden = false; void el.offsetWidth; document.body.classList.add('in-week'); }
   render('#wk-name'); scroller().scrollTop = 0; el.scrollTop = 0; rise();
 }
@@ -293,6 +341,14 @@ export function closeWeek(quiet) {
   if (!on) return; on = false; stopSpeaking(); document.body.classList.remove('in-week'); delete document.body.dataset.look; document.body.style.removeProperty('--wkp');
   setTimeout(() => { if (!on) el.hidden = true; }, 420);
   if (!quiet) { const p = document.querySelector('#chrome .pill'); p && p.focus({ preventScroll: true }); }
+}
+
+function leaveOne() { const k = one; one = null; render(`${oneFrom || '.wk-row'}[data-p="${k}"]`); scroller().scrollTop = oneTop; rise(); }
+/** A ritual started from here comes back here when it ends, on the same view. */
+function away(go) {
+  const m = mode; closeWeek(true); go();
+  const busy = () => document.body.matches('.in-ritual,.sd-on'); if (!busy()) return;
+  const mo = new MutationObserver(() => { if (busy()) return; mo.disconnect(); if (!on && !document.body.matches('.in-focus')) openLook(m); }); mo.observe(document.body, { attributes: true, attributeFilter: ['class'] });
 }
 
 /** a: { store, names, enter(k), ritual(id), sunday(), revive(k) } */
@@ -306,10 +362,15 @@ export function initWeek(a) {
   el.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.matches('.wk-x')) closeWeek();
-    else if (b.dataset.mode) { mode = b.dataset.mode; back = 0; adding = null; ed = null; render(`[data-mode=${mode}]`); if (!phone()) scroller().scrollTop = 0; else if (el.scrollTop > lift()) el.scrollTop = lift(); rise(); }
+    else if (b.dataset.mode) { stopSpeaking(); mode = b.dataset.mode; back = 0; adding = null; ed = null; if (mode === 'ahead') one = null; render(`[data-mode=${mode}]`); if (!phone()) scroller().scrollTop = 0; else if (el.scrollTop > lift()) el.scrollTop = lift(); rise(); }
     else if (b.dataset.range) { rkey = b.dataset.range; render(`[data-range="${rkey}"]`); }
     else if (b.matches('.wk-prev')) { back = Math.min(back + 1, mode === 'year' ? 5 : 104); adding = null; render('.wk-prev'); }
-    else if (b.matches('.wk-next')) { back = Math.max(back - 1, 0); render(back ? '.wk-next' : '.wk-prev'); }
+    else if (b.matches('.wk-next')) { back = Math.max(back - 1, 0); adding = null; render(back ? '.wk-next' : '.wk-prev'); }
+    // one pillar over the same dates, and back to all six where she left them
+    else if (b.dataset.swap) { one = b.dataset.swap; render(`[data-swap="${one}"]`); }
+    else if (b.matches('.wk-all')) leaveOne();
+    else if (b.dataset.plan) { closeWeek(true); api.plan(b.dataset.plan); }
+    else if (b.matches('.lb-first')) { mode = 'week'; back = 0; one = null; { adding = { d: iso(clock.date), text: '', ps: [] }; } render('#wk-t'); showForm(); }
     // Ahead
     else if (b.dataset.open) { closeWeek(true); api.enter(b.dataset.open); }
     else if (b.dataset.new) { const k = b.dataset.new; ed = k === 'link' ? { list: 'links', a: '', b: '', t: '' } : { list: 'items', kind: k, p: '', ps: [], t: '' }; render('#ah-t, .ah-form button'); showForm(); }
@@ -327,11 +388,11 @@ export function initWeek(a) {
       ed = null; render('.ah-add button');
     }
     else if (b.matches('.ah-hide')) { try { localStorage.setItem('tidepool.hidefigures', hid() ? '0' : '1'); } catch (_) { } render('.ah-hide'); }
-    else if (b.matches('.wk-row')) { closeWeek(true); api.enter(b.dataset.p); }
-    else if (b.matches('.wk-drift')) { closeWeek(true); api.ritual('drift'); }
-    else if (b.matches('.wk-sun')) { closeWeek(true); api.sunday(); }
-    else if (b.matches('.lb-review')) { closeWeek(true); api.ritual('moon'); }
-    else if (b.matches('.wk-add')) { adding = { d: iso(clock.date), text: '', ps: [] }; render('#wk-t'); showForm(); }
+    else if (b.matches('.wk-row')) { stopSpeaking(); adding = null; oneTop = scroller().scrollTop; oneFrom = b.matches('.lb-name') ? '.lb-name' : '.wk-row'; one = b.dataset.p; render('#wk-name'); scroller().scrollTop = phone() ? Math.min(oneTop, lift()) : 0; rise(); }
+    else if (b.matches('.wk-drift')) away(() => api.ritual('drift'));
+    else if (b.matches('.wk-sun')) away(() => api.sunday());
+    else if (b.matches('.lb-review')) away(() => api.ritual('moon'));
+    else if (b.matches('.wk-add')) { { const last = back ? plus(iso(base()), 6 - back * 7) : iso(clock.date); adding = { d: last, text: '', ps: one ? [one] : [] }; } render('#wk-t'); showForm(); }
     else if (b.matches('.wk-addno')) { stopSpeaking(); adding = null; render('.wk-add'); }
     else if (b.dataset.day) { keep(); adding.d = b.dataset.day; render(`[data-day="${adding.d}"]`); }
     else if (b.dataset.pick) { keep(); const n = adding.ps.indexOf(b.dataset.pick); if (n < 0) adding.ps.push(b.dataset.pick); else adding.ps.splice(n, 1); render(`[data-pick="${b.dataset.pick}"]`); }
@@ -341,7 +402,7 @@ export function initWeek(a) {
   // a chart mark under the pointer (or tapped) says what it is, in words, under its chart
   const tip = e => { const m = e.target.closest('[data-tip]'), box = e.target.closest('.lb-fold'); if (box) box.querySelector('.lb-tip').textContent = m ? m.dataset.tip : ''; };
   el.addEventListener('pointerover', tip); el.addEventListener('click', tip);
-  addEventListener('keydown', e => { if (on && e.key === 'Escape' && !e.defaultPrevented && !document.body.matches('.in-ritual,.sd-on,.in-focus,.when-open,.do-open')) { e.preventDefault(); if (adding) { adding = null; render('.wk-add'); } else if (ed) { ed = null; render('.ah-add button'); } else closeWeek(); } });
+  addEventListener('keydown', e => { if (on && e.key === 'Escape' && !e.defaultPrevented && !document.body.matches('.in-ritual,.sd-on,.in-focus,.when-open,.do-open')) { e.preventDefault(); if (adding) { adding = null; render('.wk-add'); } else if (ed) { ed = null; render('.ah-add button'); } else if (one) leaveOne(); else closeWeek(); } });
   api.store.on(() => on && !adding && !ed && render()); clock.on(() => on && !adding && !ed && render());   // the minute never redraws a form she is typing in
   let lay = document.body.dataset.layout; new MutationObserver(() => { if (document.body.dataset.layout !== lay) { lay = document.body.dataset.layout; on && render(); } }).observe(document.body, { attributes: true, attributeFilter: ['data-layout'] });
 }

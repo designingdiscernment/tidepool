@@ -139,6 +139,8 @@ function submit() {
   if (!text) { t && t.focus(); return; }
   record(text);
 }
+/** Focus a field and bring it to just under the pinned header. */
+function showField(q) { const f = el.querySelector(q), h = el.querySelector('.pl-head'), s = scroller(); if (!f) return; f.focus({ preventScroll: true }); s.scrollTop += f.getBoundingClientRect().top - (s.getBoundingClientRect().top + h.offsetHeight + el.querySelector('.pl-tabs').offsetHeight) - 48; }
 function compose(on) {
   composing = on; if (!on) { draft = ''; also = []; stopSpeaking(); }
   render();
@@ -147,6 +149,8 @@ function compose(on) {
   if (on && phone()) { const t = el.querySelector('#pl-q'), h = el.querySelector('.pl-head'); el.scrollTop += t.getBoundingClientRect().top - (el.getBoundingClientRect().top + h.offsetHeight) - 16; }
   else if (on) { const s = el.querySelector('.pl-scroll'), tend = el.querySelector('.pl-tend'); if (tend.offsetTop + tend.offsetHeight > s.scrollTop + s.clientHeight) s.scrollTop = Math.max(0, tend.offsetTop - 80); }
 }
+/** Open the plan form on the creature in view. */
+export function startPlan() { if (!K) return; tab = 'year'; planning = true; render(); showField('#pf-compass'); }
 /** Open the "What did you do?" field on the creature in view (the + menu's Tend one). */
 export function startTend() { if (K && !composing) compose(true); }
 
@@ -176,7 +180,7 @@ export function initPanels(callbacks) {
     else if (b.matches('.pl-esave')) { keep(); const E = editing; editing = null; store.editTouch(new Date(E.d + 'T12:00'), E.key, { text: E.text, pillars: E.ps }); render(); }
     else if (b.matches('.pl-del')) { const E = editing; editing = null; store.removeTouch(new Date(E.d + 'T12:00'), E.key); render(); const f = el.querySelector('.pl-tabs [aria-selected=true]'); f && f.focus({ preventScroll: true }); }
     // the plan
-    else if (b.matches('.pl-pedit')) { planning = true; render(); const f = el.querySelector('#pf-compass'); f && f.focus({ preventScroll: true }); }
+    else if (b.matches('.pl-pedit')) { planning = true; render(); showField('#pf-compass'); }
     else if (b.matches('.pl-pcancel')) { planning = false; render(); const f = el.querySelector('.pl-pedit'); f && f.focus({ preventScroll: true }); }
     else if (b.matches('.pl-psave')) savePlan();
     else if (b.dataset.cad) { b.parentNode.querySelectorAll('button').forEach(o => o.setAttribute('aria-pressed', String(o === b))); }

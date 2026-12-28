@@ -110,11 +110,19 @@ body[data-layout=phone] .lb-fold[open]>summary{display:inline-flex;visibility:hi
 .lb-row em{font-style:normal;font-size:14px;color:var(--ink-soft);text-align:right;white-space:nowrap}
 .lb-row+.lb-row{border-top:1px solid rgba(190,230,215,.07)}
 .lb-axis{min-height:18px}.lb-axis+.lb-row{border-top:0}
-.lb-bars{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:2px;align-items:end;height:30px}
-.lb-bars i{display:block;height:max(2px,calc(var(--h,0)*100%));min-height:2px;border-radius:4px 4px 0 0;background:var(--c)}
-.lb-bars i.none{background:rgba(190,230,215,.16);border-radius:1px}
-.lb-axis .lb-bars{height:16px;align-items:center}
-.lb-axis .lb-bars i{height:auto;min-height:0;background:none;font:400 12px/1 var(--font-sans);font-style:normal;color:var(--ink-soft);text-align:center;overflow:visible;white-space:nowrap}
+.lb-strip{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:3px;height:26px}
+.lb-strip i{display:block;border-radius:5px}
+.lb-axis .lb-strip{height:16px}
+.lb-axis .lb-strip i{font:400 13px/16px var(--font-sans);font-style:normal;color:var(--ink-soft);text-align:center;white-space:nowrap}
+/* one hue from faint to full: the creature's own in its row, sea green in a key */
+i.c0{background:rgba(190,230,215,.07)}
+i.c1{background:color-mix(in srgb,var(--c,#7fd6b4) 24%,rgba(190,230,215,.05))}
+i.c2{background:color-mix(in srgb,var(--c,#7fd6b4) 46%,rgba(190,230,215,.05))}
+i.c3{background:color-mix(in srgb,var(--c,#7fd6b4) 70%,transparent)}
+i.c4{background:var(--c,#a0e8c8)}
+.lb-cal.month i.c3,.lb-cal.month i.c4{color:#06231d}
+.lb-key i[class^=c]{width:13px;height:13px;border-radius:4px}
+#wk .lb-name{display:block;width:calc(100% + 8px);min-height:44px;padding:4px 8px;margin-left:-8px}
 .lb-pips{display:flex;flex-wrap:wrap;gap:4px}
 .lb-pips i{width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 1.4px color-mix(in srgb,var(--c) 60%,transparent)}
 .lb-pips i.full{background:var(--c);box-shadow:none}
@@ -170,8 +178,8 @@ i.lx{background:none;color:var(--ink-soft)!important}
 .lb-open{display:block;grid-template-columns:none}
 .lb-open small{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin:4px 0 0 28px}
 body[data-layout=phone] .lb-row{grid-template-columns:minmax(0,1fr) 62px;row-gap:2px;padding:6px 0}
-body[data-layout=phone] .lb-row .lb-bars,body[data-layout=phone] .lb-row .lb-pips{grid-column:1/-1;grid-row:2}
-body[data-layout=phone] .lb-axis{display:none}
+body[data-layout=phone] .lb-row .lb-strip,body[data-layout=phone] .lb-row .lb-pips{grid-column:1/-1;grid-row:2}
+body[data-layout=phone] .lb-axis{padding:0;row-gap:0;min-height:0}body[data-layout=phone] .lb-axis>span:first-child,body[data-layout=phone] .lb-axis em{display:none}
 /* the strip's horizon row can wrap on phones */
 .when .hz{flex-wrap:wrap}
 .when .daynav{display:flex;gap:4px;margin-left:auto}
@@ -232,3 +240,19 @@ body[data-layout=phone] .lb-modes button{font-size:14px}
 
 /* Phones: room under an open form, so its field can rise clear of the keyboard */
 body[data-layout=phone] .wk-scroll:has(.wk-form){padding-bottom:55dvh}
+
+/* Empty views, and one pillar over the same dates (December 28) */
+.wk-empty{margin-top:14px}
+.wk-empty .wk-main{margin:12px 8px 0 0}
+.lb-ghost{max-width:280px;margin:14px 0 0;opacity:.55}
+.lb-chips button:has(img){display:inline-flex;align-items:center;gap:7px}
+.ah-start{display:grid;gap:2px;margin:12px -8px 0}
+#wk .ah-start .wk-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;min-height:56px;max-width:460px}
+#wk .ah-start .wk-row::after{content:"+";grid-area:1/2/3/3;align-self:center;font:400 22px/1 var(--font-sans);color:var(--ink-soft)}
+#wk .ah-start small{grid-column:1;margin:0;font-size:14px;color:var(--ink-soft)}
+.wk-all{display:inline-flex;align-items:center;gap:6px;padding-left:10px!important}
+.ah-six button[aria-current=true]{background:color-mix(in srgb,var(--c) 30%,transparent);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c) 70%,transparent)}
+.lb-table .wk-mid{padding:0;display:block}
+.lb-mons{display:grid;grid-auto-columns:13px;column-gap:3px;height:18px;width:max-content}
+.lb-mons b{grid-row:1;font:400 13px/16px var(--font-sans);color:var(--ink-soft);white-space:nowrap;width:0}
+#wk .lb-modes{top:calc(var(--wkh,70px) - 1px)}
