@@ -1,5 +1,5 @@
 // Do and when: the navigation has two doors, each with one job (docs/today-and-nav.md, section 3).
-//   The + (bottom right) is for doing: Check in, and Tend one with the six creatures.
+//   The + (bottom right) is for doing: the day's question, and Tend one with the six creatures.
 //   The time pill (top left) is for when: it unrolls a slim strip with the tide line (preview the light),
 //   Back to now, and the quiet settings (Small day, Still, Meet the six: their modules add those buttons to `.when .quiet`).
 // Both grow out of the button that opens them and fold back into it. One is open at a time; Escape or a tap outside closes it
@@ -59,7 +59,7 @@ function paintMenu() {
 }
 function drawDo() {
   const due = api.due(); fab.classList.toggle('due', due);
-  fab.setAttribute('aria-label', due ? "Check in or tend one. Today's check-in is still open" : 'Check in or tend one');
+  fab.setAttribute('aria-label', due ? 'Add to today or tend one. Nothing is written for today yet' : 'Add to today or tend one');
   if (menu.classList.contains('open')) paintMenu();
 }
 
@@ -75,8 +75,8 @@ export function initNav(a) {
       <div class="quiet"></div>
     </div>
     <div class="nav tp-nav" role="group" aria-label="Your data"></div>
-    <div id="fmenu" class="fmenu" role="dialog" aria-label="Check in or tend one" inert>
-      <button type="button" class="fm-big">${PLUS}<span><b>Check in</b><small>Across all six, about a minute</small></span></button>
+    <div id="fmenu" class="fmenu" role="dialog" aria-label="Add to today or tend one" inert>
+      <button type="button" class="fm-big">${PLUS}<span><b>What did you tend?</b><small>Your day in a sentence, or a tap</small></span></button>
       <p class="fm-lab">Tend one</p><div class="fm-cre"></div>
     </div>
     <button type="button" class="fab" aria-expanded="false" aria-controls="fmenu">${PLUS}<i class="badge"></i></button>`;

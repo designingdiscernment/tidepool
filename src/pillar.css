@@ -62,10 +62,8 @@ html,body{overscroll-behavior:none}
 .pl-fed span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pl-lab{display:block;margin:0 2px 6px;font-size:14px;color:var(--ink-soft)}
 .pl-tend .sd-field{margin-bottom:10px}
-.pl-acts{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
-.pl-acts button{min-height:40px;padding:0 12px;border:0;border-radius:var(--sg-r);background:var(--sg-wet);box-shadow:var(--sg-wet-edge);color:var(--ink);font:500 14px/1.2 var(--font-sans);cursor:pointer;transition:var(--t-ease)}
-.pl-acts button:hover{background:var(--sg-wet-hover)}
-.pl-acts button[aria-pressed=true]{background:color-mix(in srgb,var(--c) 28%,transparent);box-shadow:none;cursor:default}
+.pl-acts{display:grid;margin:0 -8px 12px}
+.pl-acts .tn-row[aria-pressed=true]{cursor:default}
 
 /* today, this week, this year */
 .pl-tabs{position:sticky;top:70px;z-index:1;display:flex;gap:2px;padding:3px;margin:0 0 12px;border-radius:13px 15px 12px 14px}
@@ -127,7 +125,7 @@ body[data-layout=phone] .pl-tabs button{height:44px}
 .pl-edit:hover{background:var(--sg-wet-hover);color:var(--ink)}
 .pl-tr li.pl-ed{gap:6px;padding:12px;margin:4px 0;border:0;border-radius:16px 19px 15px 18px;background:var(--glass-well)}
 .pl-in{width:100%;box-sizing:border-box;min-height:44px;padding:10px 12px;border:0;border-radius:var(--radius-control);background:rgba(4,14,13,.5);box-shadow:inset 0 1px 3px rgba(0,0,0,.35);color:var(--ink);font:400 16px/1.4 var(--font-sans);resize:vertical}
-.pl-in:focus-visible{outline:2px solid var(--seafoam);outline-offset:2px}
+.pl-in:focus-visible{outline:2px solid var(--seafoam);outline-offset:-2px}
 .pl-also{display:flex;gap:4px;margin:0 0 10px}
 .pl-also button{flex:1;max-width:56px;display:grid;place-items:center;height:44px;border:0;border-radius:var(--sg-r);background:var(--sg-wet);box-shadow:var(--sg-wet-edge);cursor:pointer;opacity:.7;transition:var(--t-ease)}
 .pl-also button:hover{opacity:1;background:var(--sg-wet-hover)}

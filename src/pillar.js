@@ -7,6 +7,7 @@ import { store, PILLARS } from './data.js';
 import { clock } from './time.js';
 import { markSrc } from './marks.js';
 import { fieldHTML, wireFields, stopSpeaking } from './speak.js';
+import { PLUSCHECK } from './tend.js';
 
 const CRE = { lead: 'Sea star', body: 'Sea palm', voice: 'Octopus', wealth: 'Abalone', play: 'Anemone', home: 'Hermit crab' };
 const WORD = { thriving: 'Thriving', steady: 'Steady', resting: 'Resting', dormant: 'Asleep' };
@@ -113,7 +114,7 @@ function render() {
       ${A.ahead ? '' : `<button type="button" class="pl-ck" data-i="${x.i}" aria-pressed="${!!x.done}" aria-label="${x.done ? 'Done' : 'Mark done'}: ${esc(x.text)}">${CHECK}</button>`}</div>`).join('')}
     <div class="pl-tend${composing ? ' open' : ''}">
       ${composing ? `<p class="pl-lab" id="pl-q">What did you do?</p>${fieldHTML('pl-t', 'Say it or type it. A line is enough.', draft)}
-        ${acts.length ? `<p class="pl-lab">Or tap one</p><div class="pl-acts">${acts.map(a => `<button type="button" ${a.t ? `data-t="${esc(a.t)}"` : `data-a="${esc(a.id)}"`} aria-pressed="${!!a.done}">${esc(a.name)}</button>`).join('')}</div>` : ''}
+        ${acts.length ? `<p class="pl-lab">Or tap one</p><div class="pl-acts">${acts.map(a => `<button type="button" ${a.t ? `data-t="${esc(a.t)}"` : `data-a="${esc(a.id)}"`} class="tn-row" data-p="${k}" aria-pressed="${!!a.done}"><span class="tn-tx">${esc(a.name)}</span>${PLUSCHECK}</button>`).join('')}</div>` : ''}
         <p class="pl-lab">Did it tend another too?</p>${marks(also, 'pl-also', k)}
         <div class="pl-row"><button type="button" class="pl-q2 pl-cancel">Cancel</button><button type="button" class="pl-go pl-send">Tend it</button></div>`
       : `<div class="pl-row">${fedToday ? `<p class="pl-fed">${CHECK}<span>Tended today${lastDid ? ': ' + esc(lastDid.t) : ''}</span></p>` : ''}<button type="button" class="pl-open pl-start${fedToday ? ' quiet' : ''}">${fedToday ? 'Add an update' : 'Tend it'}</button></div>`}

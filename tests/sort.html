@@ -1,0 +1,24 @@
+<!doctype html><meta charset="utf-8"><title>Sorting a sentence</title><pre id="o"></pre>
+<script type="module">
+// Invented lines only. Each: what she might say, and what it should become (text > creatures).
+import { sortDay } from '../src/sort.js';
+const acts = [['Strength session','body'],['Pilates','body'],['Moved an idea forward','voice'],['Published something','voice'],['Money ritual','wealth'],['Tidied one space','home'],['Asked for what I need','lead'],['Pilates with a friend','body','play']].map(([name, ...feeds], i) => ({ id: 'a' + i, name, feeds }));
+const store = { activities: () => acts, plan: () => ({ touches: [] }), recent: () => [{ t: 'Snowboarding', ps: ['body'] }] };
+const T = [
+  ['Pilates this morning, then called my sister and moved the essay along', ['Pilates this morning > body', 'Called my sister > play', 'Moved the essay along > voice']],
+  ['i did pilates and wrote a page and looked at the budget', ['Pilates > body', 'Wrote a page > voice', 'Looked at the budget > wealth']],
+  ['strength session, pilates, snowboarding', ['Strength session > body', 'Pilates > body', 'Snowboarding > body']],
+  ['Ran the design review', ['Ran the design review > lead']],
+  ['Dinner with Ana and Sam', ['Dinner with Ana and Sam > play']],
+  ['Published something. Advanced an idea in Substack.', ['Published something > voice', 'Advanced an idea in Substack > voice']],
+  ['wrote a page and', ['Wrote a page > voice']],
+  ['A slow, quiet day', ['A slow, quiet day > ']],
+  ['Pilates with a friend', ['Pilates with a friend > body+play']],
+  ['Ran 3.5 miles, which hurt', ['Ran 3.5 miles, which hurt > body']],
+  ['Moving forward with the lease', ['Moving forward with the lease > home']],
+  ["Asked for what I need and mentored a new designer", ['Asked for what I need > lead', 'Mentored a new designer > lead']],
+];
+let ok = 0; const out = [];
+for (const [s, want] of T) { const got = sortDay(s, store, new Date()).map(x => x.t + ' > ' + x.ps.slice().sort().join('+')); const y = JSON.stringify(got) === JSON.stringify(want); ok += y; out.push((y ? 'ok   ' : 'FAIL ') + s + (y ? '' : '\n     got  ' + got.join(' | ') + '\n     want ' + want.join(' | '))); }
+o.textContent = `${ok} of ${T.length} passed.\n\n` + out.join('\n');
+</script>

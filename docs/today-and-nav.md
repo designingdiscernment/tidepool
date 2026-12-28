@@ -11,6 +11,17 @@ The working prototypes are in `docs/reference/today/`. Match how they behave and
 
 ## 1. Today (the home view)
 
+**Changed December 28 (Beth): the day's question lives on home.** "What did you tend today?" sits first, above Next, as a field she can type or speak into straight away. It is no longer behind Check in. How it works:
+
+- **At rest:** the question and one field ("Your day, in a sentence"). When nothing else is asked of her, seven likely rows show too.
+- **In use:** the other home cards fold away and the rows come up. Close, Escape or a tap on the pool folds it back; words not added yet stay in the field.
+- **A sentence becomes traces.** As she writes, the rows give way to what will be saved: each part in her own words, with its creature beside it. Tap the creature to change it. A part no rule can place asks "Whose is it?". Enter or Add keeps them all. The rules are in `src/sort.js`, run on the device, and are checked by `tests/sort.html`.
+- **Seven rows, not pills.** A plus that turns into a check; tap again to take it back. Order: rhythms not reached this week, what she has written more than once (more so on this weekday), then whoever has waited longest. At most two a pillar. The list reads up to yesterday, so it never reshuffles as she taps.
+- **Fields have one active state everywhere:** the well deepens and its own rim lights, with no second ring inside it. 4px around everything in the field, 44px buttons.
+- Each ritual's first step uses the same box (`src/tend.js`).
+
+The rest of this section describes what sits under it.
+
 Desktop: one column under the headline. Phones and portrait tablets: one bottom sheet. Top to bottom:
 
 1. **Next.** One card, and the brightest thing on the page. It shows one action, picked in this order:
@@ -21,7 +32,7 @@ Desktop: one column under the headline. Phones and portrait tablets: one bottom 
    5. "Nothing yet." before 7 AM
    6. "That's the day." when nothing is left
 
-   The daily check-in is not on this card; the + owns it (see section 3).
+   The day's question is its own card above this one (see the note at the top of this section).
 2. **This week.** The three priorities, numbered, with check circles. Tapping the text opens that creature.
 3. **The six.** One tile per creature: its mark, its name, its state as a word and a dot (filled, half or ring), and "Tended" once tended today. Tapping a tile opens the creature. Tiles don't tend straight away, because tending happens in the pillar view, with words.
 

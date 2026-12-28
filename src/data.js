@@ -385,6 +385,8 @@ export const store = {
   },
   /** The touches of one day, each once however many pillars it fed: [{ key, d, t, a, ps }], in the order written. */
   touches(date) { return eventsIn(at(date), at(date)); },
+  /** The touches of the days before this one, up to n days back. */
+  recent(date, n) { const d = parse(at(date)), day = k => iso(new Date(d.getFullYear(), d.getMonth(), d.getDate() - k, 12)); return eventsIn(day(n), day(1)); },
   /** Change a touch's words or which pillars it feeds. */
   editTouch(date, key, { text, pillars }) {
     const s = at(date), mineE = data.entries.filter(e => e.d === s && e.k === 'act' && evKey(e) === key); if (!mineE.length) return;

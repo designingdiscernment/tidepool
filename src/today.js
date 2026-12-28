@@ -1,18 +1,23 @@
 // Today, the home surface (docs/today-and-nav.md, section 1). It replaced the anchor card.
-// Three parts, top to bottom: Next (the one thing to do now), This week (the three, with check circles; left out when
+// First the day's question, open to type or say (the tend box, src/tend.js). Starting on it folds the rest away and brings up
+// seven likely rows; the close button, Escape or a tap on the pool folds it back. With nothing else to do, the rows are simply there.
+// Then three parts, top to bottom: Next (the one thing to do now), This week (the three, with check circles; left out when
 // nothing is set, so home never shows an empty state), The six (a quiet row of marks that open their creature; each mark's
-// look carries its state, and the words show only while it is pointed at). The daily check-in is not here: it lives in the + (src/nav.js).
+// look carries its state, and the words show only while it is pointed at).
 // Wide screens: a column under the headline. Phones: a bottom sheet with one scroll area. Words only, never a count.
 import { store, PILLARS } from './data.js';
 import { clock, rituals } from './time.js';
 import { markSrc } from './marks.js';
+import { tendBox } from './tend.js';
+import { stopSpeaking } from './speak.js';
 
 const WORD = { thriving: 'Thriving', steady: 'Steady', resting: 'Resting', dormant: 'Asleep' };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const img = (k, s = 22) => `<img class="td-mk" src="${markSrc(k)}" alt="" width="${s}" height="${s}">`;
 const CHECK = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 12.5l3.4 3.4L17 8.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const D = () => clock.date;
-let el = null, rise = null, api = null, last = '';
+let el = null, rise = null, api = null, last = '', ask = null, box = null, rest = null, open = false;
+const X = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 
 /** What to do next: one thing, in this order. Rituals in their window first, then the first open priority, then rest. */
 export function nextUp() {
@@ -24,21 +29,21 @@ export function nextUp() {
   if (open) return { kind: 'step', kick: `Next step · No. ${open.i + 1}${open.i === 0 ? ', the anchor' : ''}`, title: open.small || open.text, why: open.where || '', cta: 'Mark done', p: open.p, i: open.i };
   // nothing planned and nothing asked: say what would help, never "all done" on an empty day
   const fed = Object.values(store.vital(d).p).some(v => v.today);
-  if (w.tide && A.state !== 'set' && !fed) return { kind: 'check', kick: 'Today', title: 'What did you tend today?', why: store.isEmpty() ? 'One line is enough. Say it or tap it, and the pool sorts it to the right creature.' : 'One line is enough. No week is set, and that is allowed.', cta: 'Check in', alt: 'Set the week' };
-  if (w.tide && !fed && A.ahead) return { kind: 'check', kick: 'Today', title: 'What did you tend today?', why: 'Next week is set and starts Monday. One line keeps today.', cta: 'Check in' };
-  if (w.tide && !fed) return { kind: 'check', kick: 'Today', title: 'Anything to add?', why: 'The week\u2019s three are done or set down. One line keeps the day.', cta: 'Check in' };
+  if (w.tide && A.state !== 'set' && !fed) return { kind: 'ask', why: store.isEmpty() ? 'One line is enough. The pool sorts it.' : 'No week is set, and that is allowed.', alt: 'Set the week' };
+  if (w.tide && !fed && A.ahead) return { kind: 'ask', why: 'Next week is set and starts Monday.' };
+  if (w.tide && !fed) return { kind: 'ask', why: 'The week\u2019s three are done or set down.' };
   if (!w.tide) return { kind: 'early', kick: 'Early', title: 'Nothing yet.', why: 'The day opens at 7. Let the pool wake up first.' };
   return { kind: 'rest', kick: 'Today', title: 'That’s the day.', why: store.small(d) ? 'A small day still counts.' : A.ahead && A.state === 'set' ? 'Next week is set. It starts Monday.' : 'The pool is tended. Nothing else is asked of you.', alt: A.state === 'set' || store.small(d) ? '' : 'Set the week' };
 }
 
-function html() {
-  const d = D(), n = nextUp(), A = store.anchors(d), V = store.vital(d), N = api.names;
+function html(n) {
+  const d = D(), A = store.anchors(d), V = store.vital(d), N = api.names;
   const pri = A.state === 'set' ? A.items : [];
-  return `<article class="td-next td-k-${n.kind}" ${n.p ? `data-p="${n.p}"` : ''}>
+  return `${n.kind === 'ask' ? '' : `<article class="td-next td-k-${n.kind}" ${n.p ? `data-p="${n.p}"` : ''}>
       <p class="td-kick">${n.p ? img(n.p, 18) : ''}${esc(n.kick)}</p>
       <h2 class="td-title">${esc(n.title)}</h2>${n.why ? `<p class="td-why">${esc(n.why)}</p>` : ''}
       ${n.cta || n.alt ? `<div class="td-row">${n.cta ? `<button type="button" class="td-cta" data-k="${n.kind}"${n.kind === 'step' ? ` data-i="${n.i}"` : ''}>${n.kind === 'step' ? CHECK : ''}${esc(n.cta)}</button>` : ''}
-        ${n.kind === 'step' && n.p ? `<button type="button" class="td-quiet td-open" data-p="${n.p}">Open ${esc(N[n.p])}</button>` : ''}${n.alt ? `<button type="button" class="td-quiet td-setweek">${esc(n.alt)}</button>` : ''}</div>` : ''}</article>
+        ${n.kind === 'step' && n.p ? `<button type="button" class="td-quiet td-open" data-p="${n.p}">Open ${esc(N[n.p])}</button>` : ''}${n.alt ? `<button type="button" class="td-quiet td-setweek">${esc(n.alt)}</button>` : ''}</div>` : ''}</article>`}
     ${pri.length ? `<section class="td-sec" aria-labelledby="td-h1"><h3 class="td-h" id="td-h1">${A.ahead ? 'Next week' : 'This week'}</h3><ol class="td-pri">${pri.map(x => `<li class="${x.done ? 'is-done' : ''}" data-p="${x.p || ''}">
       ${x.p ? `<button type="button" class="td-go" data-p="${x.p}" aria-label="${esc(x.text)}. Open ${esc(N[x.p])}">` : '<span class="td-go">'}<span class="td-no" aria-hidden="true">${x.i + 1}</span><span class="td-tx"><b>${esc(x.text)}</b>${x.done || x.where ? `<small>${x.done ? `Done ${esc(x.done)}` : esc(x.where)}</small>` : ''}</span>${x.p ? '</button>' : '</span>'}
       ${A.ahead ? '' : `<button type="button" class="td-ck" data-i="${x.i}" aria-pressed="${!!x.done}" aria-label="${x.done ? 'Done' : 'Mark done'}: ${esc(x.text)}">${CHECK}</button>`}</li>`).join('')}</ol></section>` : ''}
@@ -48,18 +53,45 @@ function html() {
 
 /** Redraw if anything changed. Focus stays where it was. */
 export function paintToday() {
-  if (!el) return; const h = html(); if (h === last) return; last = h;
-  const a = document.activeElement, sel = el.contains(a) ? (a.matches('.td-ck') ? `.td-ck[data-i="${a.dataset.i}"]` : a.matches('.td-tend') ? `.td-tend[data-p="${a.dataset.p}"]` : a.matches('.td-go') ? `.td-go[data-p="${a.dataset.p}"]` : '.td-cta') : null, top = el.scrollTop;
-  el.innerHTML = h; el.scrollTop = top;
+  if (!el) return; const n = nextUp(), h = html(n); paintAsk(n); if (h === last) return; last = h;
+  const a = document.activeElement, sel = rest.contains(a) ? (a.matches('.td-ck') ? `.td-ck[data-i="${a.dataset.i}"]` : a.matches('.td-tend') ? `.td-tend[data-p="${a.dataset.p}"]` : a.matches('.td-go') ? `.td-go[data-p="${a.dataset.p}"]` : '.td-cta') : null, top = el.scrollTop;
+  rest.innerHTML = h; el.scrollTop = top;
   if (sel) { const f = el.querySelector(sel) || el.querySelector('.td-title'); if (f) { if (f.matches('.td-title')) f.tabIndex = -1; f.focus({ preventScroll: true }); } }
 }
+// the question: always there once the day opens. Its rows show while she is using it, or when nothing else is asked of her.
+let roomy = false;
+function paintAsk(n) {
+  roomy = n.kind === 'ask'; ask.hidden = n.kind === 'early' && !open;
+  ask.querySelector('.tn-x').hidden = !open; ask.querySelector('.td-setweek').hidden = open || !(roomy && n.alt);
+  box.paint();
+}
+function setOpen(on, back) {
+  if (on === open) return; open = on; document.body.classList.toggle('tending', on); if (!on) { stopSpeaking(); box.quiet(); }
+  paintToday(); if (!on) { el.scrollTop = 0; rise.scrollTop = 0; if (back) { const q = ask.querySelector('.tn-q'); q.focus({ preventScroll: true }); } else if (ask.contains(document.activeElement)) document.activeElement.blur(); }
+}
+const away = () => document.body.matches('.in-focus,.in-week,.in-ritual,.sd-on') || !!document.querySelector('#meet:not([hidden])');
+/** Go to the question (the +, the T key, the guide). False when home isn't on screen, so the caller opens the card instead. */
+export function openTend() { if (!el || away()) return false; setOpen(true); box.focus(); return true; }
+
 // pointing at a mark says its name and state in words, under the row and on the pool; otherwise the mark alone carries it
 const light = k => { for (const q of PILLARS) { const t = api.tag(q); t && t.classList.toggle('td-lit', q === k); } const b = k && el.querySelector(`.td-tend[data-p="${k}"]`), say = el.querySelector('.td-say'); if (say) { say.textContent = b ? b.dataset.say : ''; say.classList.toggle('on', !!b); } };
 
 export function initToday(a) {
   api = a;
   el = document.createElement('section'); el.id = 'today'; el.setAttribute('aria-label', 'Today');
+  ask = document.createElement('section'); ask.className = 'td-ask'; ask.setAttribute('aria-labelledby', 'td-q');
+  ask.innerHTML = `<div class="tn-head"><h2 class="tn-q" id="td-q" tabindex="-1">What did you tend today?</h2><button type="button" class="tn-x" aria-label="Close" title="Close" hidden>${X}</button></div><button type="button" class="td-quiet td-setweek" hidden>Set the week</button>`;
+  // on phones, writing lifts the sheet so the field sits near the top, clear of the keyboard; tapping a row leaves the pool in view
+  box = tendBox({ revive: a.revive, rows: () => open || roomy, idle: () => !open && roomy ? nextUp().why : '', changed: on => { if (on && !store.finished(D(), 'check')) store.finish(D(), 'check'); },
+    opened: () => { setOpen(true); if (document.body.dataset.layout === 'phone' && ask.querySelector('textarea') === document.activeElement) requestAnimationFrame(() => { rise.scrollTop = rise.scrollHeight; }); } });
+  ask.querySelector('.tn-head').after(box.el);
+  rest = document.createElement('div'); rest.className = 'td-rest'; el.append(ask, rest);
   rise = document.createElement('div'); rise.id = 'td-rise'; rise.appendChild(el); document.getElementById('page').appendChild(rise);
+  ask.querySelector('.tn-x').onclick = e => { e.stopPropagation(); if (box.busy() && !box.commit()) return; setOpen(false, true); };
+  // Escape folds it and keeps the words in the field; so does touching the pool
+  addEventListener('keydown', e => { if (e.key === 'Escape' && open && !e.defaultPrevented) { e.preventDefault(); setOpen(false, true); } });
+  document.addEventListener('pointerdown', e => { if (open && !el.contains(e.target)) setOpen(false); });
+  new MutationObserver(() => { if (open && away()) setOpen(false); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   el.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.matches('.td-cta')) { const k = b.dataset.k; if (k === 'anchor') api.sunday(); else if (k === 'step') done(+b.dataset.i); else api.ritual(k); }

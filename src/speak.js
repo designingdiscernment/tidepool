@@ -12,7 +12,7 @@ let live = null;   // the recognition running now, if any
 export function fieldHTML(id, label, val = '', cls = '') {
   return `<div class="sd-field ${cls}"><textarea id="${id}" rows="1" aria-label="${esc(label)}" placeholder="${esc(label)}" spellcheck="true">${esc(val)}</textarea><button type="button" class="sd-mic" data-for="${id}" aria-label="Speak instead" hidden>${MIC}</button><p class="sd-live" aria-live="polite"></p></div>`;
 }
-const grow = t => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; };
+export const grow = t => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; };
 /** Stop any dictation (on Next, on closing). */
 export function stopSpeaking() { if (live) { try { live.stop(); } catch (_) { } live = null; } }
 

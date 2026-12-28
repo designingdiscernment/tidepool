@@ -88,17 +88,22 @@ body.sd-zoom[data-layout=phone] #sd-scroll::before{flex-basis:max(42dvh - 64px,v
 .sd-note{margin:0;font:400 14px/1.42 var(--font-sans);color:var(--ink-soft)}
 
 /* wells: anything she types */
-.sd-field{position:relative;display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px;padding:2px 4px 2px var(--space-3);border-radius:var(--radius-inset);background:var(--glass-well);box-shadow:inset 0 1px 3px rgba(0,0,0,.35)}
-.sd-field textarea{flex:1;min-width:0;min-height:40px;max-height:9.5em;padding:9px 0;box-sizing:border-box;border:0;background:none;color:var(--ink);font:400 17px/1.35 var(--font-sans);outline:none;resize:none;overflow-y:auto;field-sizing:content}
+.sd-field{position:relative;display:flex;flex-wrap:wrap;align-items:flex-end;gap:4px;padding:4px;border-radius:16px;background:var(--glass-well);box-shadow:inset 0 1px 3px rgba(0,0,0,.35);cursor:text;transition:background .2s,box-shadow .2s}
+.sd-field textarea{flex:1;min-width:0;min-height:44px;max-height:9.5em;padding:10.5px 4px 10.5px 12px;box-sizing:border-box;border:0;background:none;color:var(--ink);font:400 17px/1.35 var(--font-sans);outline:none;resize:none;overflow-y:auto;field-sizing:content}
 .sd-field textarea::placeholder{color:var(--ink-faint);opacity:1}
-.sd-field:focus-within{outline:2px solid var(--seafoam);outline-offset:2px}
-.sd-field.on{outline:2px solid #e3805f;outline-offset:2px}
+/* one active state, drawn by the field itself: the well deepens and its own rim lights. The browser's ring never shows on the text inside it.
+   A button inside the field (mic, Add) shows its own ring for keyboard use, and then the field's rim steps back. */
+.sd-field:has(textarea:focus){background:rgba(3,13,12,.62);box-shadow:inset 0 0 0 2px var(--seafoam)}
+.sd-field.on,.sd-field.on:has(textarea:focus){background:rgba(3,13,12,.62);box-shadow:inset 0 0 0 2px #e3805f}
+.sd-field textarea:focus,.sd-field textarea:focus-visible,#sd-sheet .sd-field textarea:focus-visible{outline:2px solid transparent;outline-offset:-2px}
 .sd-field.big textarea{font:400 22px/1.22 var(--font-serif)}
-.sd-mic{flex:none;display:grid;place-items:center;width:36px;height:36px;margin-top:2px;border:0;border-radius:var(--radius-control);background:none;color:var(--ink-soft)}
+.sd-mic{flex:none;display:grid;place-items:center;width:44px;height:44px;margin:0;padding:0;border:0;border-radius:12px;background:none;color:var(--ink-soft);cursor:pointer}
+.sd-mic svg{display:block}
+.sd-field button:focus-visible{outline-offset:-2px!important}
 .sd-mic:hover{background:rgba(207,233,221,.08)}
 .sd-mic.on{background:rgba(227,128,95,.3);color:#fff}
 .sd-mic[hidden]{display:none}
-.sd-live{flex-basis:100%;margin:0 0 6px;font:400 14px/1.35 var(--font-sans);color:#f0b49c}
+.sd-live{flex-basis:100%;margin:0 12px 8px;font:400 14px/1.35 var(--font-sans);color:#f0b49c}
 .sd-live:empty{display:none}
 
 /* this week's three: rows in one tile, split by a hairline; the creature chip swaps the pillar */
@@ -122,7 +127,7 @@ body.sd-zoom[data-layout=phone] #sd-scroll::before{flex-basis:max(42dvh - 64px,v
 .sd-chip[aria-pressed=true] .pmark{filter:brightness(0)}
 .sd-moved{list-style:none;margin:0;padding:0;display:grid;gap:var(--space-2)}
 .sd-moved li{display:flex;align-items:flex-start;gap:var(--space-2)}
-.sd-moved li .pmark{margin-top:13px}
+.sd-moved li .pmark{margin-top:17px}
 .sd-moved .sd-field{flex:1;min-width:0}
 .sd-moved .sd-field textarea{font-size:16px}
 .sd-think{display:flex;gap:7px;padding:6px 0}

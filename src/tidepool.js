@@ -10,7 +10,7 @@ import {initDataMenu} from './datamenu.js';
 import {anchorHTML,stripHTML} from './anchor.js';
 import {initCheckin,openRitual,ritualLabel} from './rituals.js';
 import {initSunday,openSunday,sundayRect} from './sunday.js';
-import {initToday,paintToday} from './today.js';
+import {initToday,paintToday,openTend} from './today.js';
 import {initWeek,openLook,closeWeek,lookMode} from './week.js';
 import {lookAt,hold,focus,camAt,detail,initFocus,enter as focusEnter,tendIn,planIn,tap as focusTap,step as focusStep,leave as focusLeave,paint as focusPaint} from './focus.js';
 const TAU=Math.PI*2,PI=Math.PI,{sin,cos,hypot,atan2,exp,min,max,pow}=Math;
@@ -497,7 +497,7 @@ initMeet({names:NAMES});initShortcuts(); // the field guide: a nav button, and a
 // On phones the nav bar keeps the clock, Small day, the ritual and the data button; Still moves into the data menu.
 const stillBtn2=document.createElement('button');stillBtn2.type='button';stillBtn2.className='dm-still';stillBtn2.textContent='Hold the pool still';stillBtn2.setAttribute('aria-pressed','false');
 {const dm=document.querySelector('#chrome .dmenu'),at=dm&&dm.querySelector('.dm-confirm');if(dm){dm.insertBefore(stillBtn2,at);stillBtn2.addEventListener('click',()=>setStill(!still));}}
-checkRect=initCheckin({sunday:()=>openSunday(),store,names:NAMES,still:()=>still,look:k=>S.look[k],vital:k=>S.V.p[k],revive,lit:k=>{const v=views[0];if(v)for(const q in v.tg)v.tg[q].classList.toggle('lit',q===k);},dirty:()=>{for(const v of views)v.dirty=true;}});
+checkRect=initCheckin({tend:()=>openTend(),sunday:()=>openSunday(),store,names:NAMES,still:()=>still,look:k=>S.look[k],vital:k=>S.V.p[k],revive,lit:k=>{const v=views[0];if(v)for(const q in v.tg)v.tg[q].classList.toggle('lit',q===k);},dirty:()=>{for(const v of views)v.dirty=true;}});
 initFocus({revive,strip:()=>stripHTML(S.card,S.tide===0),model:k=>store.panel(k,clock.date),edit:(k,f,v)=>store.edit(k,f,v,clock.date),addLine:(k,v)=>store.addLine(k,v,clock.date),log:id=>{for(const k of store.log(id,clock.date))revive(k);},names:NAMES,tips:TIPS,state:k=>stateLine(k),looks:()=>S.look,still:()=>still,fpos:k=>views[0]?views[0].fpos(k):[0,0],tend:k=>{const v=views[0];v&&v.tapTend(k);},
  tag:k=>views[0]&&k?views[0].tg[k]:null,dirty:()=>{for(const v of views)v.dirty=true;},cut:()=>{app.classList.remove('cut');void app.offsetWidth;app.classList.add('cut');}});
 // What a scene may do to the pool without touching the store: move the camera with no panel, show a creature at

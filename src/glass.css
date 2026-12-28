@@ -325,7 +325,7 @@ body.in-ritual .phone .rockhead{visibility:hidden}
 .rstrip .r-close{padding:0 8px}
 .r-in{min-height:44px;font-size:17px}
 .r-in::placeholder{color:var(--ink-faint)}
-.r-in:focus-visible,.p-ta:focus-visible{outline:2px solid var(--seafoam);outline-offset:2px}
+.r-in:focus-visible,.p-ta:focus-visible{outline:2px solid var(--seafoam);outline-offset:-2px;background:rgba(3,13,12,.62)}
 .r-col button{min-height:52px;padding:10px var(--space-4);border-radius:var(--radius-tile);font:500 16px/1.3 var(--font-sans)}
 .r-paper .r-at{font-size:16px}.r-paper .r-aw{font-size:14px}
 .dmenu>button,.dm-link,.dm-row button,.dm-pool button,.dm-old button{font-size:16px;min-height:44px;box-sizing:border-box;display:flex;align-items:center}
@@ -409,7 +409,6 @@ body.in-ritual .phone .rockhead{visibility:hidden}
 [data-layout=phone] .p-or button,[data-layout=phone] .r-chips button,[data-layout=phone] .sd-chip{min-height:44px;padding-left:16px;padding-right:16px}
 [data-layout=phone] .r-col button{min-height:52px}
 [data-layout=phone] .sd-pk{min-height:40px;padding-right:12px}
-[data-layout=phone] .sd-mic{width:44px;height:44px;margin-top:0}
 [data-layout=phone] .tp-switcher button{height:52px}
 [data-layout=phone] .dial .hnow,[data-layout=phone] .dial .hfold{min-height:30px;padding:4px 12px}
 [data-layout=phone] .mrow button{width:36px;height:40px}
@@ -568,9 +567,6 @@ body[data-layout=phone] .p-top .p-since{margin-bottom:10px}
 .phone .anchor .a-acts .a-rit.main{min-height:34px;margin-left:0}
 
 /* The check-in's own words come first: a field with a mic, and Add beside it (December 28) */
-.r-row.r-say{flex-wrap:nowrap;gap:8px;align-items:flex-end}
-.r-say .sd-field{flex:1;min-width:0}
-.r-say .r-quiet{flex:none}
 .r-sofar button{border:0;min-height:44px;padding:0 14px;font:500 15px/1 var(--font-sans);color:var(--ink)}
 .rstrip .r-next:disabled{opacity:.5}
 .td-row .td-quiet:first-child{margin-left:-8px}

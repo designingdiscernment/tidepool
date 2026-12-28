@@ -17,7 +17,7 @@ const TOUR = [
   { g: 'Every day' },
   { t: 'Today', s: 'One next thing, the week’s three, and the six.', at: '2027-01-06T12:00' },
   { t: 'Tend a creature', s: 'Open one and say what you did. It wakes up.', at: '2027-01-06T12:00', go: () => tendIn('voice') },
-  { t: 'Check in', s: 'About a minute, across all six.', at: '2027-01-06T12:00', go: () => openRitual('check') },
+  { t: 'Tend the day', s: 'Say the day in a sentence, or tap what you did.', at: '2027-01-06T12:00', go: () => openRitual('check') },
   { g: 'The week and the month' },
   { t: 'Drop the anchor', w: 'Sunday', s: 'Look back, then set the week on the pool.', at: '2027-01-10T10:00', go: () => openSunday(true) },
   { t: 'Check the line', w: 'Wednesday', s: 'What is going well, and what has drifted.', at: '2027-01-13T12:30', go: () => openRitual('drift') },
