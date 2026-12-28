@@ -246,8 +246,12 @@ export function sampleYear() {
     if (s === lastSun(m)) for (const p in MOON) add(s, p, 'fullmoon', MOON[p][m]);
     if (dow === 0 && (d - new Date(lastNext)) / 864e5 >= 13) { lastNext = s; for (const p in NEXT) { const t = NEXT[p][Math.floor(m * NEXT[p].length / 12)]; if (t !== idx.next[p] && t !== NEXT[p][0]) { idx.next[p] = t; add(s, p, 'next', t); } } }
   }
+  // a few things that tended two pillars at once, so the connections have something real behind them (all after January 6)
+  for (const [d, t, ps, g] of SHARED) for (const p of ps) E.push({ d, p, k: 'act', a: 'free', t, x: g });
+  // weeks where something was left out on purpose, and how much room there was
+  for (const [w, rest, capacity] of RESTS) if (weeks[w]) weeks[w].sunday = { ...(weeks[w].sunday || {}), rest, capacity };
   E.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
-  return { app: 'tidepool', version: 1, sample: true, plan: SAMPLE_PLAN, entries: E, days, weeks };
+  return { app: 'tidepool', version: 1, sample: true, plan: SAMPLE_PLAN, ahead: SAMPLE_AHEAD, reviews: SAMPLE_REVIEWS, entries: E, days, weeks };
 }
 
 // An invented plan for the six pillars, so the demo's pillar views and check-in have something to show.
@@ -255,20 +259,53 @@ export function sampleYear() {
 const SAMPLE_PLAN = {
   lead: { compass: 'By December, lead with a steadier hand: fewer decks, clearer calls, and two people growing into bigger work.', boundary: 'Say the hard thing once, kindly. Do not carry what belongs to someone else.',
     evidence: ['Two people on the team running reviews without me', 'Decisions written down, not re-argued', 'One talk given outside the company'], weekly: [{ t: 'One deliberate leadership move', n: 1 }], monthly: ['Look back at the moves made'],
-    touches: [{ t: 'Made a deliberate move', r: 0 }, { t: 'Mentored someone' }, { t: 'Asked for what I need' }], milestones: [{ t: 'Ran the planning offsite' }, { t: 'Leadership case study shared' }] },
+    touches: [{ t: 'Made a deliberate move', r: 0 }, { t: 'Mentored someone' }, { t: 'Asked for what I need' }], milestones: [{ t: 'Ran the planning offsite', d: '2027-04-22' }, { t: 'Leadership case study shared' }] },
   body: { compass: 'By December, feel strong enough for a full day outside without thinking about it.', boundary: 'Adjust for pain and sleep. A missed extra is not a miss.',
     evidence: ['Carrying the groceries up in one trip', 'A long hike that feels easy', 'Back feels fine after a desk day'], weekly: [{ t: 'Strength sessions', n: 2 }, { t: 'Pilates', n: 1 }], stretch: ['A third strength session', 'A long run with Rue'],
-    touches: [{ t: 'Strength session', r: 0 }, { t: 'Pilates', r: 1 }, { t: 'Run with Rue' }, { t: 'Planned recovery' }], milestones: [{ t: 'First pull-up' }] },
+    touches: [{ t: 'Strength session', r: 0 }, { t: 'Pilates', r: 1 }, { t: 'Run with Rue' }, { t: 'Planned recovery' }], milestones: [{ t: 'First pull-up', d: '2027-05-11' }] },
   voice: { compass: 'Turn Designing Discernment into a body of work people can find.', boundary: 'Research has to end in a claim worth publishing.',
     evidence: ['An essay most months', 'Readers who write back', 'One invitation that came from the writing'], weekly: [{ t: 'One writing block', n: 1 }], monthly: ['One public piece, most months'],
-    touches: [{ t: '15 minutes writing', r: 0 }, { t: 'Moved an idea forward' }, { t: 'Published something' }], milestones: [{ t: 'The retreat essay published' }, { t: 'Tenth essay' }] },
+    touches: [{ t: '15 minutes writing', r: 0 }, { t: 'Moved an idea forward' }, { t: 'Published something' }], milestones: [{ t: 'The retreat essay published', d: '2027-02-09' }, { t: 'Tenth essay' }] },
   wealth: { compass: 'By December, know where the money goes and have a move fund that makes the next step a choice.', boundary: 'No balances on screen. A little spontaneous spending is part of the plan.',
     evidence: ['The move fund has its own account', 'A monthly look that takes fifteen minutes', 'No surprise bills'], weekly: [{ t: 'One fifteen-minute money look', n: 1 }], monthly: ['Review the plan, not the news'],
-    touches: [{ t: 'Money ritual', r: 0 }, { t: 'Looked at spending' }], milestones: [{ t: 'Move fund opened' }] },
+    touches: [{ t: 'Money ritual', r: 0 }, { t: 'Looked at spending' }], milestones: [{ t: 'Move fund opened', d: '2027-01-19' }] },
   play: { compass: 'By December, have people to laugh with most weeks and something silly on the go.', boundary: 'Play does not need to be useful. Not every hobby is a project.',
     evidence: ['Friends who call first', 'A standing game or class', 'Something made for no reason'], weekly: [{ t: 'Feel connected or absorbed in play', n: 1 }],
-    touches: [{ t: 'Time outside with someone', r: 0 }, { t: 'Built something silly', r: 0 }, { t: 'Pilates with a friend', r: 0 }], milestones: [{ t: 'Hosted a dinner' }] },
+    touches: [{ t: 'Time outside with someone', r: 0 }, { t: 'Built something silly', r: 0 }, { t: 'Pilates with a friend', r: 0 }], milestones: [{ t: 'Hosted a dinner', d: '2027-03-06' }] },
   home: { compass: 'Live here fully while the Bay Area move takes shape for summer.', boundary: 'Finishes and views can give. Everyday ease cannot.',
     evidence: ['A short list of neighborhoods', 'The storage unit sorted', 'A room that feels finished'], weekly: [{ t: 'One concrete step toward the move', n: 1 }], phase: 'Before the move',
-    touches: [{ t: 'One move step', r: 0 }, { t: 'Tidied one space' }, { t: 'Cooked at home' }], milestones: [{ t: 'Picked the move window' }, { t: 'Visit in March' }] },
+    touches: [{ t: 'One move step', r: 0 }, { t: 'Tidied one space' }, { t: 'Cooked at home' }], milestones: [{ t: 'Picked the move window', d: '2027-05-28' }, { t: 'Visit in March' }] },
+};
+
+// Everything below is invented for the demo. The figures are round, made-up numbers and belong to no one.
+const SHARED = [
+  ['2027-02-13', 'Climbing with friends', ['body', 'play'], 'g:demo1'], ['2027-03-06', 'Wrote up what the offsite taught me', ['lead', 'voice'], 'g:demo2'],
+  ['2027-04-17', 'Walked a neighborhood and priced it', ['home', 'wealth'], 'g:demo3'], ['2027-05-08', 'Pilates with a friend', ['body', 'play'], 'g:demo4'],
+  ['2027-05-22', 'Paddle with people from the new street', ['play', 'home'], 'g:demo5'], ['2027-06-05', 'Talked through the role and where it is based', ['lead', 'home'], 'g:demo6'],
+];
+const RESTS = [['2027-02-15', ['wealth'], 'low'], ['2027-03-15', ['voice', 'lead'], 'low'], ['2027-03-22', ['voice'], 'low'], ['2027-05-17', ['wealth'], 'usual'], ['2027-06-14', ['lead'], 'more']];
+const SAMPLE_AHEAD = {
+  items: [
+    { id: 'd1', kind: 'date', p: 'lead', t: 'Second conversation about the design lead role', d: '2027-06-24', dep: 'The portfolio walk-through' },
+    { id: 'd2', kind: 'date', p: 'voice', t: 'Publish the essay on small decisions', d: '2027-06-29' },
+    { id: 'd3', kind: 'date', p: 'voice', t: 'First paid workshop, a trial run', dep: 'Three people saying yes' },
+    { id: 'd4', kind: 'date', p: 'home', t: 'Choose between the two neighborhoods', d: '2027-07-10', dep: 'One more weekend visit', ps: ['wealth'] },
+    { id: 'd5', kind: 'date', p: 'home', t: 'Give notice on the lease', d: '2027-07-31', dep: 'Choosing the neighborhood' },
+    { id: 'd6', kind: 'date', p: 'play', t: 'Camping weekend with the climbing group', d: '2027-07-17', ps: ['body'] },
+    { id: 'f1', kind: 'fund', p: 'wealth', t: 'Move fund', target: 9000, have: 5400, per: 600, asof: '2027-06-01' },
+    { id: 'f2', kind: 'fund', p: 'wealth', t: 'Rainy-day reserve', target: 15000, have: 12000, per: 500, asof: '2027-06-01' },
+    { id: 's1', kind: 'scenario', p: 'home', t: 'A month in the new place', asof: '2027-06-01', lines: [{ t: 'Take-home pay', n: 6000, kind: 'in' }, { t: 'Rent', n: 2400, kind: 'out' }, { t: 'Everything else', n: 2200, kind: 'out' }, { t: 'Set aside', n: 1100, kind: 'out' }, { t: 'Bonus, if it comes', n: 800, kind: 'maybe' }] },
+  ],
+  links: [
+    { id: 'l1', a: 'wealth', b: 'home', t: 'What the move costs, and what it leaves for saving.' },
+    { id: 'l2', a: 'lead', b: 'voice', t: 'What I notice at work turns into what I write.' },
+    { id: 'l3', a: 'body', b: 'play', t: 'Classes and climbing are where I see people.' },
+  ],
+};
+const SAMPLE_REVIEWS = {
+  '2027-01': { d: '2027-01-31', answers: { changed: 'I started writing before work instead of after.', proud: 'The retreat draft is done.', more: 'Money. I keep closing the tab.' }, pillars: { voice: 'One finished draft, and I like it.', body: 'Two sessions most weeks. Stronger on stairs.' } },
+  '2027-02': { d: '2027-02-28', answers: { changed: 'The essay went out and two people wrote back.', way: 'Evenings disappeared into work twice.', capacity: 'Three priorities is one too many in a travel week.' }, pillars: { wealth: 'Opened the move fund. It felt smaller than I feared.', play: 'Climbing on Saturdays is the best part of the week.' } },
+  '2027-03': { d: '2027-03-31', answers: { changed: 'Two weeks on the road, and I logged almost nothing.', proud: 'I rested on purpose and did not call it failing.', stop: 'Turning every hobby into a plan.' }, pillars: { home: 'Seeing the neighborhoods made it real.', lead: 'Hosting the dinner reminded me I like gathering people.' } },
+  '2027-04': { d: '2027-04-30', answers: { changed: 'The offsite went well and I ran it my way.', compass: 'I said the hard thing once, kindly.', more: 'Writing. It slipped behind the offsite.' }, pillars: { lead: 'People left with decisions, not slides.' } },
+  '2027-05': { d: '2027-05-31', answers: { changed: 'We picked a window for the move.', proud: 'First pull-up.', way: 'Nothing much. A steady month.' }, pillars: { body: 'A pull-up. I did not expect to care this much.', home: 'A date on the calendar changes everything.' } },
 };

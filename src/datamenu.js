@@ -26,6 +26,7 @@ const TOUR = [
   { t: 'The week', w: 'Any time', s: 'The anchor, the six, and what you tended, day by day.', at: '2027-03-17T12:00', go: () => openLook('week') },
   { t: 'The month', w: 'Any time', s: 'Rhythms, anchors and a calendar. The pool steps back.', at: '2027-03-30T12:00', go: () => openLook('month') },
   { t: 'History', w: 'Any time', s: 'Any stretch of days, read back in charts and in words.', at: '2027-06-18T12:00', go: () => openLook('history') },
+  { t: 'Ahead', w: 'Any time', s: 'Dates, forecasts from your own figures, and how the six connect.', at: '2027-06-18T12:00', go: () => openLook('ahead') },
   { g: 'The pool' },
   { t: 'Meet the six', s: 'A sea glass card for each creature.', at: '2027-01-06T12:00', go: () => openMeet() },
   { t: 'Change the light', s: 'Drag the sun through the day.', at: '2027-06-18T18:30', go: () => openWhen() },
@@ -59,7 +60,7 @@ export function initDataMenu(store) {
     <button type="button" class="dm-import">Load from a file</button>
     <input type="file" accept="application/json,.json" hidden>`}
     ${demo ? '<a class="dm-link" href="./">Leave the demo</a>' : '<a class="dm-link" href="./?demo">See the sample year</a><button type="button" class="dm-out" hidden>Sign out on this device</button><button type="button" class="dm-wipe">Delete everything on this device</button>'}
-    <div class="dm-confirm tp-tile" hidden><p></p><div class="dm-row"><button type="button" class="dm-yes"></button><button type="button" class="dm-no">Cancel</button></div></div>
+    <div class="dm-confirm tp-tile" hidden><p></p><div class="dm-row"><button type="button" class="dm-yes"></button><button type="button" class="dm-alt" hidden></button><button type="button" class="dm-no">Cancel</button></div></div>
     <p class="dm-msg tp-well" role="status"></p>`;
   (root.querySelector('.nav') || root).append(btn); root.append(m);
   const $ = s => m.querySelector(s), msg = t => { $('.dm-msg').textContent = t || ''; };
@@ -116,7 +117,7 @@ export function initDataMenu(store) {
   addEventListener('resize', () => { if (!m.hidden) place(); });
   document.addEventListener('pointerdown', e => { if (!m.hidden && !m.contains(e.target) && !btn.contains(e.target)) open(false); });
   m.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); open(false); btn.focus(); } });
-  const ask = (text, yes, then) => { const c = $('.dm-confirm'); c.querySelector('p').textContent = text; $('.dm-yes').textContent = yes; c.hidden = false; $('.dm-no').focus(); $('.dm-yes').onclick = () => { c.hidden = true; then(); }; $('.dm-no').onclick = () => { c.hidden = true; msg(''); }; };
+  const ask = (text, yes, then, alt, thenAlt) => { const c = $('.dm-confirm'); c.querySelector('p').textContent = text; $('.dm-yes').textContent = yes; const al = $('.dm-alt'); al.hidden = !alt; al.textContent = alt || ''; al.onclick = () => { c.hidden = true; thenAlt(); }; c.hidden = false; $('.dm-no').focus(); $('.dm-yes').onclick = () => { c.hidden = true; then(); }; $('.dm-no').onclick = () => { c.hidden = true; msg(''); }; };
   const previewing = () => { if (clock.mode !== 'preview') return false; msg('Go back to Now first. Preview never changes your data.'); return true; };
 
   // Small day lives in this menu on phones (the nav bar has no room for it); it presses the nav bar's own button
@@ -131,7 +132,7 @@ export function initDataMenu(store) {
   if (input) input.onchange = async () => {
     const f = input.files[0]; input.value = ''; if (!f) return;
     let r; try { r = store.inspect(await f.text()); } catch (e) { msg(e.message); return; }
-    if (r.kind === 'backup') ask('Replace everything on this device with this backup?', 'Replace', () => { r.apply(); msg('Loaded.'); });
+    if (r.kind === 'backup') ask(`This is ${r.summary}. Add only what is missing here, or replace everything here with it?`, 'Add what is missing', () => { const n = r.merge(); msg(n ? `Added ${n} ${n === 1 ? 'entry' : 'entries'}. Nothing already here was changed.` : 'Nothing new in that file. Nothing here was changed.'); }, 'Replace everything', () => { r.apply(); msg('Replaced with the backup.'); });
     else if (r.kind === 'year-plan') ask(`Load ${r.summary}? It replaces the plan for those pillars. Your entries stay as they are.`, 'Load the plan', () => { r.apply(); msg('Plan loaded. Open a creature to see it.'); });
     else { const added = r.apply(); msg(added ? `Added the workouts for ${r.summary}.` : `Nothing new in ${r.summary}. No workout was added twice.`); }
   };

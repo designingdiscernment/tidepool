@@ -36,6 +36,9 @@ const stamp = d => `${iso(d)}T${String(d.getHours()).padStart(2, '0')}:${String(
 // From Sunday 9 AM (the refresh) the card looks at the week ahead.
 const cardWeek = d => d.getDay() === 0 && d.getHours() >= 9 ? iso(new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) : monday(d);
 const empty = () => ({ app: 'tidepool', version: 1, entries: [], days: {}, weeks: {} });
+// The export's own version. 1: entries, days, weeks. 2 (December 28): adds plan, reviews and ahead. A file from a newer
+// version than this app knows is refused rather than half-read.
+export const FORMAT = 2;
 
 // ---------- activities and vitality ----------
 // Beth picks activities, never pillars: each activity knows which pillar (or two) it feeds.
@@ -89,6 +92,18 @@ function sampleActs(o) {
   for (const e of o.entries) if (e.k === 'tend') { const L = DEFAULT_ACTIVITIES.filter(a => a.feeds[0] === e.p && !SEEDS.includes(a.id)), d = parse(e.d), w = e.p === 'body' && o.entries.find(x => x.k === 'workout' && x.d === e.d), A = w ? L.find(a => a.id === (/pilates/i.test(w.t) ? 'pilates' : /strength|carries|body/i.test(w.t) ? 'strength' : 'run-rue')) : L[(d.getDate() + d.getMonth() * 3 + e.p.length) % L.length]; add.push({ d: e.d, p: e.p, k: 'act', a: A.id, t: A.name }); }
   o.entries = o.entries.concat(add).sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0); return o;
 }
+const num = v => { const n = typeof v === 'number' ? v : parseFloat(String(v == null ? '' : v).replace(/[^0-9.\-]/g, '')); return Number.isFinite(n) && Math.abs(n) < 1e12 ? Math.round(n * 100) / 100 : 0; };
+/** Keep only what an item or link may hold. Returns null if it has nothing to show. */
+function cleanAhead(list, x) {
+  if (!x || typeof x !== 'object') return null;
+  const day = v => /^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : '', id = typeof x.id === 'string' ? x.id.slice(0, 24) : '';
+  if (list === 'links') { const t = str(x.t, 400).trim(); return PILLARS.includes(x.a) && PILLARS.includes(x.b) && x.a !== x.b && t ? { id, a: x.a, b: x.b, t } : null; }
+  const t = str(x.t, 200).trim(); if (!t || !PILLARS.includes(x.p)) return null;
+  if (x.kind === 'fund') return { id, kind: 'fund', p: x.p, t, target: Math.max(0, num(x.target)), have: Math.max(0, num(x.have)), per: Math.max(0, num(x.per)), asof: day(x.asof) };
+  if (x.kind === 'scenario') { const lines = (Array.isArray(x.lines) ? x.lines : []).map(l => ({ t: str(l && l.t, 120).trim(), n: Math.abs(num(l && l.n)), kind: ['in', 'out', 'maybe'].includes(l && l.kind) ? l.kind : 'out' })).filter(l => l.t).slice(0, 30); return lines.length ? { id, kind: 'scenario', p: x.p, t, lines, asof: day(x.asof) } : null; }
+  const o = { id, kind: 'date', p: x.p, t }; if (day(x.d)) o.d = x.d; const dep = str(x.dep, 200).trim(); if (dep) o.dep = dep; const ps = (Array.isArray(x.ps) ? x.ps : []).filter(k => PILLARS.includes(k) && k !== x.p); if (ps.length) o.ps = [...new Set(ps)]; return o;
+}
+function cleanAheadAll(A) { if (!A || typeof A !== 'object') return undefined; const items = (Array.isArray(A.items) ? A.items : []).map(x => { const c = cleanAhead('items', x); if (c && !c.id) c.id = 'a' + Math.random().toString(36).slice(2, 9); return c; }).filter(Boolean), links = (Array.isArray(A.links) ? A.links : []).map(x => { const c = cleanAhead('links', x); if (c && !c.id) c.id = 'a' + Math.random().toString(36).slice(2, 9); return c; }).filter(Boolean); return items.length || links.length ? { items, links } : undefined; }
 const str = (v, n = 4000) => typeof v === 'string' ? v.slice(0, n) : '';
 const strs = v => Array.isArray(v) ? v.map(x => str(x, 400)).filter(Boolean).slice(0, 40) : [];
 /** Keep only what a plan may hold, in the shapes store.plan() gives back. */
@@ -462,6 +477,27 @@ export const store = {
     const per = {}; for (const p of PILLARS) { let n = 0; for (const d in days) n += days[d][p] || 0; per[p] = { days: fed[p].size, touches: n }; }
     return { from: a, to: b, days, per, weeks, rhythms, lines, milestones, shared: eventsIn(a, b).filter(e => e.ps.length > 1).length };
   },
+  // ---------- looking ahead: what she plans and assumes, kept apart from what happened ----------
+  /** Everything she has put ahead of herself, and how the six connect.
+      items: [{ id, kind: 'date' | 'fund' | 'scenario', p, t, ... }]
+        date: { d? (iso), dep? (what it waits on), ps? (other pillars it touches) }
+        fund: { target, have, per (a month), asof (the day the figures were entered) }
+        scenario: { lines: [{ t, n, kind: 'in' | 'out' | 'maybe' }], asof }
+      links: [{ id, a, b, t }] relationships she named between two pillars. */
+  ahead() { const A = data.ahead || {}; return JSON.parse(JSON.stringify({ items: Array.isArray(A.items) ? A.items : [], links: Array.isArray(A.links) ? A.links : [] })); },
+  /** Add or change one item or link (matched by id). list: 'items' | 'links'. Figures are stamped with the day they were entered. */
+  saveAhead(list, item, date) {
+    if (list !== 'items' && list !== 'links') return null; const c = cleanAhead(list, { ...item, asof: at(date) }); if (!c) return null;
+    c.id = item.id || 'a' + Math.random().toString(36).slice(2, 9);
+    const A = data.ahead = { items: [], links: [], ...(data.ahead || {}) }, L = A[list] = (A[list] || []).slice(), n = L.findIndex(x => x.id === c.id);
+    if (n < 0) L.push(c); else L[n] = c; persist(); emit(); return c.id;
+  },
+  removeAhead(list, id) { const A = data.ahead; if (!A || !Array.isArray(A[list])) return; data.ahead = { ...A, [list]: A[list].filter(x => x.id !== id) }; persist(); emit(); },
+  /** What she logged for both of two pillars, newest first: the plain reason two pillars are shown as connected. */
+  sharedTouches(a, b, upto, n = 5) { return eventsIn('0000-00-00', at(upto)).filter(e => e.ps.includes(a) && e.ps.includes(b)).reverse().slice(0, n).map(e => ({ d: e.d, t: e.t })); },
+  /** Pairs of pillars with at least one thing logged for both, most first: [{ a, b, n }]. */
+  sharedPairs(upto) { const m = {}; for (const e of eventsIn('0000-00-00', at(upto))) for (let i = 0; i < e.ps.length; i++) for (let j = i + 1; j < e.ps.length; j++) { const k = [e.ps[i], e.ps[j]].sort((x, y) => PILLARS.indexOf(x) - PILLARS.indexOf(y)).join('+'); m[k] = (m[k] || 0) + 1; } return Object.entries(m).map(([k, n]) => ({ a: k.split('+')[0], b: k.split('+')[1], n })).sort((x, y) => y.n - x.n); },
+
   /** The monthly review, a dated reflection she can come back to: { d, answers: { key: text }, pillars: { p: text } }. ym: '2027-01'. */
   review(ym) { const r = data.reviews?.[ym]; return r ? JSON.parse(JSON.stringify(r)) : null; },
   setReview(ym, patch, date) { if (!/^\d{4}-\d{2}$/.test(ym)) return; data.reviews = { ...(data.reviews || {}) }; const was = data.reviews[ym] || {}; data.reviews[ym] = { ...was, d: at(date), answers: { ...(was.answers || {}), ...(patch.answers || {}) }, pillars: { ...(was.pillars || {}), ...(patch.pillars || {}) } }; persist(); emit(); },
@@ -472,11 +508,30 @@ export const store = {
   addLine(p, text, date) { data.entries.push({ d: at(date), p, k: 'saved', t: text }); persist(); emit(); },
 
   // ---------- files ----------
-  exportText() { return JSON.stringify({ ...base, exported: new Date().toISOString() }, null, 1); },
+  exportText() { return JSON.stringify({ ...base, format: FORMAT, exported: new Date().toISOString() }, null, 1); },
   /** Read a file's JSON. Returns { kind: 'backup' | 'week-plan', apply(), summary } or throws with a plain message. */
   inspect(text) {
     let o; try { o = JSON.parse(text); } catch (_) { throw new Error("That file isn't JSON."); }
-    if (valid(o)) return { kind: 'backup', summary: 'a full Tidepool backup', apply: () => { base = { app: 'tidepool', version: 1, born: o.born, activities: o.activities, plan: o.plan, reviews: o.reviews, entries: o.entries, days: o.days || {}, weeks: o.weeks || {} }; if (!base.activities) delete base.activities; if (!base.plan) delete base.plan; if (!base.reviews) delete base.reviews; if (!base.born) base.born = iso(new Date()); data = base; persist(); emit(); } };
+    if (o && o.app === 'tidepool' && Number(o.format) > FORMAT) throw new Error('That backup comes from a newer Tidepool than this one. Refresh the app, then load it again.');
+    if (valid(o)) {
+      const clean = () => { const b = { app: 'tidepool', version: 1, born: o.born, activities: o.activities, plan: o.plan && typeof o.plan === 'object' ? Object.fromEntries(Object.keys(o.plan).filter(k => PILLARS.includes(k) && o.plan[k] && typeof o.plan[k] === 'object').map(k => [k, cleanPlan(o.plan[k])])) : undefined, reviews: o.reviews && typeof o.reviews === 'object' ? o.reviews : undefined, ahead: cleanAheadAll(o.ahead), entries: o.entries, days: o.days || {}, weeks: o.weeks || {} }; for (const k of ['activities', 'plan', 'reviews', 'ahead']) if (!b[k] || (k === 'plan' && !Object.keys(b[k]).length)) delete b[k]; return b; };
+      const n = o.entries.length, wk = Object.keys(o.weeks || {}).length;
+      return { kind: 'backup', summary: `a Tidepool backup${o.exported ? ' from ' + longDay(String(o.exported).slice(0, 10)) : ''}: ${n} ${n === 1 ? 'entry' : 'entries'}, ${wk} ${wk === 1 ? 'week' : 'weeks'}${o.plan ? ', a plan' : ''}`,
+        /** Replace everything here with the file. */
+        apply: () => { base = clean(); if (!base.born) base.born = iso(new Date()); data = base; persist(); emit(); },
+        /** Keep everything here and add only what the file has that this pool does not. Nothing already here is changed. Returns how many entries were added. */
+        merge: () => {
+          const b = clean(), sig = e => [e.d, e.p, e.k, e.a || '', e.t || ''].join('|'), have = new Set(data.entries.map(sig)); let added = 0;
+          for (const e of b.entries) if (!have.has(sig(e))) { const { id, ...rest } = e; data.entries.push(rest); have.add(sig(e)); added++; }
+          data.entries.sort((x, y) => x.d < y.d ? -1 : x.d > y.d ? 1 : 0);
+          for (const d in b.days) if (!data.days[d]) data.days[d] = b.days[d];
+          for (const w in b.weeks) if (!data.weeks[w]) data.weeks[w] = b.weeks[w];
+          if (b.plan) { data.plan = { ...(data.plan || {}) }; for (const k in b.plan) if (!data.plan[k]) data.plan[k] = b.plan[k]; }
+          if (b.reviews) { data.reviews = { ...(data.reviews || {}) }; for (const k in b.reviews) if (!data.reviews[k]) data.reviews[k] = b.reviews[k]; }
+          if (b.ahead) { const A = data.ahead = { items: [], links: [], ...(data.ahead || {}) }; for (const L of ['items', 'links']) { const ids = new Set((A[L] || []).map(x => x.id)); A[L] = [...(A[L] || []), ...b.ahead[L].filter(x => !ids.has(x.id))]; } }
+          persist(); emit(); return added;
+        } };
+    }
     if (o && o.tidepool === 'week-plan' && /^\d{4}-\d{2}-\d{2}$/.test(o.week || '') && Array.isArray(o.workouts)) {
       return { kind: 'week-plan', summary: 'the week of ' + o.week, apply: () => {
         let n = 0;

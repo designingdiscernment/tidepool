@@ -417,3 +417,22 @@ Each panel answers, in order: Today (one action, one tap to mark it done), This 
 ## Built December 18: guided rituals (redesign phase 4)
 
 One button in the nav bar opens a walkthrough, one question at a time. Every ritual starts with the daily check-in by activities (typed entries get a suggested creature, confirmed in one tap). The Sunday refresh reads last week back (carry over, shrink it, let go) and ends by setting one or two anchors, each tied to a creature with a smallest version. The Wednesday check names what's going well and what's drifting by creature and offers a real reset. The full moon asks about playful, peaceful and inspired in words, walks the six creatures, and ends with one find and next month's theme. Each answer lights its creature's label and moves the water.
+
+## Direction, December 27: a personal life dashboard
+
+Beth's brief of December 27 widens Tidepool from a daily planner to a dashboard she can read back and plan from. Three decisions shape it:
+
+- **Numbers only where she digs.** Home, the pool and status lines stay in words. A plain count against a rhythm she set ("one of two") and charts appear only in Week, Month, Year, History and Ahead. There is still no score, streak or percentage anywhere, and no single number for her life.
+- **Her plan is private.** The repo and the demo hold an invented plan and invented figures. Her real plan loads once from a file into her signed-in pool.
+- **History is reached through the time pill.** Opening it is deliberate, and the further back she looks, the more the pool steps behind the dashboards.
+
+What it added, in four steps (all built December 27 and 28, none needing a database change):
+
+1. **Plan, touches, check-in.** Each pillar has an editable plan (compass, boundary, evidence, weekly and monthly rhythm, daily touches, milestones, cadence, resting on purpose). One thing she did can tend several pillars and counts once. Touches can be changed or taken back. The check-in asks "What did you tend today?" and one tap is enough.
+2. **The week.** Sunday gained "set down on purpose" and "no longer relevant" as outcomes, a capacity step, and "what are you leaving out on purpose?". The midweek check records changes to the plan and keeps the first wording. The Week view reads the whole week in one place.
+3. **Looking back.** Week, Month, Year and History share one view with charts that each have a sentence and a list version. Insights state only what the records show and never give a reason. "Nothing written" is always worded as unlogged, not as nothing done. The monthly review asks seven questions and one per pillar, and is saved per month.
+4. **Looking ahead.** Dates and decisions with what they wait on, forecasts from her rhythms, funds and monthly scenarios worked out from figures she types in (labeled Forecast or Scenario, dated, with no growth assumed and no advice), and connections between pillars that always say why they are shown: she named them, or she logged something for both. Figures can be hidden. Tidepool connects to no bank and moves no money.
+
+Rules kept from before: nothing dies, decline is gentle, the app does the sorting, the pool at rest does not change, and every gesture has a plain button.
+
+Not built: a year-end reflection and next-year planning, comparing two ranges side by side, logging while previewing a past day (the Week view's "Add something to a day" covers the week shown), status lines that quote a count, and the `suggest-week` function.

@@ -181,10 +181,79 @@ function rangePart() {
   return { title: P.title, sub: P.sub, far: P.far, next: P.next, html, arrows: mode !== 'history' };
 }
 
-const MODES = [['week', 'Week'], ['month', 'Month'], ['year', 'Year'], ['history', 'History']];
+// ---------- Ahead: plans and forecasts, from what she entered. Kept apart from what happened. ----------
+let ed = null;   // the item or link being written: { list, kind, ... }
+const hid = () => { try { return localStorage.getItem('tidepool.hidefigures') === '1'; } catch (_) { return false; } };
+const money = n => hid() ? '•••' : '$' + Math.round(n).toLocaleString('en-US');
+const WORDN = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+const marksPick = (sel, attr, label) => `<div class="wk-marks" role="group" aria-label="${label}">${KEYS.map(k => `<button type="button" data-p="${k}" ${attr}="${k}" aria-pressed="${sel.includes(k)}" aria-label="${esc(api.names[k])}" title="${esc(api.names[k])}">${img(k, 20)}</button>`).join('')}</div>`;
+function edForm() {
+  const E = ed, f = (id, label, val, type = 'text', extra = '') => `<label class="wk-lab" for="ah-${id}">${label}</label><input id="ah-${id}" class="wk-in" type="${type}" value="${esc(val == null ? '' : val)}" autocomplete="off" ${extra}>`;
+  let body = '';
+  if (E.list === 'links') body = `<p class="wk-lab">Which two?</p>${marksPick([E.a, E.b].filter(Boolean), 'data-two', 'The two pillars')}${f('t', 'What connects them', E.t)}`;
+  else if (E.kind === 'fund') body = `${f('t', 'Name', E.t)}<p class="wk-lab">Which pillar?</p>${marksPick([E.p], 'data-one', 'The pillar')}${f('target', 'Target', E.target || '', 'text', 'inputmode="decimal"')}${f('have', 'Set aside so far', E.have || '', 'text', 'inputmode="decimal"')}${f('per', 'Planned each month', E.per || '', 'text', 'inputmode="decimal"')}`;
+  else if (E.kind === 'scenario') body = `${f('t', 'Name', E.t)}<p class="wk-lab">Which pillar?</p>${marksPick([E.p], 'data-one', 'The pillar')}<label class="wk-lab" for="ah-lines">Monthly lines, one per line</label><textarea id="ah-lines" class="wk-in" rows="5">${esc(E.text || '')}</textarea><p class="wk-cap">Write a cost as “Rent: 2400”. Start money coming in with a plus, “+ Base pay: 7000”. Start anything not certain with a question mark, “? Bonus: 900”, and it is kept out of the sum.</p>`;
+  else body = `${f('t', 'What is coming', E.t)}<p class="wk-lab">Which pillars? The first is its home.</p>${marksPick([E.p, ...(E.ps || [])].filter(Boolean), 'data-many', 'The pillars')}${f('d', 'When, if it has a date', E.d || '', 'date')}${f('dep', 'What it waits on, if anything', E.dep || '')}`;
+  return `<form class="wk-form ah-form" novalidate>${body}<p class="wk-cap ah-err" aria-live="polite"></p><div class="wk-frow">${E.id ? '<button type="button" class="wk-act ah-del">Delete</button>' : ''}<button type="button" class="wk-act ah-no">Cancel</button><button type="button" class="wk-main ah-ok">Save</button></div></form>`;
+}
+function readEd() {
+  const v = id => { const x = el.querySelector('#ah-' + id); return x ? x.value : undefined; };
+  for (const k of ['t', 'target', 'have', 'per', 'd', 'dep']) { const x = v(k); if (x !== undefined) ed[k] = x; }
+  const L = v('lines'); if (L !== undefined) ed.text = L;
+}
+function aheadPart() {
+  const A = api.store.ahead(), N = api.names, d = clock.date, today = iso(d), H = hid();
+  const editBtn = (list, id, t) => `<button type="button" class="pl-edit ah-edit" data-list="${list}" data-id="${id}" aria-label="Change or delete: ${esc(t)}">Edit</button>`;
+  const here = (list, id) => ed && ed.list === list && ed.id === id;
+  // from the rhythms: what is left this week, and what a month at this rhythm comes to
+  const rh = KEYS.flatMap(k => api.store.rhythm(k, d).filter(r => r.n).map(r => ({ k, r })));
+  const rhythm = rh.length ? `<ul class="ah-list">${rh.map(({ k, r }) => { const left = Math.max(0, r.n - r.did); return `<li data-p="${k}">${img(k)}<span><b>${esc(r.t)}</b><small>${left ? `${WORDN[left][0].toUpperCase() + WORDN[left].slice(1)} left this week.` : 'This week has reached it.'} At this rhythm, about ${WORDN[r.n * 4] || r.n * 4} in a month.</small></span></li>`; }).join('')}</ul>` : '<p class="wk-none">No numbered rhythm yet. Add one in a pillar’s plan, like “Strength sessions x2”.</p>';
+  // what is coming: dated things first, then the ones with no date yet. Nothing here counts as done.
+  const dates = A.items.filter(x => x.kind === 'date').sort((x, y) => (x.d || '9') < (y.d || '9') ? -1 : 1);
+  const coming = dates.length ? `<ol class="ah-list">${dates.map(x => here('items', x.id) ? `<li class="ah-ed">${edForm()}</li>` : `<li data-p="${x.p}"${x.d && x.d < today ? ' class="past"' : ''}>${[x.p, ...(x.ps || [])].map(k => img(k)).join('')}<span><b>${esc(x.t)}</b><small>${x.d ? (x.d < today ? 'Was planned for ' : '') + fmt(x.d, { weekday: 'long', month: 'long', day: 'numeric' }) + '.' : 'No date yet.'}${x.dep ? ` Waits on: ${esc(x.dep)}.` : ''}</small></span>${editBtn('items', x.id, x.t)}</li>`).join('')}</ol>` : '<p class="wk-none">Nothing written ahead yet.</p>';
+  // funds: a target, what is set aside and a planned amount each month. Plain arithmetic on her own figures.
+  const funds = A.items.filter(x => x.kind === 'fund').map(x => {
+    if (here('items', x.id)) return `<div class="ah-card ah-ed">${edForm()}</div>`;
+    const left = Math.max(0, x.target - x.have), months = x.per > 0 ? Math.ceil(left / x.per) : 0, from = x.asof ? parse(x.asof) : d, when = new Date(from.getFullYear(), from.getMonth() + months, 1, 12);
+    const line = !x.target ? 'No target set.' : !left ? 'The target is covered.' : x.per > 0 ? `At ${money(x.per)} a month, it would be covered around ${MONTHS[when.getMonth()]} ${when.getFullYear()}.` : 'No monthly amount planned, so there is no date to work out.';
+    return `<div class="ah-card" data-p="${x.p}"><div class="ah-top">${img(x.p)}<b>${esc(x.t)}</b><em class="ah-tag">Forecast</em>${editBtn('items', x.id, x.t)}</div>
+      <div class="ah-bar" role="img" aria-label="${H ? 'Figures hidden' : `${money(x.have)} set aside of ${money(x.target)}`}"><i style="width:${x.target ? Math.min(100, x.have / x.target * 100) : 0}%"></i></div>
+      <p class="ah-fig"><span>${money(x.have)} set aside</span><span>${money(x.target)} target</span></p><p class="ah-say">${line}</p>
+      <p class="wk-cap">Worked out from the figures you entered${x.asof ? ' on ' + fmt(x.asof) : ''}. No growth or interest is assumed, and nothing here is advice.</p></div>`;
+  }).join('');
+  const scen = A.items.filter(x => x.kind === 'scenario').map(x => {
+    if (here('items', x.id)) return `<div class="ah-card ah-ed">${edForm()}</div>`;
+    const sum = k => x.lines.filter(l => l.kind === k).reduce((n, l) => n + l.n, 0), inn = sum('in'), out = sum('out'), maybe = x.lines.filter(l => l.kind === 'maybe');
+    return `<div class="ah-card" data-p="${x.p}"><div class="ah-top">${img(x.p)}<b>${esc(x.t)}</b><em class="ah-tag">Scenario</em>${editBtn('items', x.id, x.t)}</div>
+      <table class="ah-tab"><tbody>${x.lines.filter(l => l.kind !== 'maybe').map(l => `<tr><th scope="row">${esc(l.t)}</th><td>${l.kind === 'in' ? '' : '− '}${money(l.n)}</td></tr>`).join('')}</tbody>
+        <tfoot><tr><th scope="row">${inn ? 'Left each month' : 'Costs each month'}</th><td>${inn ? (inn - out < 0 ? '− ' : '') + money(Math.abs(inn - out)) : money(out)}</td></tr></tfoot></table>
+      ${maybe.length ? `<p class="wk-cap">Kept out of the sum because it is not certain: ${maybe.map(l => `${esc(l.t)} ${money(l.n)}`).join(', ')}.</p>` : ''}
+      <p class="wk-cap">A scenario from the figures you entered${x.asof ? ' on ' + fmt(x.asof) : ''}. It is not a balance and not advice.</p></div>`;
+  }).join('');
+  // how the six connect: relationships she named, and pairs with something logged for both. Each says why it is shown.
+  const pairs = api.store.sharedPairs(d), seen = new Set(A.links.map(l => [l.a, l.b].sort().join('+')));
+  const linkRow = (a, b, t, id) => { const sh = api.store.sharedTouches(a, b, d);
+    return `<li><details class="ah-link"><summary>${img(a)}${img(b)}<span><b>${esc(N[a])} and ${esc(N[b])}</b>${t ? `<small>${esc(t)}</small>` : ''}</span></summary>
+      <p class="wk-cap">Why this is shown: ${id ? 'you named this connection' : 'you logged things for both'}${id && sh.length ? ', and you logged things for both' : ''}.</p>
+      ${sh.length ? `<ul class="wk-tl">${sh.map(x => `<li><span>${esc(x.t)}</span><small>${fmt(x.d)}</small></li>`).join('')}</ul>` : ''}
+      <div class="wk-frow ah-go"><button type="button" class="wk-act wk-row2" data-open="${a}">Open ${esc(N[a])}</button><button type="button" class="wk-act wk-row2" data-open="${b}">Open ${esc(N[b])}</button>${id ? `<button type="button" class="wk-act ah-edit" data-list="links" data-id="${id}">Edit</button>` : ''}</div></details></li>`; };
+  const links = [...A.links.map(l => here('links', l.id) ? `<li class="ah-ed">${edForm()}</li>` : linkRow(l.a, l.b, l.t, l.id)), ...pairs.filter(p => !seen.has([p.a, p.b].sort().join('+'))).map(p => linkRow(p.a, p.b, '', ''))].join('');
+  const adding = ed && !ed.id ? `<div class="ah-card ah-ed">${edForm()}</div>` : `<div class="lb-chips ah-add" role="group" aria-label="Add something ahead"><button type="button" data-new="date">Add a date or decision</button><button type="button" data-new="fund">Add a fund</button><button type="button" data-new="scenario">Add a scenario</button><button type="button" data-new="link">Add a connection</button></div>`;
+  const anyFig = funds || scen;
+  const html = `<p class="lb-ins ah-lead">Plans and forecasts, from what you entered.</p><p class="wk-cap">None of this has happened yet, and none of it is counted as done. Forecasts are arithmetic on your own figures, not promises.</p>
+    <nav class="ah-six" aria-label="The six pillars">${KEYS.map(k => `<button type="button" data-open="${k}" data-p="${k}" aria-label="Open ${esc(N[k])}" title="${esc(N[k])}">${img(k, 22)}</button>`).join('')}</nav>
+    ${adding}
+    <section class="lb-sec"><h3 class="wk-h">Coming up</h3>${coming}</section>
+    <section class="lb-sec"><h3 class="wk-h">From your rhythms <em class="ah-tag">Forecast</em></h3>${rhythm}</section>
+    ${anyFig ? `<section class="lb-sec"><h3 class="wk-h">Funds and scenarios</h3><button type="button" class="wk-act ah-hide" aria-pressed="${H}">${H ? 'Show the figures' : 'Hide the figures'}</button><div class="ah-cards">${funds}${scen}</div></section>` : ''}
+    <section class="lb-sec"><h3 class="wk-h">How the six connect</h3>${links ? `<ul class="ah-links">${links}</ul>` : '<p class="wk-none">No connections yet. One appears when you log something for two pillars, or when you name one.</p>'}</section>`;
+  return { title: 'Ahead', sub: 'Plans and forecasts', far: 2, next: false, html, arrows: false };
+}
+
+const MODES = [['week', 'Week'], ['month', 'Month'], ['year', 'Year'], ['history', 'History'], ['ahead', 'Ahead']];
 function render(focus) {
   if (!on) return;
-  const V = mode === 'week' ? { ...weekPart(), arrows: true } : rangePart(), unit = mode === 'history' ? '' : mode;
+  const V = mode === 'week' ? { ...weekPart(), arrows: true } : mode === 'ahead' ? aheadPart() : rangePart(), unit = mode === 'history' ? '' : mode;
   const sc = el.querySelector('.wk-scroll'), top = sc && !focus ? sc.scrollTop : 0;
   document.body.dataset.look = String(V.far); el.dataset.mode = mode;
   el.innerHTML = `<div class="wk-scroll">
@@ -200,7 +269,7 @@ export const weekOpen = () => on;
 export const lookMode = () => on ? mode : null;
 /** Open the look back at one horizon: 'week', 'month', 'year' or 'history'. */
 export function openLook(m = 'week') {
-  if (!el) return; mode = m; back = 0; adding = null;
+  if (!el) return; mode = m; back = 0; adding = null; ed = null;
   if (!on) { on = true; el.hidden = false; void el.offsetWidth; document.body.classList.add('in-week'); }
   render('#wk-name');
 }
@@ -221,10 +290,27 @@ export function initWeek(a) {
   el.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.matches('.wk-x')) closeWeek();
-    else if (b.dataset.mode) { mode = b.dataset.mode; back = 0; adding = null; render(`[data-mode=${mode}]`); el.querySelector('.wk-scroll').scrollTop = 0; }
+    else if (b.dataset.mode) { mode = b.dataset.mode; back = 0; adding = null; ed = null; render(`[data-mode=${mode}]`); el.querySelector('.wk-scroll').scrollTop = 0; }
     else if (b.dataset.range) { rkey = b.dataset.range; render(`[data-range="${rkey}"]`); }
     else if (b.matches('.wk-prev')) { back = Math.min(back + 1, mode === 'year' ? 5 : 104); adding = null; render('.wk-prev'); }
     else if (b.matches('.wk-next')) { back = Math.max(back - 1, 0); render(back ? '.wk-next' : '.wk-prev'); }
+    // Ahead
+    else if (b.dataset.open) { closeWeek(true); api.enter(b.dataset.open); }
+    else if (b.dataset.new) { const k = b.dataset.new; ed = k === 'link' ? { list: 'links', a: '', b: '', t: '' } : { list: 'items', kind: k, p: '', ps: [], t: '' }; render('#ah-t, .ah-form button'); }
+    else if (b.matches('.ah-edit')) { const A = api.store.ahead(), x = A[b.dataset.list].find(i => i.id === b.dataset.id); if (x) { ed = { list: b.dataset.list, ...x, ps: x.ps || [] }; if (x.kind === 'scenario') ed.text = x.lines.map(l => `${l.kind === 'in' ? '+ ' : l.kind === 'maybe' ? '? ' : ''}${l.t}: ${l.n}`).join('\n'); render('#ah-t'); } }
+    else if (b.matches('.ah-no')) { ed = null; render('.ah-add button'); }
+    else if (b.matches('.ah-del')) { const E = ed; ed = null; api.store.removeAhead(E.list, E.id); render('.ah-add button'); }
+    else if (b.dataset.one) { readEd(); ed.p = b.dataset.one; render(`[data-one="${ed.p}"]`); }
+    else if (b.dataset.many) { readEd(); const k = b.dataset.many, all = [ed.p, ...(ed.ps || [])].filter(Boolean), n = all.indexOf(k); if (n < 0) all.push(k); else all.splice(n, 1); ed.p = all[0] || ''; ed.ps = all.slice(1); render(`[data-many="${k}"]`); }
+    else if (b.dataset.two) { readEd(); const k = b.dataset.two; if (ed.a === k) { ed.a = ed.b; ed.b = ''; } else if (ed.b === k) ed.b = ''; else if (!ed.a) ed.a = k; else ed.b = k; render(`[data-two="${k}"]`); }
+    else if (b.matches('.ah-ok')) {
+      readEd(); const E = { ...ed };
+      if (E.kind === 'scenario') E.lines = String(E.text || '').split('\n').map(l => { const m = l.trim().match(/^([+?])?\s*(.*?)\s*[:=]?\s*\$?\s*(-?[\d,]+(?:\.\d+)?)\s*$/); return m && m[2] ? { t: m[2], n: m[3].replace(/,/g, ''), kind: m[1] === '+' ? 'in' : m[1] === '?' ? 'maybe' : 'out' } : null; }).filter(Boolean);
+      const id = api.store.saveAhead(E.list, E, clock.date);
+      if (!id) { const er = el.querySelector('.ah-err'); er.textContent = E.list === 'links' ? 'Pick two pillars and say what connects them.' : E.kind === 'scenario' ? 'It needs a name, a pillar and at least one line like “Rent: 2400”.' : 'It needs a name and a pillar.'; return; }
+      ed = null; render('.ah-add button');
+    }
+    else if (b.matches('.ah-hide')) { try { localStorage.setItem('tidepool.hidefigures', hid() ? '0' : '1'); } catch (_) { } render('.ah-hide'); }
     else if (b.matches('.wk-row')) { closeWeek(true); api.enter(b.dataset.p); }
     else if (b.matches('.wk-drift')) { closeWeek(true); api.ritual('drift'); }
     else if (b.matches('.wk-sun')) { closeWeek(true); api.sunday(); }
@@ -240,7 +326,7 @@ export function initWeek(a) {
   // a chart mark under the pointer (or tapped) says what it is, in words, under its chart
   const tip = e => { const m = e.target.closest('[data-tip]'), box = e.target.closest('.lb-fold'); if (box) box.querySelector('.lb-tip').textContent = m ? m.dataset.tip : ''; };
   el.addEventListener('pointerover', tip); el.addEventListener('click', tip);
-  addEventListener('keydown', e => { if (on && e.key === 'Escape' && !e.defaultPrevented && !document.body.matches('.in-ritual,.sd-on,.in-focus,.when-open,.do-open')) { e.preventDefault(); if (adding) { adding = null; render('.wk-add'); } else closeWeek(); } });
-  api.store.on(() => on && !adding && render()); clock.on(() => on && render());
+  addEventListener('keydown', e => { if (on && e.key === 'Escape' && !e.defaultPrevented && !document.body.matches('.in-ritual,.sd-on,.in-focus,.when-open,.do-open')) { e.preventDefault(); if (adding) { adding = null; render('.wk-add'); } else if (ed) { ed = null; render('.ah-add button'); } else closeWeek(); } });
+  api.store.on(() => on && !adding && !ed && render()); clock.on(() => on && render());
   let lay = document.body.dataset.layout; new MutationObserver(() => { if (document.body.dataset.layout !== lay) { lay = document.body.dataset.layout; on && render(); } }).observe(document.body, { attributes: true, attributeFilter: ['data-layout'] });
 }

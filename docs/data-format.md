@@ -141,3 +141,9 @@ On a week: `sunday.capacity` (`more`, `usual`, `low`) and `sunday.capNote`; `sun
 ## Monthly reviews (December 28)
 
 `reviews` is a top-level key, one per month: `{ "2027-03": { d, answers: { changed, proud, compass, way, capacity, more, stop }, pillars: { lead, body, ... } } }`. `d` is the day it was last written. It rides in the year row's `extra` and is kept in a full backup.
+
+## Ahead, and the export's version (December 28)
+
+`ahead` is a top-level key: `{ items: [...], links: [...] }`. An item is `{ id, kind, p, t }` plus, by kind: `date`: `d?` (iso), `dep?` (what it waits on), `ps?` (other pillars); `fund`: `target`, `have`, `per` (a month), `asof` (the day the figures were entered); `scenario`: `lines: [{ t, n, kind: 'in' | 'out' | 'maybe' }]`, `asof`. A link is `{ id, a, b, t }`: two pillars and what connects them. Figures are whatever she typed; nothing is fetched from anywhere.
+
+A downloaded backup carries `format` (now 2) beside `version`. Format 1 files (no `format` key) still load. A file with a higher format than the app knows is refused. Loading a backup is either a merge (add only what is missing here; nothing here is changed) or a full replace, and she chooses.
