@@ -14,7 +14,8 @@ export const DEMO = new URLSearchParams(location.search).has('demo');
 const realNow = () => { const d = new Date(); if (DEMO) d.setFullYear(YEAR); return d; };
 
 const listeners = new Set();
-const emit = () => { for (const f of listeners) f(clock); };
+// tick: true when only real time moved on (once a minute, or coming back to the app), so an open form can stay open
+const emit = (tick = false) => { for (const f of listeners) f(clock, tick); };
 
 function clampYear(d) {
   const lo = new Date(YEAR, 0, 1, 0, 0), hi = new Date(YEAR, 11, 31, 23, 55);
@@ -38,11 +39,11 @@ export const clock = {
 setInterval(() => {
   if (clock.mode !== 'now') return;
   const d = realNow();
-  if (d.getMinutes() !== clock.date.getMinutes() || d - clock.date > 60000) { clock.date = d; emit(); }
+  if (d.getMinutes() !== clock.date.getMinutes() || d - clock.date > 60000) { clock.date = d; emit(true); }
 }, 5000);
 
 // Coming back from the background (the home-screen app reopened): read the clock at once, so the light is right.
-document.addEventListener('visibilitychange', () => { if (!document.hidden && clock.mode === 'now') { clock.date = realNow(); emit(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && clock.mode === 'now') { clock.date = realNow(); emit(true); } });
 
 // A link can open on a chosen moment: ?at=2027-01-06T12:00
 const at = new URLSearchParams(location.search).get('at');

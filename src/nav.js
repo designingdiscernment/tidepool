@@ -55,7 +55,7 @@ function drawWhen() {
 // ---------- do ----------
 function paintMenu() {
   const looks = api.looks(), tended = api.tended();
-  $('.fm-cre').innerHTML = KEYS.map(k => `<button type="button" data-p="${k}" aria-label="Tend ${api.names[k]}, ${looks[k]}${tended[k] ? ', tended today' : ''}"><img src="${markSrc(k)}" alt="" width="26" height="26"><span>${SHORT[k]}</span><i class="${looks[k] === 'resting' || looks[k] === 'dormant' ? 'rest' : ''}"></i></button>`).join('');
+  $('.fm-cre').innerHTML = KEYS.map(k => `<button type="button" data-p="${k}" aria-label="Tend ${api.names[k]}, ${looks[k] === 'dormant' ? 'asleep' : looks[k]}${tended[k] ? ', tended today' : ''}"><img src="${markSrc(k)}" alt="" width="26" height="26"><span>${SHORT[k]}</span><i class="${looks[k] === 'resting' || looks[k] === 'dormant' ? 'rest' : ''}"></i></button>`).join('');
 }
 function drawDo() {
   const due = api.due(); fab.classList.toggle('due', due);

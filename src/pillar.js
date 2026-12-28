@@ -27,7 +27,7 @@ let el = null, cb = null, K = null, names = {}, tab = 'today', composing = false
 function status(P, V) {
   if (V.rest) return 'Resting on purpose. It waits for you.';
   if (P.week.days[P.week.todayIx] || P.today) return 'Fed today.';
-  if (P.look === 'resting' || P.look === 'dormant') return P.since ? `Resting since ${P.since}.` : 'Resting. It waits for you.';
+  if (P.look === 'resting' || P.look === 'dormant') return P.since ? `Resting since ${P.since}.` : 'Nothing written for it yet.';
   return P.since ? `Last fed ${P.since}.` : 'Doing fine.';
 }
 const marks = (sel, cls, skip) => `<div class="${cls}" role="group" aria-label="Which pillars it tends">${PILLARS.filter(p => p !== skip).map(p => `<button type="button" data-p="${p}" data-also="${p}" aria-pressed="${sel.includes(p)}" aria-label="${esc(names[p])}" title="${esc(names[p])}">${img(p, 20)}</button>`).join('')}</div>`;

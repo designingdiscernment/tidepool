@@ -25,9 +25,10 @@ export function nextUp() {
   // nothing planned and nothing asked: say what would help, never "all done" on an empty day
   const fed = Object.values(store.vital(d).p).some(v => v.today);
   if (w.tide && A.state !== 'set' && !fed) return { kind: 'check', kick: 'Today', title: 'What did you tend today?', why: store.isEmpty() ? 'One line is enough. Say it or tap it, and the pool sorts it to the right creature.' : 'One line is enough. No week is set, and that is allowed.', cta: 'Check in', alt: 'Set the week' };
+  if (w.tide && !fed && A.ahead) return { kind: 'check', kick: 'Today', title: 'What did you tend today?', why: 'Next week is set and starts Monday. One line keeps today.', cta: 'Check in' };
   if (w.tide && !fed) return { kind: 'check', kick: 'Today', title: 'Anything to add?', why: 'The week\u2019s three are done or set down. One line keeps the day.', cta: 'Check in' };
   if (!w.tide) return { kind: 'early', kick: 'Early', title: 'Nothing yet.', why: 'The day opens at 7. Let the pool wake up first.' };
-  return { kind: 'rest', kick: 'Today', title: 'That’s the day.', why: store.small(d) ? 'A small day still counts.' : 'The pool is tended. Nothing else is asked of you.' };
+  return { kind: 'rest', kick: 'Today', title: 'That’s the day.', why: store.small(d) ? 'A small day still counts.' : A.ahead && A.state === 'set' ? 'Next week is set. It starts Monday.' : 'The pool is tended. Nothing else is asked of you.', alt: A.state === 'set' || store.small(d) ? '' : 'Set the week' };
 }
 
 function html() {
@@ -36,7 +37,7 @@ function html() {
   return `<article class="td-next td-k-${n.kind}" ${n.p ? `data-p="${n.p}"` : ''}>
       <p class="td-kick">${n.p ? img(n.p, 18) : ''}${esc(n.kick)}</p>
       <h2 class="td-title">${esc(n.title)}</h2>${n.why ? `<p class="td-why">${esc(n.why)}</p>` : ''}
-      ${n.cta ? `<div class="td-row"><button type="button" class="td-cta" data-k="${n.kind}"${n.kind === 'step' ? ` data-i="${n.i}"` : ''}>${n.kind === 'step' ? CHECK : ''}${esc(n.cta)}</button>
+      ${n.cta || n.alt ? `<div class="td-row">${n.cta ? `<button type="button" class="td-cta" data-k="${n.kind}"${n.kind === 'step' ? ` data-i="${n.i}"` : ''}>${n.kind === 'step' ? CHECK : ''}${esc(n.cta)}</button>` : ''}
         ${n.kind === 'step' && n.p ? `<button type="button" class="td-quiet td-open" data-p="${n.p}">Open ${esc(N[n.p])}</button>` : ''}${n.alt ? `<button type="button" class="td-quiet td-setweek">${esc(n.alt)}</button>` : ''}</div>` : ''}</article>
     ${pri.length ? `<section class="td-sec" aria-labelledby="td-h1"><h3 class="td-h" id="td-h1">${A.ahead ? 'Next week' : 'This week'}</h3><ol class="td-pri">${pri.map(x => `<li class="${x.done ? 'is-done' : ''}" data-p="${x.p || ''}">
       ${x.p ? `<button type="button" class="td-go" data-p="${x.p}" aria-label="${esc(x.text)}. Open ${esc(N[x.p])}">` : '<span class="td-go">'}<span class="td-no" aria-hidden="true">${x.i + 1}</span><span class="td-tx"><b>${esc(x.text)}</b>${x.done || x.where ? `<small>${x.done ? `Done ${esc(x.done)}` : esc(x.where)}</small>` : ''}</span>${x.p ? '</button>' : '</span>'}

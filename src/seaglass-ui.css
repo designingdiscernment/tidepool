@@ -54,9 +54,9 @@ body :is(.b-fill,.panel .p-save,.r-row .r-yes,.rstrip .r-acts .r-done,#sd-sheet 
 body .r-done kbd{color:var(--seaglass-ink-soft);opacity:.8}
 
 /* ---- 2b. the quiet action: wet glass ---- */
-body :is(.b-quiet,.panel .p-cancel,.r-row button:not(.r-yes),.rstrip .r-acts .r-back,#sd-sheet .sd-btn.ghost,.anchor .a-acts .a-add,.anchor .a-acts .a-rit.quiet,.panel .p-edit,.p-content .p-tend,.rstrip .r-x,#sd-sheet .sd-x,.panel .tp-close){
+body :is(.b-quiet,.panel .p-cancel,.r-row button:not(.r-yes),.r-sofar button,.rstrip .r-acts .r-back,#sd-sheet .sd-btn.ghost,.anchor .a-acts .a-add,.anchor .a-acts .a-rit.quiet,.panel .p-edit,.p-content .p-tend,.rstrip .r-x,#sd-sheet .sd-x,.panel .tp-close){
   background:var(--sg-wet);box-shadow:var(--sg-wet-edge);border-radius:var(--sg-r);color:var(--ink);transition:var(--t-ease)}
-body :is(.b-quiet,.panel .p-cancel,.r-row button:not(.r-yes),.rstrip .r-acts .r-back,#sd-sheet .sd-btn.ghost,.anchor .a-acts .a-add,.anchor .a-acts .a-rit.quiet,.panel .p-edit,.p-content .p-tend,.rstrip .r-x,#sd-sheet .sd-x,.panel .tp-close):hover{background:var(--sg-wet-hover)}
+body :is(.b-quiet,.panel .p-cancel,.r-row button:not(.r-yes),.r-sofar button,.rstrip .r-acts .r-back,#sd-sheet .sd-btn.ghost,.anchor .a-acts .a-add,.anchor .a-acts .a-rit.quiet,.panel .p-edit,.p-content .p-tend,.rstrip .r-x,#sd-sheet .sd-x,.panel .tp-close):hover{background:var(--sg-wet-hover)}
 
 /* ---- 2c. answers (rows) and pills: wet glass; chosen takes the creature's color ---- */
 body #sd-sheet .sd-opt,body .r-chips.r-col button{background:var(--sg-wet);box-shadow:var(--sg-wet-edge);border-radius:var(--sg-r-row)}

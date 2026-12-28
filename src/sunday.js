@@ -8,6 +8,7 @@
 import { mark } from './marks.js';
 import { suggestWeek, valid, tidy } from './suggest.js';
 import { fieldHTML, wireFields, stopSpeaking } from './speak.js';
+import { rituals } from './time.js';
 import { ANCHOR_SVG, FLOAT_SVG, ANCHOR_ICON } from './sunday-art.js';
 
 const KEYS = ['lead', 'body', 'voice', 'wealth', 'play', 'home'];
@@ -24,6 +25,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const dot = s => String(s).replace(/[.!]+$/, '') + '.';
 const low = k => NAMES[k].toLowerCase();
 
+let dayOn = '';   // the day the scene was opened on
 let api = null, on = false, run = 0;   // run: bumped on every open and close, so a step that was waiting knows it is stale
 let LAST = [], R = { last: [] }, guess = null, guess0 = '', from = 'rules', pending = null, extra = null;
 let layer, svg, sheet, scroller, toast, raf = 0;
@@ -109,6 +111,7 @@ const shown = r => r === 'done' ? 'thriving' : r === 'partly' ? 'resting' : r ==
 export async function openSunday(replay) {
   if (!api || (on && !replay)) return;
   const id = ++run;
+  dayOn = D().toDateString();
   if (!on) { on = true; sc().begin(); document.body.classList.add('sd-on'); raf = requestAnimationFrame(follow); }
   hide(); clearPool(); pending = null; guess = null; document.body.classList.remove('sd-floats');
   LAST = st().lastAnchors(D()).filter(l => l.p).slice(0, 3);
@@ -133,7 +136,7 @@ function go(name) {
 function opener() {
   const sun = D().getDay() === 0;
   step({ name: 'open', ctx: sun ? 'Drop the anchor · Sunday' : 'Drop the anchor', at: LAST.length ? -1 : null, q: sun ? 'Sunday.' : DAYS[D().getDay()] + '.', sub: 'Time to drop the anchor.',
-    note: LAST.length ? `First, a quick look back: your anchor${LAST.length > 1 ? ` and the ${LAST.length === 2 ? 'one' : 'two'} you pulled along` : ''}. Then this week.` : 'Last week had no anchor, so this starts with the week ahead.',
+    note: LAST.length ? `First, a quick look back: your anchor${LAST.length > 1 ? ` and the ${LAST.length === 2 ? 'one' : 'two'} you pulled along` : ''}. Then this week.` : st().everAnchored() ? 'Last week had no anchor, so this starts with the week ahead.' : 'Your first one. Pick one thing that would make the week count, and two smaller ones to go with it.',
     body: '<div class="sd-foot"><button type="button" class="sd-btn main" id="sd-go">Start</button></div>', wire: () => $('#sd-go').onclick = () => LAST.length ? lookBack(0) : capacity() });
 }
 /** One line about a priority, from the pool: where it stood, or how its creature is. */
@@ -356,5 +359,5 @@ export function initSunday(a) {
   toast = document.createElement('p'); toast.id = 'sd-toast'; toast.setAttribute('role', 'status'); document.body.appendChild(toast);
   layer.addEventListener('click', e => { const f = e.target.closest('.sd-float'); if (f) { f.classList.toggle('open'); f.setAttribute('aria-expanded', String(f.classList.contains('open'))); } });
   addEventListener('keydown', e => { if (on && e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); e.stopImmediatePropagation(); closeSunday(); } }, true);
-  a.clock.on(() => { if (on) closeSunday(); });   // the moment changed under it (the dial, or back to now)
+  a.clock.on((c, tick) => { if (on && !(tick && (dayOn === c.date.toDateString() || rituals(c.date).anchor))) closeSunday(); });   // the moment changed under it (the dial, or back to now)
 }

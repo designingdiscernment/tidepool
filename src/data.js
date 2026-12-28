@@ -197,6 +197,8 @@ export const store = {
   on(f) { subs.add(f); return () => subs.delete(f); },
   /** Open the local copy (or the sample year) and start syncing. Resolves when the pool can be drawn. */
   async load() {
+    // ?demo=empty: a brand-new pool with nothing in it, in memory only, for walking the first day and week
+    if (DEMO && new URLSearchParams(location.search).get('demo') === 'empty') { base = { ...empty(), born: iso(new Date()) }; data = base; return; }
     if (DEMO) { base = sampleActs(sampleYear()); if (!base.born) base.born = '2026-11-29'; data = base; return; }
     local = await openLocal('tidepool');
     device = await local.meta('device');
@@ -479,6 +481,8 @@ export const store = {
   },
   // ---------- looking ahead: what she plans and assumes, kept apart from what happened ----------
   /** True while nothing has been written at all: a brand-new pool. */
+  /** Has any week ever had an anchor? (The first Sunday says something different.) */
+  everAnchored() { return Object.values(data.weeks || {}).some(w => anchorsOf(w).length); },
   isEmpty() { return !data.entries.length && !Object.keys(data.weeks || {}).length; },
   /** Everything she has put ahead of herself, and how the six connect.
       items: [{ id, kind: 'date' | 'fund' | 'scenario', p, t, ... }]

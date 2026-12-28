@@ -5,6 +5,7 @@
 // Rules: Beth picks activities and creatures, never has to sort her life into pillars. Prompts name the creature.
 // Every answer shows in the pool on the spot (the creature's label lights and the water moves). No counts, anywhere.
 // The card sits in the left column (a bottom sheet on phones) and the whole pool steps aside so it all stays in view.
+import { fieldHTML, wireFields, stopSpeaking } from './speak.js';
 import { clock, rituals as windows } from './time.js';
 import { mark } from './marks.js';
 import { MONTH_ASK, REVIEW } from './week.js';
@@ -18,10 +19,10 @@ const SHORT = 8;   // the likeliest few activities first; the rest are one tap a
 // Free text gets a suggested creature from plain keyword matching. She confirms or changes it in one tap.
 const WORDS = {
   lead: 'lead team mentor crit review manager present deck strategy case hire feedback meeting stakeholder coach report roadmap',
-  body: 'gym run ran strength pilates walk lift yoga workout stretch sleep swim hike train mat squat snowboard climb dive ski surf barre class',
+  body: 'gym run ran strength pilates walk lift yoga workout weights stretch sleep swim hike train mat squat snowboard climb dive ski surf barre class',
   voice: 'write wrote writing essay draft publish post newsletter talk idea blog article edit outline sentence',
   wealth: 'money budget invest save saving spend spending tax bank account bill pay retire',
-  play: 'friend dinner game climb date party call family play trip concert coffee picnic silly',
+  play: 'friend dinner game climb date party call phone family sister brother mom dad niece nephew play trip concert coffee picnic silly',
   home: 'home move moving unpack tidy clean cook kitchen apartment house lease furniture desk box laundry drawer',
 };
 export function guess(text) {
@@ -45,7 +46,7 @@ const X = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="c
 let api = null, btn = null, card = null, wrap = null, R = null;   // R: the running ritual { id, steps, i, c }
 const st = () => api.store, D = () => clock.date;
 const V = k => api.vital(k);
-const how = k => { const v = V(k); return v.look + ((v.look === 'resting' || v.look === 'dormant') && v.since ? ' since ' + v.since : ''); };
+const how = k => { const v = V(k); return (v.look === 'dormant' ? 'asleep' : v.look) + ((v.look === 'resting' || v.look === 'dormant') && v.since ? ' since ' + v.since : ''); };
 const worstFirst = () => KEYS.slice().sort((a, b) => RANK[V(a).look] - RANK[V(b).look] || (V(a).last || '').localeCompare(V(b).last || ''));
 const who = (sel, a = 'who') => `<div class="r-chips r-who">${KEYS.map(k => `<button type="button" data-a="${a}" data-v="${k}" aria-pressed="${sel === k}">${mark(k)}${esc(The(k))}</button>`).join('')}</div>`;
 const input = (key, c, ph, label, enter) => `<input class="r-in" data-in="${key}" value="${esc(c.in[key] || '')}" placeholder="${esc(ph)}" aria-label="${esc(label || ph)}"${enter ? ` data-enter="${enter}"` : ''} autocomplete="off">`;
@@ -76,11 +77,13 @@ const activities = {
     const src = c.quick ? c.quick.map((q, n) => ({ n, name: q.t, p: q.p, on: names.includes(q.t.toLowerCase()) })) : c.order.map(a => ({ id: a.id, name: a.name, on: ids.includes(a.id) }));
     const list = c.all ? src : src.slice(0, SHORT);
     const chips = list.map(q => `<button type="button" data-a="${q.id ? 'log' : 'quick'}" data-v="${esc(q.id || q.n)}"${q.p ? ` data-p="${q.p}"` : ''} aria-pressed="${q.on}">${q.p ? mark(q.p) : ''}${esc(q.name)}</button>`).join('') + (src.length > SHORT ? `<button type="button" class="r-more" data-a="more" aria-expanded="${!!c.all}">${c.all ? 'Fewer' : 'More'}</button>` : '');
-    const free = c.pending ? `<p class="r-q">Who did “${esc(c.pending)}” tend? One or several.</p><div class="r-chips r-who">${KEYS.map(k => `<button type="button" data-a="sel" data-v="${k}" aria-pressed="${c.sel.includes(k)}">${mark(k)}${esc(The(k))}</button>`).join('')}</div><div class="r-row"><button type="button" class="r-quiet" data-a="freeno">Cancel</button><button type="button" class="r-yes" data-a="freeok"${c.sel.length ? '' : ' disabled'}>Add it</button></div>`
-      : `<div class="r-row">${input('free', c, 'Something else, in your own words', 'Something else that happened', 'free')}<button type="button" class="r-quiet" data-a="free">Add</button></div>`;
+    const free = c.pending ? `<p class="r-q">Who did “${esc(c.pending)}” tend? One or several.</p><div class="r-chips r-who">${KEYS.map(k => `<button type="button" data-a="sel" data-v="${k}" aria-pressed="${c.sel.includes(k)}">${mark(k)}${esc(The(k))}</button>`).join('')}</div><div class="r-row"><button type="button" class="r-quiet" data-a="freeno">Cancel</button></div>`
+      : `<div class="r-row r-say">${fieldHTML('r-free', 'Type or say it', c.in.free || '', '')}<button type="button" class="r-quiet" data-a="free">Add</button></div>`;
     const sofar = today.length ? `<p class="r-lab">Today so far</p><ul class="r-sofar">${today.map((e, n) => `<li><span>${e.ps.map(p => mark(p)).join('')}${esc(e.t)}</span><button type="button" class="r-quiet" data-a="undo" data-v="${n}" aria-label="Take back: ${esc(e.t)}">Undo</button></li>`).join('')}</ul>` : '';
-    return `<p class="r-step" tabindex="-1">What did you tend today?</p><p class="r-q">One is plenty. Skip it if today was for living.</p>${anchors}<div class="r-chips">${chips}</div>${free}${sofar}<p class="r-hint" aria-live="polite">${esc(c.hint || '')}</p>`;
+    return `<p class="r-step" tabindex="-1">What did you tend today?</p><p class="r-q">One is plenty. Skip it if today was for living.</p>${free}<p class="r-hint" aria-live="polite">${esc(c.hint || '')}</p>${sofar}${anchors}${c.pending ? '' : `<p class="r-lab">Or tap one</p><div class="r-chips">${chips}</div>`}`;
   },
+  main: c => c.pending ? { t: 'Add it', a: 'freeok', off: !c.sel.length } : null,   // while it asks who, the one main button answers that
+  held: c => !c.pending && !!(c.in.free || '').trim(),   // words typed but not added yet: Done asks who they are for instead of dropping them
   act(c, a, v) {
     const S = st(), d = D();
     if (a === 'more') { c.all = !c.all; return '.r-more'; }
@@ -89,7 +92,7 @@ const activities = {
     if (a === 'stepok') { const t = (c.in.step || '').trim(); if (!t) return '[data-in=step]'; const it = S.anchors(d).items[c.stepFor]; S.step(d, c.stepFor, t); if (it && it.p) { S.touch(t, [it.p], d); touch(it.p); } c.stepFor = null; c.in.step = ''; c.hint = 'A step, kept. The anchor stays open.'; return '.r-step'; }
     if (a === 'quick') { const q = c.quick[+v], was = S.touches(d).find(e => e.t.toLowerCase() === q.t.toLowerCase()); if (was) { S.removeTouch(d, was.key); c.hint = 'Taken back.'; } else { S.touch(q.t, [q.p], d); touch(q.p); c.hint = `${q.t} tends ${CREATURE[q.p]}.`; } return `[data-a=quick][data-v="${v}"]`; }
     if (a === 'log') { const A = S.activities().find(x => x.id === v), was = S.touches(d).find(e => e.a === v); if (was) { S.removeTouch(d, was.key); c.hint = 'Taken back.'; return `[data-v="${v}"]`; } const fed = S.log(v, d); if (!fed.length) return; fed.forEach(touch); c.hint = `${A.name} tends ${both(fed.map(p => CREATURE[p]))}.`; return `[data-v="${v}"]`; }
-    if (a === 'free') { const t = (c.in.free || '').trim(); if (!t) return '[data-in=free]'; c.pending = t; const g = guessAll(t); c.sel = g; return g.length ? '[data-a=freeok]' : '.r-who button'; }
+    if (a === 'free') { const t = (c.in.free || '').trim(); if (!t) return '[data-in=free]'; c.pending = t; const g = guessAll(t); c.sel = g; return g.length ? '.r-next' : '.r-who button'; }
     if (a === 'sel') { const n = c.sel.indexOf(v); if (n < 0) c.sel.push(v); else c.sel.splice(n, 1); return `.r-who [data-v="${v}"]`; }
     if (a === 'freeno') { c.pending = null; c.sel = []; return '[data-in=free]'; }
     if (a === 'freeok') { if (!c.sel.length) return '.r-who button'; S.touch(c.pending, c.sel, d); c.sel.forEach(touch); c.hint = `${c.pending} tends ${both(c.sel.map(p => CREATURE[p]))}.`; c.pending = null; c.sel = []; c.in.free = ''; return '[data-in=free]'; }
@@ -314,14 +317,16 @@ function render(focus) {
   // the same parts as the Sunday scene: a head tile (where you are, the way out), one question, and a pinned row with Back left and the main button right
   const live = R.steps.map((x, i) => ({ x, i })).filter(o => o.i === R.i || !o.x.skip || !o.x.skip(c)), lit = s.lit ? s.lit(c) : null;
   const dots = many ? `<ol class="r-where" aria-label="Step ${live.findIndex(o => o.i === R.i) + 1} of the ritual: ${esc(s.name)}"${lit ? ` data-p="${lit}"` : ''}>${live.map(o => `<li class="${o.i < R.i ? 'done' : o.i === R.i ? 'now' : ''}"${o.i === R.i ? ' aria-current="step"' : ''}><i></i></li>`).join('')}</ol>` : '';
+  const m = s.main && s.main(c);
   card.innerHTML = `<div class="tp-tile r-head"><p class="r-kick">${R.title || TITLE[R.id] + (many ? ` · ${esc(s.name)}` : '')}</p>${dots}<button type="button" class="r-x r-close" aria-label="${many ? 'Finish later. It keeps your answers.' : 'Close'}" title="${many ? 'Finish later' : 'Close'}">${X}</button></div>
     <div class="tp-tile r-tile">${s.view(c)}</div>
-    <div class="r-acts">${R.i > 0 ? '<button type="button" class="r-back">Back</button>' : ''}<button type="button" class="r-next r-done">${last ? 'Done' : 'Next'}<kbd aria-hidden="true">↵</kbd></button></div>`;
+    <div class="r-acts">${R.i > 0 ? '<button type="button" class="r-back">Back</button>' : ''}<button type="button" class="r-next r-done"${m && m.off ? ' disabled' : ''}>${m ? m.t : last ? 'Done' : 'Next'}<kbd aria-hidden="true">↵</kbd></button></div>`;
+  const say = card.querySelector('#r-free'); if (say) { say.dataset.in = 'free'; wireFields(card, () => { if (R && R.steps[R.i] === s) render(s.act(c, 'free')); }); }
   api.lit(s.lit ? s.lit(c) : null); api.dirty();
   const f = focus && card.querySelector(focus) || card.querySelector('.r-step'); f && f.focus({ preventScroll: true });
 }
 function go(d) {
-  const c = R.c, s = R.steps[R.i]; if (d > 0 && s.leave) s.leave(c);
+  const c = R.c, s = R.steps[R.i]; stopSpeaking(); const m = s.main && s.main(c); if (d > 0 && m) return m.off ? undefined : render(s.act(c, m.a)); if (d > 0 && s.held && s.held(c)) return render(s.act(c, 'free')); if (d > 0 && s.leave) s.leave(c);
   let i = R.i + d; while (R.steps[i] && R.steps[i].skip && R.steps[i].skip(c)) i += d;
   if (i < 0) return;
   if (i >= R.steps.length) { const id = R.id; if (!R.part) st().finish(D(), id); if (id === 'moon' && !api.still()) KEYS.forEach((k, n) => setTimeout(() => api.revive(k), n * 160)); close(); back(); return; }
@@ -331,14 +336,14 @@ function go(d) {
 export function openRitual(id, from) {
   id = id || due();
   if (id === 'anchor' && !from && api.sunday) return api.sunday();   // Sunday is its own scene on the pool (src/sunday.js)
-  R = { id, steps: FLOW[id](), i: 0, c: { in: {} } };
+  R = { id, day: D().toDateString(), steps: FLOW[id](), i: 0, c: { in: {} } };
   if (from) { R.steps = R.steps.slice(Math.max(0, R.steps.findIndex(s => s.name === from))); R.title = "This week's anchor"; R.part = true; }
   const s = R.steps[R.i]; s.enter && s.enter(R.c);
   wrap.hidden = false; card.setAttribute('aria-label', TITLE[id]); btn.setAttribute('aria-expanded', 'true'); document.body.classList.add('in-ritual'); render();
 }
 const back = () => { const f = document.querySelector('#chrome .fab'); f && f.focus({ preventScroll: true }); };
 export function closeRitual() { if (R) close(); }
-function close() { R = null; wrap.hidden = true; btn.setAttribute('aria-expanded', 'false'); document.body.classList.remove('in-ritual'); api.lit(null); api.dirty(); label(); }
+function close() { stopSpeaking(); R = null; wrap.hidden = true; btn.setAttribute('aria-expanded', 'false'); document.body.classList.remove('in-ritual'); api.lit(null); api.dirty(); label(); }
 
 export function initCheckin(a) {
   api = a;
@@ -354,7 +359,7 @@ export function initCheckin(a) {
   card.addEventListener('click', e => {
     if (!R) return; const b = e.target.closest('button'); if (!b) return;
     if (b.matches('.r-next')) return go(1); if (b.matches('.r-back')) return go(-1); if (b.matches('.r-close')) { close(); back(); return; }
-    const a = b.dataset.a; if (!a) return; const s = R.steps[R.i];
+    const a = b.dataset.a; if (!a) return; stopSpeaking(); const s = R.steps[R.i];
     if (b.getAttribute('aria-pressed') === 'true' && a === 'log') return;
     const f = s.act && s.act(R.c, a, b.dataset.v); render(f);
   });
@@ -375,7 +380,7 @@ export function initCheckin(a) {
       e.preventDefault(); go(1);
     }
   });
-  clock.on(() => { if (R) close(); label(); }); st().on(label);
+  clock.on((c, tick) => { if (R && !(tick && (R.day === c.date.toDateString() || Object.values(R.c.in).some(x => String(x || '').trim()) || R.c.pending))) close(); label(); });   // a minute passing never closes what she is in the middle of st().on(label);
   new MutationObserver(() => { if (R && document.body.classList.contains('in-focus')) close(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   label();
   return () => R ? card.getBoundingClientRect() : null;

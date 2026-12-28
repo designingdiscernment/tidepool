@@ -445,7 +445,8 @@ let checkRect=()=>null;
 function tend(k){store.tend(k,clock.date);revive(k);}
 // Coming back is generous: water flows in around the creature at once.
 function revive(k){const v=views[0];if(!v||still)return;const f=v.fpos(k);for(let i=0;i<3;i++)setTimeout(()=>{if(!v.dead)v.ripple(f[0],f[1]);},i*420);}
-const stateLine=k=>{const V=S.V.p[k];return V.look+((V.look==='resting'||V.look==='dormant')&&V.since?' since '+V.since:'');};
+const SAY=l=>l==='dormant'?'asleep':l;   // the word she reads
+const stateLine=k=>{const V=S.V.p[k];return SAY(V.look)+((V.look==='resting'||V.look==='dormant')&&V.since?' since '+V.since:'');};
 // The surface reads the store for the clock's date.
 function refreshS(){const T=store.today(clock.date),V=store.vital(clock.date);S.V=V;S.lv=V.level;S.small=store.small(clock.date);S.tide=S.small?0:1;S.anchor=!!(T.anchor&&T.anchor.done);S.A=T.anchor;S.card=store.anchors(clock.date);
  for(const k in NAMES){const l=(S.ov&&S.ov[k])||V.p[k].look;S.look[k]=l;S.st[k]=l==='thriving'?'out':l==='steady'?'settled':'tucked';}}
@@ -465,10 +466,10 @@ function relight(){const R=document.documentElement,l=LIGHT.ld,n=hypot(l[0],l[1]
 function sync(){relight();for(const v of views){const el=v.el,low=S.small;el.dataset.tide=low?'small':'mid';
   el.querySelectorAll('.tide button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.t===S.tide)));
   const rt=rituals(clock.date);el.dataset.rituals=Object.keys(rt).filter(k=>rt[k]).join(' ');el.dataset.phase=LIGHT.phase;el.classList.toggle('dim',LIGHT.paper<.995);el.style.setProperty('--paper-dim',LIGHT.paper.toFixed(3));
-  const A=S.A,hd=S.head?S.head:low?['Small day.','Still counts.']:A?(A.head||[A.text.replace(/[.!]$/,'')+'.','The rest can float today.']):['Nothing set yet.','The pool can wait.'];el.querySelector('.h-a').textContent=hd[0];el.querySelector('.h-b').textContent=hd[1];
+  const A=S.A,hd=S.head?S.head:low?['Small day.','Still counts.']:A?(A.head||[A.text.replace(/[.!]$/,'')+'.','The rest can float today.']):S.card&&S.card.ahead&&S.card.state==='set'?['Next week is set.','Today can float.']:store.isEmpty()?['Your pool is new.','One line wakes it.']:Object.values(store.vital(clock.date).p).some(x=>x.today)?['Tended today.','The rest can float.']:['Nothing set yet.','The pool can wait.'];el.querySelector('.h-a').textContent=hd[0];el.querySelector('.h-b').textContent=!S.head&&!low&&A&&A.done?'Done. The rest can float.':hd[1];
   const card=el.querySelector('.anchor'),html=anchorHTML(S.card,{small:low,stretch:null,names:NAMES,sunday:clock.date.getDay()===0,ritual:ritualLabel()});
   if(card._h!==html&&!card.querySelector('input')){card._h=html;card.innerHTML=html;}card.dataset.state=S.card.state;
-  stillBtn.setAttribute('aria-pressed',String(still));stillBtn2.setAttribute('aria-pressed',String(still));stillBtn2.textContent=still?'Let the pool move':'Hold the pool still';for(const k in NAMES){v.tg[k].dataset.st=S.st[k];v.tg[k].querySelector('i').textContent=S.look[k];}smallBtn.setAttribute('aria-pressed',String(S.small));v.dirty=true;}measure();focusPaint();paintToday();}
+  stillBtn.setAttribute('aria-pressed',String(still));stillBtn2.setAttribute('aria-pressed',String(still));stillBtn2.textContent=still?'Let the pool move':'Hold the pool still';for(const k in NAMES){v.tg[k].dataset.st=S.st[k];v.tg[k].querySelector('i').textContent=SAY(S.look[k]);}smallBtn.setAttribute('aria-pressed',String(S.small));v.dirty=true;}measure();focusPaint();paintToday();}
 
 const app=document.getElementById('app');let cur=null;
 const pick=()=>innerWidth<640||innerWidth/innerHeight<.86?'phone':'desk';

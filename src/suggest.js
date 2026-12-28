@@ -4,6 +4,9 @@
 const KEYS = ['lead', 'body', 'voice', 'wealth', 'play', 'home'];
 const RANK = { dormant: 0, resting: 1, steady: 2, thriving: 3 };
 const CRE = { lead: 'The sea star', body: 'The sea palm', voice: 'The octopus', wealth: 'The abalone', play: 'The anemone', home: 'The hermit crab' };
+// the check-in's activities are worded as done; a suggestion for the week ahead says the same thing as something to do
+const TODO = { 'moved an idea forward': 'Move one idea forward', 'published something': 'Publish something', 'made a deliberate move': 'Make one deliberate move', 'mentored someone': 'Mentor someone', 'asked for what i need': 'Ask for what I need', 'looked at spending': 'Look at spending', 'built something silly': 'Build something silly', 'tidied one space': 'Tidy one space', 'cooked at home': 'Cook at home' };
+const todo = s => TODO[String(s || '').trim().toLowerCase()] || s;
 const bare = s => String(s || '').trim().replace(/[.!]+$/, '');
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
@@ -32,14 +35,14 @@ export function suggestWeek(store, date, last = [], answers = []) {
   const need = KEYS.slice().sort((a, b) => letGo.has(a) - letGo.has(b) || RANK[V[a].look] - RANK[V[b].look] || (V[a].last || '').localeCompare(V[b].last || ''));
   const slipped = i => { const A = answers[i]; return last[i] && A && (A.result === 'partly' || A.result === 'not' || A.result === 'later') && (A.next === 'carry' || A.next === 'shrink') ? A.next : null; };
   const piece = (L, how) => how === 'shrink' && L.hasSmall ? bare(L.small) : bare(L.text);
-  const fresh = k => bare(P(k).next) || act(k).name || bare(P(k).compass) || 'One small thing';
+  const fresh = k => todo(bare(P(k).next)) || todo(act(k).name) || bare(P(k).compass) || 'One small thing';
   const used = new Set(); let anchor;
   const how0 = slipped(0);
   if (how0) {
     const L = last[0]; anchor = { pillar: L.p, text: piece(L, how0), smallest: bare(how0 === 'shrink' ? act(L.p).small || L.small : L.small), why: answers[0].result === 'later' ? (how0 === 'shrink' ? 'You set it down on purpose. This is a smaller piece of it.' : 'You set it down on purpose, and chose to bring it back.') : how0 === 'shrink' ? 'It slipped, so this is a smaller piece of it.' : 'It slipped, and you chose to carry it. Same thing, one more week.' };
   } else {
     const k = need[0], dry = V[k].look === 'dormant' || V[k].look === 'resting';
-    anchor = { pillar: k, text: fresh(k), smallest: bare(act(k).small) || fresh(k), why: dry ? `${CRE[k]} has gone longest without water.` : `${CRE[k]} had the least of you lately.` };
+    anchor = { pillar: k, text: fresh(k), smallest: bare(act(k).small) || fresh(k), why: !V[k].last ? 'A place to start. Change it to whatever would make the week count.' : dry ? `${CRE[k]} has gone longest without water.` : `${CRE[k]} had the least of you lately.` };
   }
   used.add(anchor.pillar);
   const pulls = [];
