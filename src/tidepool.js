@@ -24,6 +24,7 @@ const dot=(c,x,y,r)=>{c.beginPath();c.arc(x,y,r,0,TAU);c.fill()};
 const S={tide:1,lv:.6,small:false,look:{},anchor:false,st:{lead:'out',body:'settled',voice:'settled',wealth:'tucked',play:'out',home:'settled'}};
 // What each of the four looks asks of its creature. Steady is the pool as designed; every value here equals the old 'settled' one.
 const AO={thriving:1,steady:.6,resting:.32,dormant:.05},FR={thriving:1,steady:1,resting:.5,dormant:0},DULL={thriving:0,steady:.45,resting:.6,dormant:.8},HW={thriving:0,steady:0,resting:.55,dormant:1};
+const WAVE={up:1300,hold:200,back:1500,dry:3600};   // the wave, in ms: in, over and out within three seconds; the rock dries after
 const PALE={thriving:0,steady:0,resting:.22,dormant:.55},REST={thriving:-.3,steady:0,resting:.5,dormant:1};
 const AA=[.35,1,1.65,2.3]; // octopus arm angles off its heading, per side
 const NAMES={lead:'Leadership',body:'Strong body',voice:'My voice',wealth:'Quiet wealth',play:'Connection and play',home:'Home and harbor'};
@@ -45,9 +46,13 @@ const LAY={
   tags:{voice:[.60,1.325],body:[.20,.965],lead:[.74,.915],play:[.27,1.56],wealth:[.75,1.545],home:[.25,.695]}}
 };
 
+// SURGE is the wave. It is compiled as a second program, used only while a wave is in, so the resting pool's code and pixels never change.
 const FS=`#version 300 es
 precision highp float;
 uniform vec2 uRes,uSize,uOff;uniform vec4 uView;uniform vec3 uLd,uSun,uAmb,uSky,uCaust,uCre,uWater,uSpec,uGlow[6];uniform vec2 uShadow;uniform mat2 uCM;uniform float uNight,uWave,uGlowR;uniform float uT,uL,uGlare,uMd;uniform vec4 uP[12];uniform vec4 uWet[6];uniform vec4 uBand;uniform vec2 uAmt;uniform vec3 uDen;uniform vec4 uLedge;uniform vec3 uRip[10];uniform vec4 uRue;uniform sampler2D uTex;uniform vec3 uCam;uniform vec4 uFoc;uniform float uSea;uniform vec2 uHd;out vec4 o;
+#ifdef SURGE
+uniform vec3 uSurge;
+#endif
 // focus: gB blurs and dims away from the pillar in focus, gD adds detail near it. Both are 0 at the surface.
 float gB=0.,gD=0.,gBias=0.;
 #define TX(p) texture(uTex,((((p)-uCam.xy)/uCam.z)*uMd+uOff)/uRes,gBias)
@@ -66,13 +71,28 @@ float caust(vec2 p,float t){p+=.55*vec2(vn(p*.8+t*.11),vn(p*.8+9.-t*.09));float 
 // The ocean lies past the top of the rock, out of the resting frame. uSea is where the shore sits, in pool units; the sea is above it.
 // seaD: how far past the water's edge a point is. The edge follows the rock and laps; its reach stays inside the .11 kept clear below uSea.
 float seaD(vec2 q,float t){return uSea+.11*(fbm(vec2(q.x*2.3,3.7))-.47)+.03*(vn(q*11.)-.5)+.02*sin(t*.55+q.x*1.7)+.01*sin(t*.93-q.x*3.1+1.)-q.y;}
+// uSurge is the wave: x how far past its shore the sea has run, y how much it churns, z how wet it has left everything.
 vec3 sea(vec3 rock,vec2 q,vec2 wg,vec2 rg,vec3 Ld,float t){
+#ifdef SURGE
+ float d0=seaD(q,t),run=uSurge.x,d=d0+run+min(run,.5)*(.55*(vn(vec2(q.x*2.1,5.+t*.12))-.5)+.16*(vn(vec2(q.x*7.,t*.3))-.5)),clr=smoothstep(uSea+.11,uSea+.075,q.y);
+#else
  float d=seaD(q,t),clr=smoothstep(uSea+.11,uSea+.075,q.y);
+#endif
  rock*=1.-.45*clr*smoothstep(-.075,-.005,d);
+#ifdef SURGE
+ if(d<=0.){if(uSurge.z<=0.)return rock;   // what the wave leaves as it slides back: a wet edge and scraps of foam that melt
+  vec2 lq=q+.075*(vec2(fbm(q*6.),fbm(q*6.+31.))-.47);float bits=smoothstep(.5,.72,fbm(lq*vec2(21.,13.)))*(.45+.55*smoothstep(.35,.6,fbm(q*52.)))*smoothstep(.46,.64,fbm(q*4.+3.))*smoothstep(1.-uSurge.z,1.3-uSurge.z,fbm(q*17.)+.2);
+  return mix(rock*(1.-.3*smoothstep(-.09,0.,d)),(uAmb+uSun*.5)*vec3(.84,.93,.9),bits*.42*uSurge.z);}
+#else
  if(d<=0.)return rock;
+#endif
  vec2 w1=q+.07*vec2(vn(q*2.2+t*.05),vn(q*2.2+9.-t*.04));
  float ph=w1.y*24.-t*.85+2.4*vn(vec2(w1.x*1.5,t*.05)),far=smoothstep(.05,.5,d),swell=sin(ph)*.6+sin(ph*.53+w1.x*4.+t*.2)*.4;
+#ifdef SURGE
+ float front=pow(.5+.5*sin(ph),5.),dep=(run>0.?max(d0,0.)+clamp(d-max(d0,0.),0.,.085+.1*uSurge.y):d)*(1.+.5*vn(q*5.));
+#else
  float front=pow(.5+.5*sin(ph),5.),dep=d*(1.+.5*vn(q*5.));
+#endif
  vec3 deep=mix(vec3(.016,.1,.11),vec3(.007,.052,.08),far)*uWater*(1.+.38*swell);
  vec3 c=rock*exp(-dep*vec3(15.,7.,7.5))+deep*(1.-exp(-dep*9.));
  c+=caust(uCM*(q*6.+wg*.3),t)*uCaust*exp(-dep*9.)*.55;
@@ -86,6 +106,12 @@ vec3 sea(vec3 rock,vec2 q,vec2 wg,vec2 rg,vec3 Ld,float t){
  float reach=.07+.09*vn(vec2(q.x*4.,t*.12)),edge=smoothstep(.05,.0,d)*smoothstep(.22,.6,fine+.35*smoothstep(.022,.0,d));
  float crest=front*smoothstep(.3,.62,vn(vec2(w1.x*3.2+t*.05,floor(ph/6.283)*7.3))),torn=smoothstep(.36,.62,fine);
  float foam=edge+lace*(smoothstep(reach*1.9,.0,d)*.85+patchy*.2*smoothstep(.02,.12,d)+crest*.5)+crest*torn*(.75-.3*far);
+#ifdef SURGE
+ // the wave itself: a thick torn front, whitewater behind it, and streaks pulled along by the run
+ if(run>0.){float str=fbm(vec2(q.x*13.+2.*vn(q*3.),q.y*3.4-run*3.2)),w0=smoothstep(.2,.0,d)*smoothstep(.2,.52,fine+.3*smoothstep(.07,.0,d));
+  float swirl=fbm(q*vec2(3.1,2.3)+.9*vec2(fbm(q*2.+t*.1),fbm(q*2.+8.-t*.08))),mass=smoothstep(.45,.72,swirl+.22*(fine-.47)),thin=smoothstep(.5,.72,fbm(q*3.4+vec2(11.,-t*.06)));
+  foam=max(foam*mix(1.,.15+.85*thin,smoothstep(.12,.4,d)),uSurge.y*(w0*1.15+smoothstep(.62,.06,d)*smoothstep(.4,.68,str)*.8+mass*smoothstep(.25,.6,fine+.1)*.6));}
+#endif
  c=mix(c,(uAmb+uSun*.5)*vec3(.84,.93,.9),clamp(foam,0.,1.)*.72);
  // the headline sits top left: the water is darker behind it, so it always reads
  vec2 hs=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y)/uRes;c*=1.-.46*smoothstep(uHd.x+.12,uHd.x,hs.x)*smoothstep(uHd.y+.09,uHd.y,hs.y);
@@ -130,7 +156,11 @@ void main(){
  w=mix(w,w*.4+vec3(.015,.025,.025),smoothstep(.07,-.07,rd)*uRue.z*.62);
  w+=smoothstep(0.,.008,d0)*smoothstep(.03,.008,d0)*.07*uSun;
  vec3 dry=col+pow(max(dot(reflect(-Ld,n),vec3(0.,0.,1.)),0.),26.)*wet*.3*uSun;dry=mix(dry,vec3(dot(dry,vec3(.3,.6,.1))),.2);
- vec3 outc=mix(dry,w,under);if(q.y<uSea+.11)outc=sea(outc,q,wg,rg,Ld,t);
+ vec3 outc=mix(dry,w,under);
+#ifndef SURGE
+ if(q.y<uSea+.11)
+#endif
+ outc=sea(outc,q,wg,rg,Ld,t);
  float gw=0.;for(int i=0;i<6;i++){vec2 gd=q2-uGlow[i].xy;gw+=uGlow[i].z*exp(-dot(gd,gd)/(uGlowR*uGlowR));}outc+=vec3(.62,.66,.3)*gw*uNight*.22;
  outc=mix(outc,vec3(.82,.87,.84)*(.94+.08*vn(q*3.+t*.2)),uGlare*.94);
  if(uFoc.w>0.){outc=mix(outc,vec3(dot(outc,vec3(.3,.59,.11))),gB*.3);outc*=(1.-.42*gB)*(1.+.06*gD);}
@@ -163,16 +193,26 @@ class View{
  reach(x,y){const D=this.L.den;return this.base(x,y)<this.level-.10&&!(this.ledge(x,y)>-.025&&hypot(x-D[0],y-D[1])<D[2]*1.3);}
  alen(i){return(.145+.012*((i*7)%4))*this.L.cs*(.6+.4*lerp(.24,1,sm(.38,1,this.oct.out)));}
  home(){const L=this.L,s=L.cs,k=this.lo.voice>.5?-.012:S.look.voice==='thriving'?-.03:.03;return[L.den[0]+L.ldir[0]*k*s,L.den[1]+L.ldir[1]*k*s];}
+ // pick the program: 0 the pool at rest, 1 the same pool with the wave in it
+ use(n){const gl=this.gl,pr=this.prs[n]||(this.prs[n]=this.mk(FS.replace('es\n','es\n#define SURGE\n')));if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(pr)||'shader');
+  gl.useProgram(pr);this.pn=n;const U=this.U=pr.U||(pr.U={});if(!U.uT)for(const n of['uLd','uSun','uAmb','uSky','uCaust','uCre','uWater','uSpec','uGlow','uShadow','uCM','uNight','uWave','uGlowR','uView','uOff','uMd','uRes','uSize','uT','uL','uWet','uGlare','uP','uBand','uAmt','uDen','uLedge','uRip','uRue','uTex','uCam','uFoc','uSea','uHd','uSurge'])U[n]=gl.getUniformLocation(pr,n==='uP'||n==='uRip'||n==='uGlow'?n+'[0]':n);}
+ // have the wave ready before it is needed, so it doesn't stutter as it starts
+ warm(){if(!this.gl||still||this.prs[1])return;this.prs[1]=this.mk(FS.replace('es\n','es\n#define SURGE\n'));
+  // the first draw is the slow one: do it on a single pixel, which the next frame paints over
+  setTimeout(()=>{const gl=this.gl;if(!gl||this.dead||this.pn)return;try{this.use(1);gl.enable(gl.SCISSOR_TEST);gl.scissor(0,0,1,1);gl.drawArrays(gl.TRIANGLES,0,3);gl.disable(gl.SCISSOR_TEST);}catch(e){console.warn(e);}this.use(0);this.fixed();this.sized();this.dirty=true;},1500);}
+ // what never changes from frame to frame
+ fixed(){const gl=this.gl;
+  const L=this.L,P=new Float32Array(48);L.P.forEach((p,i)=>P.set(p,i*4));for(let i=L.P.length;i<12;i++)P.set([-9,-9,.1,0],i*4);
+  gl.uniform4fv(this.U.uP,P);gl.uniform4fv(this.U.uBand,L.band);gl.uniform2fv(this.U.uAmt,L.amt);gl.uniform3fv(this.U.uDen,L.den);gl.uniform4f(this.U.uLedge,this.lx,this.ly,L.ldir[0],L.ldir[1]);gl.uniform1i(this.U.uTex,0);}
  initGL(){const gl=this.gl=this.glc.getContext('webgl2',{antialias:false,alpha:false});if(!gl){this.el.classList.add('nogl');return;}
-  const sh=(ty,src)=>{const x=gl.createShader(ty);gl.shaderSource(x,src);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(x));return x};
-  try{const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(pr));gl.useProgram(pr);this.pr=pr;}
+  const sh=(ty,src)=>{const x=gl.createShader(ty);gl.shaderSource(x,src);gl.compileShader(x);return x};
+  this.mk=src=>{const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,src));gl.bindAttribLocation(pr,0,'p');gl.linkProgram(pr);return pr;};
+  try{this.prs=[this.mk(FS),null];this.use(0);}
   catch(e){console.warn(e);this.gl=null;this.el.classList.add('nogl');return;}
-  const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);const l=gl.getAttribLocation(this.pr,'p');gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);
-  this.U={};for(const n of['uLd','uSun','uAmb','uSky','uCaust','uCre','uWater','uSpec','uGlow','uShadow','uCM','uNight','uWave','uGlowR','uView','uOff','uMd','uRes','uSize','uT','uL','uWet','uGlare','uP','uBand','uAmt','uDen','uLedge','uRip','uRue','uTex','uCam','uFoc','uSea','uHd'])this.U[n]=gl.getUniformLocation(this.pr,n==='uP'||n==='uRip'||n==='uGlow'?n+'[0]':n);
+  const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
   const tx=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tx);for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
-  const L=this.L,P=new Float32Array(48);L.P.forEach((p,i)=>P.set(p,i*4));for(let i=L.P.length;i<12;i++)P.set([-9,-9,.1,0],i*4);
-  gl.uniform4fv(this.U.uP,P);gl.uniform4fv(this.U.uBand,L.band);gl.uniform2fv(this.U.uAmt,L.amt);gl.uniform3fv(this.U.uDen,L.den);gl.uniform4f(this.U.uLedge,this.lx,this.ly,L.ldir[0],L.ldir[1]);gl.uniform1i(this.U.uTex,0);
+  this.fixed();
   this.glc.addEventListener('webglcontextlost',e=>{e.preventDefault();this.gl=null;if(!this.dead)this.el.classList.add('nogl');});
  }
  resize(){const r=this.el.getBoundingClientRect();if(!r.width)return;const d=min(devicePixelRatio||1,1.5,Math.sqrt(2.6e6/(r.width*r.height)))*this.qs;const w=max(2,Math.round(r.width*d)),h=max(2,Math.round(r.height*d));
@@ -180,7 +220,8 @@ class View{
   // the pool keeps its shape: it is fitted inside the window and centered, and bare rock fills the rest
   this.W=r.width;this.H=r.height;const cm=this.cssMd=min(r.width/this.sx,r.height/this.sy);this.cox=(r.width-this.sx*cm)/2;this.coy=(r.height-this.sy*cm)/2;this.md=cm*w/r.width;this.ox=this.cox*w/r.width;this.oy=this.coy*h/r.height;
   this.vb=[-this.cox/cm,-this.coy/cm,this.sx+this.cox/cm,this.sy+this.coy/cm];this.seaY=this.vb[1]-.11;const f=this.frame.style;f.left=this.cox+'px';f.top=this.coy+'px';f.setProperty('--fx',this.cox+'px');f.setProperty('--fy',this.coy+'px');f.width=this.sx*cm+'px';f.height=this.sy*cm+'px';
-  if(this.gl){const gl=this.gl,U=this.U;gl.viewport(0,0,w,h);gl.uniform2f(U.uRes,w,h);gl.uniform2f(U.uSize,this.sx,this.sy);gl.uniform2f(U.uOff,this.ox,this.oy);gl.uniform4fv(U.uView,this.vb);gl.uniform1f(U.uMd,this.md);gl.uniform1f(U.uSea,this.seaY);this.name==='phone'?gl.uniform2f(U.uHd,.88,.15):gl.uniform2f(U.uHd,.37,.2);}this.dirty=true;}
+  if(this.gl)this.sized();this.dirty=true;}
+ sized(){const gl=this.gl,U=this.U,w=this.glc.width,h=this.glc.height;gl.viewport(0,0,w,h);gl.uniform2f(U.uRes,w,h);gl.uniform2f(U.uSize,this.sx,this.sy);gl.uniform2f(U.uOff,this.ox,this.oy);gl.uniform4fv(U.uView,this.vb);gl.uniform1f(U.uMd,this.md);gl.uniform1f(U.uSea,this.seaY);this.name==='phone'?gl.uniform2f(U.uHd,.88,.15):gl.uniform2f(U.uHd,.37,.2);}
  scatter(){const L=this.L,s=L.cs,r=RNG(this.name==='desk'?7:19);this.sx=this.name==='desk'?1.6:1;this.sy=this.name==='desk'?1:2.164;this.vb=[0,0,this.sx,this.sy];
   const pick=(n,lo,hi,sep,out)=>{let g=0;while(out.length<n&&g++<4000){const x=.05+r()*(this.sx-.1),y=.05+r()*(this.sy-.1),b=this.base(x,y);if(b<lo||b>hi)continue;if(hypot(x-L.palm[0],y-L.palm[1])<.12*s)continue;if(out.some(o=>hypot(o.x-x,o.y-y)<sep))continue;out.push({x,y,a:r()*TAU,ph:r()*9,k:r()});}return out};
   this.snails=pick(9,.3,.7,.06,[]);this.limpets=pick(7,.88,1.1,.07,[]);
@@ -262,6 +303,20 @@ class View{
  fhit(x,y){const L=this.L,s=L.cs,h=this.herm,o=this.oct,p=this.palm,d=(a,b)=>hypot(x-a,y-b);
   if(d(h.x,h.y)<h.R*1.6+.012*s)return'home';if(d(L.star[0],L.star[1])<.095*s)return'lead';if(d(L.abal[0],L.abal[1])<.09*s)return'wealth';if(d(L.anem[0],L.anem[1])<.085*s)return'play';
   if(d(L.palm[0]+p.ox,L.palm[1]+p.oy)<.11*s)return'body';if(d(o.x,o.y)<.075*s||d(o.x-cos(o.ang)*.052*s,o.y-sin(o.ang)*.052*s)<.06*s)return'voice';return null;}
+ // The wave. It rolls in from the ocean over the whole pool, waits a breath, and slides back. then() runs while the pool is under it,
+ // so whatever changes does so out of sight. Resolves once it is mostly out. Still mode: then() at once, no wave.
+ wave(then){this.warm();if(still||!this.gl){then&&then();this.dirty=true;return Promise.resolve();}
+  this.sg=performance.now();const s=this.L.cs,wait=ms=>new Promise(r=>setTimeout(r,ms)),p=this.palm;
+  // it leans the sea palm over as it passes, and back as it leaves; a push, not a tending
+  setTimeout(()=>{if(!this.dead&&!p.drag)p.vy+=.75*s;},WAVE.up*.45);setTimeout(()=>{if(!this.dead&&!p.drag)p.vy-=.55*s;},WAVE.up+WAVE.hold+WAVE.back*.3);
+  return wait(WAVE.up+WAVE.hold*.5).then(()=>{then&&then();return wait(WAVE.hold*.5+WAVE.back*.8);}).then(()=>{if(this.dead)return;const L=this.L;[L.star,L.anem,L.den,L.abal].forEach((f,i)=>setTimeout(()=>{if(!this.dead)this.ripple(f[0],f[1]);},i*260));});}
+ // where the wave is now: [run, churn, wetness]
+ surge(){if(!this.sg)return[0,0,0];const u=performance.now()-this.sg,W=WAVE,z=this.cz||1,far=max(this.vb[3],(this.H-this.coy)/this.cssMd/z+this.T[1])-this.seaY+.3;
+  if(still||u>W.up+W.hold+W.back+W.dry){this.sg=0;return[0,0,0];}
+  if(u<W.up){const k=u/W.up;return[far*(1-pow(1-k,1.3)),sm(0,.12,k),0];}
+  if(u<W.up+W.hold)return[far,1-.35*(u-W.up)/W.hold,1];
+  const k=(u-W.up-W.hold)/W.back;if(k<1){const e=k*k*(3-2*k);return[far*(1-e)+.0001,.65*(1-sm(0,.75,k)),1];}
+  return[0,0,1-(k-1)*W.back/W.dry];}
  ripple(x,y){if(still)return;this.rip.set([x,y,this.t],this.ri*3);this.ri=(this.ri+1)%10;}
  waver(){if(still||this.wv)return;const f=document.querySelector('#wv-'+this.name+' feDisplacementMap'),t0=performance.now();this.wv=true;this.el.querySelectorAll('.paper').forEach(p=>p.style.filter=`url(#wv-${this.name})`);
   const st=()=>{const u=(performance.now()-t0)/430;if(u>=1){f.setAttribute('scale',0);this.el.querySelectorAll('.paper').forEach(p=>p.style.filter='');this.wv=false;return;}f.setAttribute('scale',(7*(1-u)*sin(u*9+1.2)).toFixed(2));requestAnimationFrame(st)};st();}
@@ -308,7 +363,7 @@ class View{
  addPt(x,y,first){const o=this.oct,s=this.L.cs,l=o.q[o.q.length-1];if(!this.reach(x,y))return;if(!first&&l&&hypot(x-l[0],y-l[1])<.016*s)return;if(o.q.length>70)return;o.q.push([x,y]);if(o.q.length%5===0)this.ripple(x,y);}
  step(dt){const L=this.L,s=L.cs,K=r=>still?1:1-exp(-dt*r),t=this.t;
   // care: the pool's level is care across all six pillars. Each creature also keeps the water its own look asks for, and it flows in or drains over a few seconds.
-  this.level+=(S.lv-this.level)*K(1.7);for(const k in NAMES){this.wl[k]+=(WATER[S.look[k]]-this.wl[k])*K(1.1);this.pl[k]+=(PALE[S.look[k]]-this.pl[k])*K(1.1);}
+  this.level+=(S.lv-this.level)*K(1.7);for(const k in NAMES){this.wl[k]+=((S.full?max(WATER.thriving,WATER[S.look[k]]):WATER[S.look[k]])-this.wl[k])*K(S.full?2.4:1.1);this.pl[k]+=(PALE[S.look[k]]-this.pl[k])*K(1.1);}
   this.rs+=(REST[S.look.body]-this.rs)*K(1.1);for(const k in NAMES){const f=this.fpos(k);this.lo[k]=sm(.5,.26,this.lvAt(f[0],f[1]));}
   const lo=this.lo,lk=S.look,low=sm(.5,.26,this.level);this.low=low;
   // sea palm spring
@@ -478,7 +533,9 @@ class View{
    c.fillStyle=rgb(col);ribbon(c,cx-.0012*s,cy-.0016*s,qx-.0012*s,qy-.0016*s,tx,ty,.0078*s);
    c.strokeStyle=rgba([214,192,110],.3*wet+.14);c.lineWidth=.002*s;c.beginPath();c.moveTo(lerp(cx,qx,.35)-.002*s,lerp(cy,qy,.35)-.003*s);c.quadraticCurveTo(qx-.002*s,qy-.003*s,lerp(qx,tx,.75)-.0015*s,lerp(qy,ty,.75)-.002*s);c.stroke();}
   c.fillStyle='rgb(60,54,22)';dot(c,cx,cy,.013*s);c.fillStyle='rgba(170,152,76,.7)';dot(c,cx-.003*s,cy-.004*s,.005*s);}
- render(){const gl=this.gl;if(!gl)return;const t=this.t,U=this.U,L=this.L;gl.uniform1f(U.uT,t);gl.uniform1f(U.uL,this.level);{const W=this.wet||(this.wet=new Float32Array(24));let i=0;for(const k in NAMES){const f=this.fpos(k);W[i++]=f[0];W[i++]=f[1];W[i++]=.17*L.cs;W[i++]=this.wl[k]-this.level;}gl.uniform4fv(U.uWet,W);}
+ render(){const gl=this.gl;if(!gl)return;const sg=this.surge(),pn=sg[0]>0||sg[2]>0?1:0;
+  if(pn!==this.pn)try{this.use(pn);this.fixed();this.sized();}catch(e){console.warn(e);this.sg=0;this.use(0);this.fixed();this.sized();}
+  const t=this.t,U=this.U,L=this.L;gl.uniform1f(U.uT,t);gl.uniform1f(U.uL,this.level);{const W=this.wet||(this.wet=new Float32Array(24));let i=0;for(const k in NAMES){const f=this.fpos(k);W[i++]=f[0];W[i++]=f[1];W[i++]=.17*L.cs;W[i++]=this.wl[k]-this.level;}gl.uniform4fv(U.uWet,W);}
   gl.uniform1f(U.uGlare,still?0:1-sm(1.1,3.9,t-(this.landT??-99)));gl.uniform3fv(U.uRip,this.rip);
   const Lt=LIGHT,lxy=hypot(Lt.ld[0],Lt.ld[1])||1,cx=Lt.ld[0]/lxy,cy=Lt.ld[1]/lxy,k=1-1/Lt.cs,s=L.cs,G=this.glow||(this.glow=new Float32Array(18));
   for(const n of['uLd','uSun','uAmb','uSky','uCaust','uCre','uWater','uSpec'])gl.uniform3fv(U[n],Lt[n.slice(1).toLowerCase()]);
@@ -487,6 +544,7 @@ class View{
   [['lead',L.star],['body',L.palm],['voice',L.den],['wealth',L.abal],['play',L.anem],['home',this.herm.hb]].forEach(([key,pos],i)=>{G[i*3]=pos[0];G[i*3+1]=pos[1];G[i*3+2]=S.st[key]==='out'?1:S.st[key]==='settled'?.55:0;});gl.uniform3fv(U.uGlow,G);
   const ra=t-this.rueT;gl.uniform4f(U.uRue,L.rue[0]+sin(t*.5)*.01,L.rue[1],sm(0,1.3,ra)*(1-sm(4.4,6,ra)),L.rue[2]);
   if(!this.T)this.camera();const fe=this.ce||0;gl.uniform3f(U.uCam,this.T[0],this.T[1],1/this.cz);if(this.rp>0||this.rv){this.rv=this.rp>0;const b=this.vb,z=this.cz,T=this.T;gl.uniform4f(U.uView,min(b[0],b[0]/z+T[0]),min(b[1],b[1]/z+T[1]),max(b[2],b[2]/z+T[0]),max(b[3],b[3]/z+T[1]));}gl.uniform4f(U.uFoc,this.cF[0],this.cF[1],.12*s,fe);
+  if(this.pn)gl.uniform3f(U.uSurge,sg[0],sg[1],sg[2]);
   const mip=fe>0;if(mip!==this.mip){this.mip=mip;gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,mip?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);}
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,this.cr);if(mip)gl.generateMipmap(gl.TEXTURE_2D);gl.drawArrays(gl.TRIANGLES,0,3);}
  tick(dt){if(!this.vis)return;if(still){if(!this.dirty)return;this.dirty=false;this.step(0);}else{this.t+=dt;this.step(dt);
@@ -501,7 +559,7 @@ function revive(k){const v=views[0];if(!v||still)return;const f=v.fpos(k);for(le
 const SAY=l=>l==='dormant'?'asleep':l;   // the word she reads
 const stateLine=k=>{const V=S.V.p[k];return SAY(V.look)+((V.look==='resting'||V.look==='dormant')&&V.since?' since '+V.since:'');};
 // The surface reads the store for the clock's date.
-function refreshS(){const T=store.today(clock.date),V=store.vital(clock.date);S.V=V;S.lv=V.level;S.small=store.small(clock.date);S.tide=S.small?0:1;S.anchor=!!(T.anchor&&T.anchor.done);S.A=T.anchor;S.card=store.anchors(clock.date);
+function refreshS(){const T=store.today(clock.date),V=store.vital(clock.date);S.V=V;S.lv=V.level;S.full=V.full&&!(S.ov&&Object.keys(S.ov).length);S.small=store.small(clock.date);S.tide=S.small?0:1;S.anchor=!!(T.anchor&&T.anchor.done);S.A=T.anchor;S.card=store.anchors(clock.date);
  for(const k in NAMES){const l=(S.ov&&S.ov[k])||V.p[k].look;S.look[k]=l;S.st[k]=l==='thriving'?'out':l==='steady'?'settled':'tucked';}}
 // No anchor yet: set one by hand, right on the paper card (the Sunday scene will do this too).
 // Where the left column sits, for the panel and the ritual strip (measured at the surface, not while the page is scrolled).
@@ -558,18 +616,21 @@ initMeet({names:NAMES});initShortcuts(); // the field guide: a nav button, and a
 // On phones the nav bar keeps the clock, Small day, the ritual and the data button; Still moves into the data menu.
 const stillBtn2=document.createElement('button');stillBtn2.type='button';stillBtn2.className='dm-still';stillBtn2.textContent='Hold the pool still';stillBtn2.setAttribute('aria-pressed','false');
 {const dm=document.querySelector('#chrome .dmenu'),at=dm&&dm.querySelector('.dm-confirm');if(dm){dm.insertBefore(stillBtn2,at);stillBtn2.addEventListener('click',()=>setStill(!still));}}
-checkRect=initCheckin({tend:()=>openTend(),sunday:()=>openSunday(),store,names:NAMES,still:()=>still,look:k=>S.look[k],vital:k=>S.V.p[k],revive,lit:k=>{const v=views[0];if(v)for(const q in v.tg)v.tg[q].classList.toggle('lit',q===k);},dirty:()=>{for(const v of views)v.dirty=true;}});
+checkRect=initCheckin({tend:()=>openTend(),sunday:()=>openSunday(),store,names:NAMES,still:()=>still,wave:()=>wave(),look:k=>S.look[k],vital:k=>S.V.p[k],revive,lit:k=>{const v=views[0];if(v)for(const q in v.tg)v.tg[q].classList.toggle('lit',q===k);},dirty:()=>{for(const v of views)v.dirty=true;}});
 initFocus({revive,strip:()=>stripHTML(S.card,S.tide===0),model:k=>store.panel(k,clock.date),edit:(k,f,v)=>store.edit(k,f,v,clock.date),addLine:(k,v)=>store.addLine(k,v,clock.date),log:id=>{for(const k of store.log(id,clock.date))revive(k);},names:NAMES,tips:TIPS,state:k=>stateLine(k),looks:()=>S.look,still:()=>still,fpos:k=>views[0]?views[0].fpos(k):[0,0],tend:k=>{const v=views[0];v&&v.tapTend(k);},
  tag:k=>views[0]&&k?views[0].tg[k]:null,dirty:()=>{for(const v of views)v.dirty=true;},cut:()=>{app.classList.remove('cut');void app.offsetWidth;app.classList.add('cut');}});
 // What a scene may do to the pool without touching the store: move the camera with no panel, show a creature at
 // another look, and put its own words in the title zone. end() gives everything back.
+// The week begins again: a wave fills the pool, whatever last week looked like. Looks a scene had put on are washed off.
+const fill=d=>{if(S.ov)S.ov={};store.refill(d||clock.date);refreshS();sync();};
+const wave=()=>{const v=views[0],d=clock.date;return v?v.wave(()=>fill(d)):(fill(d),Promise.resolve());};
 const scene={
- begin(){hold(true);S.ov={};},
+ begin(){hold(true);S.ov={};if(views[0])views[0].warm();},
  look(k,dur){lookAt(k,dur);},
  setLook(k,l){S.ov=S.ov||{};if(l)S.ov[k]=l;else delete S.ov[k];refreshS();sync();},
  head(a,b){S.head=a==null?null:[a,b||''];sync();},
  end(){S.ov=null;S.head=null;hold(false);refreshS();sync();},
- revive:k=>revive(k),still:()=>still,view:()=>views[0],looks:()=>S.look,real:k=>S.V.p[k].look,
+ wave,fill,revive:k=>revive(k),still:()=>still,view:()=>views[0],looks:()=>S.look,real:k=>S.V.p[k].look,
 };
 initSunday({store,clock,scene});
 initWeek({revive,store,names:NAMES,enter:k=>focusEnter(k),plan:k=>planIn(k),ritual:id=>openRitual(id),sunday:()=>openSunday()});

@@ -26,7 +26,7 @@ let api = null, btn = null, card = null, wrap = null, R = null;   // R: the runn
 const st = () => api.store, D = () => clock.date;
 const V = k => api.vital(k);
 const how = k => { const v = V(k); return (v.look === 'dormant' ? 'asleep' : v.look) + ((v.look === 'resting' || v.look === 'dormant') && v.since ? ' since ' + v.since : ''); };
-const worstFirst = () => KEYS.slice().sort((a, b) => RANK[V(a).look] - RANK[V(b).look] || (V(a).last || '').localeCompare(V(b).last || ''));
+const worstFirst = () => KEYS.slice().sort((a, b) => RANK[V(a).own] - RANK[V(b).own] || (V(a).last || '').localeCompare(V(b).last || ''));
 const who = (sel, a = 'who') => `<div class="r-chips r-who">${KEYS.map(k => `<button type="button" data-a="${a}" data-v="${k}" aria-pressed="${sel === k}">${mark(k)}${pair(k)}</button>`).join('')}</div>`;
 const input = (key, c, ph, label, enter) => `<input class="r-in" data-in="${key}" value="${esc(c.in[key] || '')}" placeholder="${esc(ph)}" aria-label="${esc(label || ph)}"${enter ? ` data-enter="${enter}"` : ''} autocomplete="off">`;
 const touch = k => { api.lit(k); api.revive(k); };
@@ -71,6 +71,7 @@ const lastWeek = {
   act(c, a, v) {
     const [i, what] = v.split(':'), A = c.last[+i]; c.rev[+i] = what;
     if (what === 'carry') st().setAnchor(D(), A.text, A.small, A.p); else if (what === 'shrink') st().setAnchor(D(), A.small, A.small, A.p);
+    if (what !== 'go') c.fresh = true;
     if (A.p) what === 'go' ? api.lit(A.p) : touch(A.p);
     c.hint = what === 'go' ? 'Let go. Nothing owed.' : A.p ? `${The(A.p)} keeps it for the week ahead.` : 'It comes with you.';
   },
@@ -104,12 +105,13 @@ const chooseAnchor = {
       const t = (c.in.at || '').trim(); if (!t) { c.hint = 'Name the one big thing first.'; return '[data-in=at]'; }
       if (!c.ap) { c.hint = 'Pick who it belongs to.'; return '.r-who button'; }
       const small = (c.in.as || '').trim() || (st().activities().find(x => x.feeds[0] === c.ap) || {}).small || t;
-      st().setAnchor(D(), t, small, c.ap); touch(c.ap); c.hint = `Set. ${The(c.ap)} holds it.`; c.in.at = c.in.as = ''; c.ap = null; c.apPicked = false;
+      st().setAnchor(D(), t, small, c.ap); c.fresh = true; touch(c.ap); c.hint = `Set. ${The(c.ap)} holds it.`; c.in.at = c.in.as = ''; c.ap = null; c.apPicked = false;
     }
   },
 };
 const weekSet = {
   name: 'Set',
+  enter(c) { if (c.fresh) { c.fresh = false; api.wave(); } },   // new anchors: the wave refills the pool
   view() {
     const M = st().anchors(D()), items = M.state === 'set' ? M.items.filter(a => !a.done) : [];
     return items.length ? `<p class="r-step" tabindex="-1">The week is set.</p><div class="r-paper">${items.map(a => `<p class="r-at">${a.p ? mark(a.p) : ''}${esc(a.text)}</p>`).join('')}</div><p class="r-q">Everything else can float.</p>`

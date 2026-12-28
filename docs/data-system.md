@@ -62,6 +62,7 @@ One row per Monday.
 | `day` | date | |
 | `tide` | int | The day's energy, if set |
 | `small` | bool | Small day: nothing fades |
+| `extra` | jsonb | What has no column yet, such as `refill` (the wave filled the pool that day; not care) |
 
 ### `entries`
 Everything that happened. Append-only.

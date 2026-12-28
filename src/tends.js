@@ -14,7 +14,8 @@ const on = s => /^[A-Z]/.test(s) ? 'on ' + s : s;
 const MEANS = { thriving: "You're ahead of pace.", steady: "You're on track.", resting: 'This value needs tending.', dormant: 'This value needs renewed attention.' };
 /** p: pillar key. V: { look, since, today, back } from the store (back: it came back from a rest today). Returns the chip word and the line. */
 export function status(p, V) {
-  const means = V.back && V.look === 'steady' ? "You're back on track." : MEANS[V.look];
+  const lifted = V.own && V.own !== V.look && !V.today;   // the wave did this, not her: say so
+  const means = lifted ? 'The tide brought it fresh water.' : V.back && V.look === 'steady' ? "You're back on track." : MEANS[V.look];
   const fed = V.today ? ' Fed today.' : V.since ? ` Last fed ${V.since}.` : '';
   return { word: V.look.charAt(0).toUpperCase() + V.look.slice(1), line: means + fed };
 }

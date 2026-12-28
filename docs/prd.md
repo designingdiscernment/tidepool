@@ -38,7 +38,7 @@ Beth tested the build and changed direction. Where this section and a later one 
 - Focus is a camera move, not a modal. Reduced motion gets a crossfade.
 - **Bare rock is a handle (December 28).** A panel may cover a creature; dragging the rock slides the whole pool so it can be seen. The pool stays where she leaves it until she reloads, and a "Center the pool" button brings it back. "Slide aside" in the time strip does the same without dragging.
 - **The ocean is above the pool (December 28).** Dragging the rock down brings it into view: surf breaking on the rock, lit by the hour. "The ocean" in the time strip is the plain button.
-- **Next: the wave.** In workflows like refreshing the week and dropping new anchors, a wave rolls in from the top and refills the tidepool, whatever last week looked like.
+- **The wave (December 28).** Dropping the week's anchors brings a wave in from the top. It covers the pool, slides back and leaves it full, whatever last week looked like. Every creature is at least steady, and the water settles from there through the week. Traces, dates and history don't change.
 
 **Pillar panels answer, in order:** Today (one concrete action, one tap to mark it done), This week (the marker, what has happened, and the pillar's anchor in full), Toward (the 2027 compass), History (traces, drifts shown gently, seeds not started yet), and How this tends the pool (one plain line linking actions to the creature). That last line is the most important part.
 
@@ -412,7 +412,7 @@ The planner works if Beth is still using it in April. The 2025 monthly ritual la
 
 ## Built December 18: activities and vitality (redesign phase 2)
 
-Care is the only thing that moves the water. Each pillar's hidden vitality rises with a logged activity or a tending gesture and fades by half in about eight days, to a floor. Four looks: thriving, steady (the designed pool), resting, dormant. One activity from the floor reaches steady, and the creature gets its water and color back in about three seconds. Small day replaces the tide control. The check-in asks "Did any of these happen today?" and does the sorting. No number is shown anywhere.
+Care moves the water, and so does the wave when a new week's anchors drop. Each pillar's hidden vitality rises with a logged activity or a tending gesture and fades by half in about eight days, to a floor. Four looks: thriving, steady (the designed pool), resting, dormant. One activity from the floor reaches steady, and the creature gets its water and color back in about three seconds. Small day replaces the tide control. The check-in asks "Did any of these happen today?" and does the sorting. No number is shown anywhere.
 
 ## Built December 18: pillar panels (redesign phase 3)
 

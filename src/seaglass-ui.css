@@ -41,7 +41,7 @@ body .anchor button.a-go:hover{background:var(--t-hover)}
 body .anchor .alast{padding-left:6px;padding-right:6px}
 body .anchor .lab{margin-left:6px}
 /* the anchor quoted inside a panel or ritual: a line in the creature's color, not a box */
-body .p-anchor,body .r-paper{background:none;box-shadow:none;border-radius:0;border-left:2px solid color-mix(in srgb,var(--c,var(--seafoam)) 70%,transparent);padding:2px 0 2px 12px}
+body .p-anchor,body .r-paper{background:none;box-shadow:none;border-radius:0;padding:2px 0}
 /* the header rows of rituals and the Sunday sheet sit on the glass with a hairline under them */
 body .rstrip .r-head,body #sd-sheet .sd-headtile{border-bottom:1px solid var(--glass-hairline);border-radius:0;padding-bottom:var(--space-2)}
 

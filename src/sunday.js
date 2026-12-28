@@ -300,6 +300,9 @@ async function drop() {
     sunday: { last: R.last, rest: R.rest || [], moved: g.moved.map(m => ({ p: m.pillar, line: m.line })), took: JSON.stringify(g) === guess0 ? 'asis' : 'edited', from, step: null, draft: null } });
   if (!ok) return offer();
   st().finish(D(), 'anchor');
+  // the tide comes in first: last week is washed off and the pool is full, then the anchor goes down into it
+  const day = D(); look(null); if (!RM()) { head('In comes the tide.', 'Last week washes out.'); await sleep(450); if (!live(id)) return sc().fill(day); }
+  await sc().wave(); if (!live(id)) return;
   document.body.classList.add('sd-floats'); head(g.headline, `Down it goes, beside the ${low(k)}.`);
   look(k); await sleep(1200); if (!live(id)) return;
   const rest = restPoint(k), still = RM();

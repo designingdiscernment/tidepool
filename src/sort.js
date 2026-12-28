@@ -58,7 +58,7 @@ export function likely(store, date, skip = [], n = 7) {
   const C = all.map((x, i) => {
     const l = x.t.toLowerCase(), was = past.filter(e => e.t.toLowerCase() === l), same = was.filter(e => new Date(e.d + 'T12:00').getDay() === date.getDay()).length;
     if ((!(planned ? x.plan : x.list) && was.length < 2) || skip.some(t => has(t, x.t))) return null;
-    let s = Math.min(3, was.length * .5) + Math.min(1.5, same * .5) + Math.max(...x.ps.map(p => RANK[V[p].look] ?? 0));
+    let s = Math.min(3, was.length * .5) + Math.min(1.5, same * .5) + Math.max(...x.ps.map(p => RANK[V[p].own] ?? 0));
     if (x.r) { const [p, j] = x.r, w = monday ? null : (rh[p] = rh[p] || store.rhythm(p, y))[j]; s += !w || !w.n || w.did < w.n ? 1.5 : -1; }
     return { x, s, i };
   }).filter(Boolean).sort((a, b) => b.s - a.s || a.i - b.i);

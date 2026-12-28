@@ -57,29 +57,34 @@ const HALF_LIFE = 8.5, FADE = Math.pow(.5, 1 / HALF_LIFE), FADE_MONTH = Math.pow
 const lookOf = v => v >= .7 ? 'thriving' : v >= .3 ? 'steady' : v >= .14 ? 'resting' : 'dormant';
 // The water each look asks for. The pool's level is the average across all six pillars over the last four days, so it shifts over days, not taps.
 export const WATER = { thriving: .74, steady: .60, resting: .44, dormant: .30 };
+const FRESH = .5;   // where a wave leaves a pillar that was lower: steady, and it fades from there like any other day
 const CARE = ['tend', 'act'];
 const FORCE = new URLSearchParams(location.search).get('looks');   // ?looks=steady holds every pillar at one look (for the reference frame)
 
 /** Walk the days from the pool's start to s. A gesture counts once a day; each logged activity counts.
-    Returns looks, last care, the water level, and each pillar's finished rests (drifts): [{ from, to }]. */
+    A wave (days[d].refill, set when the week's anchors drop) lifts the water and the looks, but it is not care: v is what she
+    gave, f is what the pool shows. Last care and rests come from v, so the record never says she tended something she didn't.
+    look is what the pool shows; own is the same without the waves, for anything that decides what needs her.
+    Returns looks, last care, the water level, whether the wave came today (full), and each pillar's finished rests (drifts): [{ from, to }]. */
 function walk(s) {
   const care = {}; let first = data.born || s;
   for (const e of data.entries) if (CARE.includes(e.k) && e.d <= s) { const c = care[e.d] = care[e.d] || {}, q = c[e.p] = c[e.p] || [0, 0]; q[e.k === 'act' ? 1 : 0]++; if (e.d < first) first = e.d; }
-  const v = {}, last = {}, lv = [], open = {}, drifts = {}, fade = {}; for (const p of PILLARS) { v[p] = START; drifts[p] = []; fade[p] = data.plan?.[p]?.cadence === 'month' ? FADE_MONTH : FADE; }
+  const v = {}, f = {}, last = {}, lv = [], open = {}, drifts = {}, fade = {}; for (const p of PILLARS) { v[p] = f[p] = START; drifts[p] = []; fade[p] = data.plan?.[p]?.cadence === 'month' ? FADE_MONTH : FADE; }
   for (let d = parse(first); ; d.setDate(d.getDate() + 1)) {
-    const k = iso(d); if (k > s) break; const c = care[k] || {}, small = !!data.days[k]?.small; let sum = 0;
+    const k = iso(d); if (k > s) break; const c = care[k] || {}, small = !!data.days[k]?.small, refill = !!data.days[k]?.refill; let sum = 0;
     for (const p of PILLARS) {
       const n = c[p] ? Math.max(1, c[p][1]) : 0;
-      if (n) { if (open[p]) { drifts[p].push({ from: open[p], to: k }); open[p] = null; } v[p] = Math.min(1, v[p] + GAIN + .1 * Math.min(2, n - 1)); last[p] = k; }
-      else if (!small && k !== first) { v[p] = Math.max(FLOOR, v[p] * fade[p]); if (!open[p] && last[p] && v[p] < .3) open[p] = last[p]; }
-      sum += WATER[lookOf(v[p])];
+      if (n) { if (open[p]) { drifts[p].push({ from: open[p], to: k }); open[p] = null; } const up = GAIN + .1 * Math.min(2, n - 1); v[p] = Math.min(1, v[p] + up); f[p] = Math.min(1, f[p] + up); last[p] = k; }
+      else if (!small && k !== first) { v[p] = Math.max(FLOOR, v[p] * fade[p]); f[p] = Math.max(FLOOR, f[p] * fade[p]); if (!open[p] && last[p] && v[p] < .3) open[p] = last[p]; }
+      if (refill) f[p] = Math.max(f[p], FRESH);
+      sum += WATER[lookOf(f[p])];
     }
-    lv.push(sum / PILLARS.length); if (lv.length > 4) lv.shift();
+    if (refill) lv.length = 0; lv.push(refill ? WATER.thriving : sum / PILLARS.length); if (lv.length > 4) lv.shift();
   }
-  const out = { p: {}, drifts, level: lv.length ? lv.reduce((a, b) => a + b, 0) / lv.length : WATER.steady };
+  const out = { p: {}, drifts, full: !!data.days[s]?.refill && !(FORCE in WATER), level: lv.length ? lv.reduce((a, b) => a + b, 0) / lv.length : WATER.steady };
   for (const p of PILLARS) {
-    const look = FORCE in WATER ? FORCE : lookOf(v[p]), l = last[p] || null, n = l ? ago(l, s) : null;
-    out.p[p] = { look, rest: !!data.plan?.[p]?.rest, last: l, today: l === s, since: l === null ? '' : n === 0 ? 'today' : n === 1 ? 'yesterday' : n < 7 ? DAYN[parse(l).getDay()] : longDay(l) };
+    const look = FORCE in WATER ? FORCE : lookOf(f[p]), l = last[p] || null, n = l ? ago(l, s) : null;
+    out.p[p] = { look, own: FORCE in WATER ? FORCE : lookOf(v[p]), rest: !!data.plan?.[p]?.rest, last: l, today: l === s, since: l === null ? '' : n === 0 ? 'today' : n === 1 ? 'yesterday' : n < 7 ? DAYN[parse(l).getDay()] : longDay(l) };
   }
   if (FORCE in WATER) out.level = WATER[FORCE];
   return out;
@@ -262,7 +267,9 @@ export const store = {
     return { tide: data.days[s]?.tide ?? 1, st, anchor: A ? { text: A.t, small: A.s || A.t, head: headOf(wk, A), done: !!(fin(A) && fin(A) <= s) } : null };
   },
   /** Care on a given date: each pillar's look and when it was last cared for, and the pool's water level. No numbers leave here except the level. */
-  vital(date) { const w = walk(at(date)); return { p: w.p, level: w.level }; },
+  vital(date) { const w = walk(at(date)); return { p: w.p, level: w.level, full: w.full }; },
+  /** The wave came in: the pool is full today, whatever last week looked like. Adds no trace and no care. */
+  refill(date) { const s = at(date), d = data.days[s] = data.days[s] || {}; if (d.refill) return; d.refill = true; persist(); emit(); },
   /** The activity list: hers once she edits it, the defaults until then. */
   activities() { return data.activities || DEFAULT_ACTIVITIES; },
   /** Log an activity for the day. It feeds each of its pillars. Returns the pillars it fed (none if it was already logged today). */
@@ -364,7 +371,7 @@ export const store = {
     for (const r of W.drifts[p]) traces.push({ d: r.to, kind: 'Came back', t: `Back after resting since ${longDay(r.from)}.`, drift: true });
     traces.sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : 0);
     const ever = new Set(data.entries.filter(e => e.k === 'act' && e.d <= s).map(e => e.a));
-    return { look: V.look, since: V.since, today: V.today, back: W.drifts[p].some(r => r.to === s), small, action, others, week, compass: latest(p, 'compass', s)?.t || '', next: week.next, linked,
+    return { look: V.look, own: V.own, since: V.since, today: V.today, back: W.drifts[p].some(r => r.to === s), small, action, others, week, compass: latest(p, 'compass', s)?.t || '', next: week.next, linked,
       traces: traces.slice(0, 80), seeds: acts.filter(a => !ever.has(a.id)).map(a => a.name) };
   },
 

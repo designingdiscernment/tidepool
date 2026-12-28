@@ -44,7 +44,7 @@ What "Download my data" writes, and what "Restore from a file" (under "Manage my
 | `stage` | My voice: an idea moved to a stage | the idea | `Seed`, `Draft`, `Edit` or `Out` |
 | `step` | Home and harbor: a move step changed status | the step | `Later`, `Next`, `Now` or `Done` |
 
-`days` holds the tide per day (0 low, 1 mid, 2 high) and `check: true` once that day's tide check is done. `weeks` is keyed by the Monday.
+`days` holds the tide per day (0 low, 1 mid, 2 high) and `check: true` once that day's tide check is done. `refill: true` marks a day the wave filled the pool: it lifts the water and the looks and is not care. `weeks` is keyed by the Monday.
 
 ### A week: the anchor plus two
 
