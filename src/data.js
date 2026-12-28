@@ -232,6 +232,12 @@ export const store = {
   get sync() { return syncState; },
   /** Entries an earlier version left in this browser and that haven't been added to the pool: { from, to } (dates) or null. */
   old() { if (DEMO || moved) return null; const o = readOld(); if (!hasContent(o)) return null; const d = o.entries.map(e => e.d).concat(Object.keys(o.days)).sort(); return { from: d[0], to: d[d.length - 1] }; },
+  /** What those entries say, oldest first, so she can read them before deciding: [{ d, t, ps }]. */
+  oldLines() {
+    const o = readOld(), acts = [...((o && o.activities) || []), ...DEFAULT_ACTIVITIES], m = new Map(); if (!hasContent(o)) return [];
+    for (const e of o.entries) { const t = e.t || (acts.find(a => a.id === e.a) || {}).name || (e.k === 'tend' ? 'Tended' : ''); if (!t) continue; const k = e.d + '|' + t, x = m.get(k); if (x) { if (!x.ps.includes(e.p)) x.ps.push(e.p); } else m.set(k, { d: e.d, t, ps: [e.p] }); }
+    return [...m.values()].sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
+  },
   /** Add them: entries get new ids and join the list; a day or week the pool already has keeps the pool's version. */
   async moveOld() {
     const o = readOld(); if (!hasContent(o) || !local) return false;

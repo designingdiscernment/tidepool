@@ -6,7 +6,7 @@ Words and dates only. Nothing in this format counts, scores or streaks.
 
 ## Full backup
 
-What "Download my data" writes, and what "Load from a file" accepts to replace everything on a device.
+What "Download my data" writes, and what "Restore from a file" (under "Manage my data") accepts to replace everything on a device.
 
 ```json
 {
@@ -82,7 +82,7 @@ In the pool's `weeks` table the anchor is the `anchor` column and everything els
 
 ## Week plan (from the weekly-reset skill)
 
-The one door for a guest. "Load from a file" adds the workouts to Strong body and never adds the same workout twice (same date and title). Everything else stays as it is, and the app works the same with no plan loaded.
+The one door for a guest. "Restore from a file" adds the workouts to Strong body and never adds the same workout twice (same date and title). Everything else stays as it is, and the app works the same with no plan loaded.
 
 ```json
 {

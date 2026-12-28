@@ -91,7 +91,7 @@ A second anchor gets the same treatment: "One main anchor a week. Should this re
 
 **Job:** Show what a file will change before it changes anything.
 
-**Where:** The data menu, after "Load from a file". A glass card in the left column, or a bottom sheet on phones.
+**Where:** The data menu, under "Manage my data", after "Restore from a file". A glass card in the left column, or a bottom sheet on phones.
 
 **Anatomy by file:**
 - **Week plan:** the week's dates, a row per day with its actions as creature marks and words, the anchor on paper, the focus pillars, and what's left out.

@@ -182,8 +182,8 @@ Version 2 files (two anchors) still load. The first anchor becomes the anchor, a
 
 On the first signed-in open of a device that has `tidepool.v1` or `tidepool.v2` in `localStorage`:
 
-1. Show what's there in one line: "This browser has entries from January 3 to January 9."
-2. Offer "Add them to my pool". It merges by id, giving old entries new ids first.
+1. In the data menu, under "Manage my data", list what's there so Beth can read it before deciding.
+2. Offer "Add to my pool" or "Discard". Adding merges by id, giving old entries new ids first.
 3. Keep the old `localStorage` until Beth deletes it from the data menu.
 
 ## The demo
