@@ -39,7 +39,7 @@ Beth tested the build and changed direction. Where this section and a later one 
 
 **Pillar panels answer, in order:** Today (one concrete action, one tap to mark it done), This week (the marker, what has happened, and the pillar's anchor in full), Toward (the 2027 compass), History (traces, drifts shown gently, seeds not started yet), and How this tends the pool (one plain line linking actions to the creature). That last line is the most important part.
 
-**The app does the sorting.** Each pillar has a short list of named activities, set once. Check-ins ask "Did any of these happen today?" and route each activity to its pillar; one activity can feed two. Free text gets a suggested pillar by keyword, confirmed in one tap. Ritual prompts name the creature and offer real choices. Every answer tends the pool on the spot.
+**The app does the sorting.** Each pillar has a short list of named activities, set once. What she leaves is a trace, in her own words or by one tap, and a trace can tend any number of the six. Her words light the pillars they point at, and she can change any of them (see "Traces and the check-in"). Ritual prompts name the creature and offer real choices. Every answer tends the pool on the spot.
 
 **Tending is a cozy caretaker game.** Each pillar has a hidden vitality that rises with activities and fades by about half over 7 to 10 days, with a floor. Four looks: thriving, steady (today's look), resting, dormant. The water level is care across all six pillars, smoothed over days. One activity revives a creature in two or three seconds. No numbers anywhere. The manual tide control retires; a "Small day" toggle in the title zone shrinks the day and pauses decay.
 
@@ -91,7 +91,7 @@ Four rituals run the planner, plus a tide turn each quarter. Each ritual asks qu
 
 | Ritual | When | Time | What Beth does | What it leaves behind |
 | --- | --- | --- | --- | --- |
-| **Tide check** | Any time after the calm hour | Under 1 min | Picks her energy, taps up to three pillars if something is worth recording, and moves on. A day with no tap is fine. | A pool that shows the week so far |
+| **Tide check** | Any time after the calm hour | Under 1 min | Leaves one trace or several, in a sentence or a tap, then taps Done for today. A day with no trace is fine. | A pool that shows the week so far |
 | **Set the anchor** | Sunday, 9 AM | 20 min, plus the existing money ritual | Reads last week back. Picks one main anchor and its smallest version, the one to three pillars that deserve attention, and what she’s deliberately leaving out. | A week plan sized to real energy |
 | **Drift check** | Wednesday | 3 min | Answers what’s moving, what’s drifting (avoided, or planned too big), and what one change she’ll make before Sunday | One change: reschedule, shrink, ask for help, make a direct ask, or drop it |
 | **Full moon** | Last Sunday of the month | 45 min | For each pillar: what’s becoming more true, what’s in the way, and keep, shift or let go | A one-page month and next month's theme |
@@ -121,7 +121,7 @@ Beth drags the waterline to low, middle or high. The plan resizes to match.
 
 ### Prompts, mostly in Beth's own words
 
-- **Daily tide check:** "How much energy today?" Then up to three taps, and one optional line.
+- **Daily tide check:** "What did you tend today?" A sentence, or a tap on one of seven likely rows. As many as she likes.
 - **Sunday:** "What has to move this week for the week to feel worthwhile? Which one to three pillars deserve attention? What's the smallest version of the anchor, and what am I deliberately leaving out?"
 - **Wednesday:** "What's moving? What's drifting because I’m avoiding it, or because the plan was too big? What one change will I make before Sunday?" Drift is information. It never gets a guilt speech.
 - **Weekly, per pillar:** the weekly prompt in the pillar table above. Only pillars Beth picked on Sunday ask theirs.
@@ -151,7 +151,8 @@ Every ritual question is a prompt space: one question, one answer, typed or spok
 | Moment | iPhone, from the home screen | Laptop |
 | --- | --- | --- |
 | A ritual opens | A bottom sheet, one prompt at a time. The keyboard waits for a tap on the field, so it never jumps up uninvited. | A glass card in the left column. The field takes focus, and Tab moves through chips, field and buttons. |
-| Typing | The sheet keeps the line being typed above the keyboard. Return makes a new line. | Return makes a new line. Command-Return goes to the next prompt. |
+| Leaving a trace | The arrow, or Return, sends it. The arrow sits at the bottom right of the box and never moves. | The same. Shift-Return makes a new line. |
+| Typing a longer answer | The sheet keeps the line being typed above the keyboard. Return makes a new line. | Return makes a new line. Command-Return goes to the next prompt. |
 | Speaking | The speak button tries the browser’s speech recognition first. If it’s missing or stalls, it falls back to the iPhone keyboard’s own mic, with the hint “Tap the mic on your keyboard”. | The speak button uses the browser’s speech recognition. Words appear in `ink-faint` while being heard and settle into `ink` when final. |
 | Stopping | Tap the button again, or pause for two seconds. | The same, or Escape. |
 | Saving | Every change saves to the device within half a second, then to the backend when there’s a signal. | The same. |
@@ -197,7 +198,7 @@ Every panel follows the same order:
 1. **Pillar name and state**, such as “Strong body, settled”
 2. **The 2027 compass:** one sentence Beth writes once and can change any time
 3. **This week,** in words: “Two sessions, Monday and Thursday,” never “2 of 3”
-4. **Traces,** newest first: saved lines, Wednesday notes, full moon answers
+4. **Traces,** newest first: what she left for it, Wednesday notes, full moon answers
 5. **One small next step,** which she can edit
 6. **Linked items** that are specific to the pillar
 
@@ -436,3 +437,32 @@ What it added, in four steps (all built December 27 and 28, none needing a datab
 Rules kept from before: nothing dies, decline is gentle, the app does the sorting, the pool at rest does not change, and every gesture has a plain button.
 
 Not built: a year-end reflection and next-year planning, comparing two ranges side by side, logging while previewing a past day (the Week view's "Add something to a day" covers the week shown), status lines that quote a count, and the `suggest-week` function.
+
+## Traces and the check-in, December 28
+
+Beth tried the first sentence box and sent notes. What she said, and what changed.
+
+**Two words, two meanings.**
+
+- **A trace** is one thing she did, in her words or by a tap. It is the unit everything else reads: the pool, the pillars, the calendars. The word is the same everywhere (home, the + menu, pillars, Week, Month, Year, History) so she can find it later.
+- **A check-in** is the day. It holds as many traces as she likes and ends when she taps **Done for today**. Leaving a trace never ends it. Closing the box only means she'll come back.
+
+| Her note | What it does now |
+| --- | --- |
+| The buttons fell off their line when the text wrapped | The box is a composer: words on top, and a bar under them that never moves, with the mic and an arrow |
+| Her sentence repeated below as a duplicate, and nothing said how to finish | Her line is never repeated while she writes. The arrow sends it: asleep when the box is empty, lit in the pillar's color when it can go, a check for a moment once the trace is left |
+| Call it a trace | Done throughout |
+| One trace should reach several of the six | While she writes, the six show as switches under the box. The ones her words point at are already on, and any number can be. If none is on, the arrow asks "Who does this trace tend?" |
+| She wanted to add more after one sentence | The box clears and stays ready: "Trace left. Add another, or tap Done for today." |
+| Make a trace and a check-in feel different | "Traces today" lists what she left. "Finished adding? Done for today" is its own row. Home then reads "Checked in for today." with the pillars by name |
+| Days with traces should be brighter looking back | A day with a trace is plainly lit in Month, Year, History and each pillar's calendar, and brighter the more traces it holds. A day without stays faint. Pointing at a day quotes its traces |
+| Remind her of the pillar with the creature | The pair shows together wherever she chooses or reads back a trace, and in the rituals: "Body, Sea palm" |
+| Connect the states | Turning a pillar on names its creature on the pool while she writes. A trace arrives in its creature's color and that creature moves |
+
+**A trace can be changed.** Tapping one opens the six again. Its check takes it back, with "Put it back" beside the message.
+
+**One sentence is one trace.** An earlier version cut a sentence into several. That is what read as a duplicate, so her words now stay whole.
+
+**Pairing the names is for the habit-building phase.** Beth expects to stop needing it. When she says so, the reminders can come down to the creature's mark alone. Everything reads the pair from one place (`src/marks.js`).
+
+Not built: putting a rambling spoken day into tidier words. That needs the paused server function.

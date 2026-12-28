@@ -479,7 +479,7 @@ export const store = {
     const milestones = []; for (const p of PILLARS) for (const m of this.plan(p, upto).milestones) if (m.d && m.d >= a && m.d <= b) milestones.push({ p, d: m.d, t: m.t });
     milestones.sort((x, y) => x.d < y.d ? -1 : 1);
     const per = {}; for (const p of PILLARS) { let n = 0; for (const d in days) n += days[d][p] || 0; per[p] = { days: fed[p].size, touches: n }; }
-    return { from: a, to: b, days, per, weeks, rhythms, lines, milestones, shared: eventsIn(a, b).filter(e => e.ps.length > 1).length };
+    return { from: a, to: b, days, per, weeks, rhythms, lines, milestones, shared: eventsIn(a, b).filter(e => e.ps.length > 1).length, traces: eventsIn(a, b).map(({ d, t, ps }) => ({ d, t, ps })) };
   },
   // ---------- looking ahead: what she plans and assumes, kept apart from what happened ----------
   /** True while nothing has been written at all: a brand-new pool. */

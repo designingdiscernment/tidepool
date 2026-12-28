@@ -7,6 +7,9 @@
 import { clock } from './time.js';
 import { markSrc } from './marks.js';
 import { fieldHTML, wireFields, stopSpeaking } from './speak.js';
+import { picks } from './marks.js';
+import { guessAll } from './sort.js';
+import { names as shorts } from './tend.js';
 
 const KEYS = ['lead', 'body', 'voice', 'wealth', 'play', 'home'];
 const DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'], DAYL = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -67,7 +70,7 @@ function weekPart() {
     ${mid || (now && pri && !W.ahead) ? `<h3 class="wk-h">Midweek</h3>${mid ? `<ul class="wk-mid">${mid}</ul>` : '<p class="wk-none">A two-minute look at what is moving and what has drifted.</p>'}` : ''}
     ${now && pri && !W.ahead ? `<button type="button" class="wk-act wk-drift">${mid ? 'Check the line again' : 'Check the line'}</button>` : ''}
     ${sixPart()}
-    ${W.ahead ? '' : `<h3 class="wk-h">What you tended</h3>${days || `<p class="wk-none">Nothing written down${now ? ' yet' : ''}.</p>`}`}
+    ${W.ahead ? '' : `<h3 class="wk-h">Traces</h3>${days || `<p class="wk-none">No traces${now ? ' yet' : ''}.</p>`}`}
     ${add}` };
   function sixPart() { return `<h3 class="wk-h">All six, day by day</h3>
     <div class="wk-dayrow" aria-hidden="true"><span></span><span class="wk-dots">${DAYS.map((d, i) => `<i class="${i === W.todayIx ? 'now' : ''}">${d}</i>`).join('')}</span></div>
@@ -78,13 +81,13 @@ function weekPart() {
 // Writing into the past is always a deliberate act: she picks the day, and the form says which day it will save to.
 let adding = null;   // { d, text, ps }
 function addForm(W) {
-  if (!adding) return '<button type="button" class="wk-act wk-add">Add something to a day</button>';
+  if (!adding) return '<button type="button" class="wk-act wk-add">Leave a trace on a day</button>';
   const days = W.days.filter((d, i) => i <= W.todayIx || W.todayIx < 0);
   return `<form class="wk-form" novalidate><p class="wk-lab" id="wk-dl">Which day?</p><div class="lb-chips" role="group" aria-labelledby="wk-dl">${days.map(d => `<button type="button" data-day="${d}" aria-pressed="${adding.d === d}">${dayOf(d).slice(0, 3)}</button>`).join('')}</div>
-    <label class="wk-lab" for="wk-t">What did you do?</label>${fieldHTML('wk-t', 'Say it or type it. A line is enough.', adding.text)}
-    <p class="wk-lab" id="wk-pl">Which pillars did it tend?</p><div class="wk-marks" role="group" aria-labelledby="wk-pl">${KEYS.map(k => `<button type="button" data-p="${k}" data-pick="${k}" aria-pressed="${adding.ps.includes(k)}" aria-label="${esc(api.names[k])}" title="${esc(api.names[k])}">${img(k, 20)}</button>`).join('')}</div>
-    <p class="wk-cap" aria-live="polite">${adding.say ? esc(adding.say) + ' ' : ''}Saving to ${dayOf(adding.d)}, ${fmt(adding.d)}.</p>
-    <div class="wk-frow"><button type="button" class="wk-act wk-addno">Cancel</button><button type="button" class="wk-main wk-addok">Save it</button></div></form>`;
+    <label class="wk-lab" for="wk-t">What did you do?</label>${fieldHTML('wk-t', 'Say it or type it', adding.text, '', { cls: 'wk-addok', say: 'For ' + dayOf(adding.d) })}
+    <p class="wk-lab" id="wk-pl">Which pillars did it tend?</p><div class="six-picks" role="group" aria-labelledby="wk-pl">${picks(adding.ps, 'pick')}</div>
+    <p class="wk-cap" aria-live="polite">${adding.say ? esc(adding.say) + ' ' : ''}The trace goes on ${dayOf(adding.d)}, ${fmt(adding.d)}.</p>
+    <div class="wk-frow"><button type="button" class="wk-act wk-addno">Cancel</button></div></form>`;
 }
 
 // ---------- Month, Year, History: one range of days read back ----------
@@ -127,11 +130,11 @@ const phone = () => document.body.dataset.layout === 'phone';
 /** Statements the records support, and nothing more. No reasons are offered for any of them. */
 function insights(R) {
   const out = [], logged = Object.keys(R.days).length;
-  if (logged < 3) return ['Not much is written down for this stretch, so there is little to read from it.'];
+  if (logged < 3) return ['There are only a few traces in this stretch, so there is little to read from it.'];
   const rh = [];
   for (const k of KEYS) for (const r of R.rhythms[k]) { const whole = r.weeks.filter(w => w.whole); if (whole.length >= 3) rh.push({ t: r.t, n: whole.filter(w => w.did > 0).length, of: whole.length }); }
   rh.filter(x => x.n > 0).sort((a, b) => b.n / b.of - a.n / a.of).slice(0, 2).forEach(x => out.push(`${x.t}: logged in ${x.n} of ${plural(x.of, 'week')}.`));
-  if (R.shared > 0) out.push(`${R.shared === 1 ? 'One thing' : R.shared + ' things'} you logged tended more than one pillar.`);
+  if (R.shared > 0) out.push(`${R.shared === 1 ? 'One trace' : R.shared + ' traces'} tended more than one pillar.`);
   const ends = R.weeks.flatMap(w => w.priorities.map(x => x.end)), later = ends.filter(e => e === 'later').length;
   if (later) out.push(`You set ${later === 1 ? 'one priority' : later + ' priorities'} down on purpose.`);
   return out;
@@ -143,10 +146,10 @@ function rangePart() {
   // all six, each on its own row and its own scale of days (a day either has something written for a pillar or it does not)
   // one strip per pillar, read like the calendar: the deeper the color, the more days with something written
   const step = { day: [1], week: [1, 2, 3, 5], month: [1, 5, 10, 15] }[B.unit], deep = n => { let l = 0; step.forEach((v, i) => { if (n >= v) l = i + 1; }); return B.unit === 'day' && l ? 4 : l; };
-  const six = KEYS.map(k => `<div class="lb-row" data-p="${k}"><button type="button" class="wk-row lb-name" data-p="${k}" aria-label="${esc(N[k])}: something written on ${plural(R.per[k].days, 'day')}. See it on its own"><span class="wk-id">${img(k, 18)}<b>${esc(N[k])}</b></span></button><span class="lb-strip" style="--n:${B.list.length}">${B.list.map(b => { const n = fedIn(R, k, b); return `<i class="c${deep(n)}" data-tip="${esc(N[k])}, ${esc(b.long)}: ${B.unit === 'day' ? (n ? 'something written' : 'nothing written') : 'written on ' + plural(n, 'day')}"></i>`; }).join('')}</span><em>${plural(R.per[k].days, 'day')}</em></div>`).join('');
+  const six = KEYS.map(k => `<div class="lb-row" data-p="${k}"><button type="button" class="wk-row lb-name" data-p="${k}" aria-label="${esc(N[k])}: traces on ${plural(R.per[k].days, 'day')}. See it on its own"><span class="wk-id">${img(k, 18)}<b>${esc(N[k])}</b></span></button><span class="lb-strip" style="--n:${B.list.length}">${B.list.map(b => { const n = fedIn(R, k, b); return `<i class="c${deep(n)}" data-tip="${esc(N[k])}, ${esc(b.long)}: ${B.unit === 'day' ? (n ? 'a trace' : 'no traces') : 'traces on ' + plural(n, 'day')}"></i>`; }).join('')}</span><em>${plural(R.per[k].days, 'day')}</em></div>`).join('');
   const sixK = B.unit === 'day' ? '' : `<p class="lb-key" aria-hidden="true"><span><i class="c0"></i>None</span>${step.map((v, i) => `<span><i class="c${i + 1}"></i>${i === step.length - 1 ? `${v} or more` : step[i + 1] - 1 === v ? v : `${v} to ${step[i + 1] - 1}`}</span>`).join('')}<span>days a ${unit}</span></p>`;
   const axis = `<div class="lb-row lb-axis" aria-hidden="true"><span></span><span class="lb-strip" style="--n:${B.list.length}">${B.list.map((b, i) => `<i>${B.list.length > 16 && i % 2 ? '' : b.label}</i>`).join('')}</span><em></em></div>`;
-  const sixT = `<ul>${KEYS.map(k => `<li>${esc(N[k])}: something written on ${plural(R.per[k].days, 'day')}.</li>`).join('')}</ul>`;
+  const sixT = `<ul>${KEYS.map(k => `<li>${esc(N[k])}: traces on ${plural(R.per[k].days, 'day')}.</li>`).join('')}</ul>`;
   // the rhythms she set, week by week
   const rh = KEYS.flatMap(k => R.rhythms[k].map(r => ({ k, r, whole: r.weeks.filter(w => w.whole) }))).filter(x => x.whole.length);
   const rhythm = rh.length ? block('Against the rhythm you set', 'Each mark is one whole week: filled when the week reached it, half when it was touched.',
@@ -158,13 +161,14 @@ function rangePart() {
     `<div class="lb-anch">${wks.map(w => `<span class="lb-wk"><span>${w.priorities.map(x => `<i class="e-${x.end}"${x.p ? ` data-p="${x.p}"` : ''} data-tip="Week of ${fmt(w.week)}: ${esc(x.text)}. ${END[x.end]}."></i>`).join('')}</span><small>${parse(w.week).getDate()}</small></span>`).join('')}</div>
      <p class="lb-key" aria-hidden="true"><span><i class="e-done"></i>Done</span><span><i class="e-partly"></i>Partly</span><span><i class="e-later"></i>Set down</span><span><i class="e-gone"></i>Let go</span><span><i class="e-open"></i>Open</span></p>`,
     `<ul>${wks.slice().reverse().map(w => `<li>Week of ${fmt(w.week)}: ${w.priorities.map(x => `${esc(x.text)} (${END[x.end].toLowerCase()})`).join('; ')}.${w.rest.length ? ` Left out on purpose: ${w.rest.map(k => esc(N[k])).join(', ')}.` : ''}</li>`).join('')}</ul>`) : '';
-  // the calendar: how many of the six have something written each day, one hue from faint to full
-  const lvl = d => { const n = R.days[d] ? Object.keys(R.days[d]).length : 0; return n ? (n <= 1 ? 1 : n <= 3 ? 2 : 3) : 0; };
-  const tip = d => { const n = R.days[d] ? Object.keys(R.days[d]) : []; return `${dayOf(d)}, ${fmt(d)}: ${n.length ? n.map(k => N[k]).join(', ') : 'nothing written'}`; };
+  // the calendar: a day with a trace is bright against a day without, and brighter the more traces it holds
+  const left = {}; for (const t of R.traces) (left[t.d] = left[t.d] || []).push(t);
+  const lvl = d => { const n = (left[d] || []).length || (R.days[d] ? 1 : 0); return n ? (n === 1 ? 1 : n <= 3 ? 2 : 3) : 0; };
+  const tip = d => { const T = left[d] || [], n = R.days[d] ? KEYS.filter(k => k in R.days[d]) : []; return `${dayOf(d)}, ${fmt(d)}: ${T.length ? `${T.slice(0, 2).map(t => `“${t.t}”`).join(', ')}${T.length > 2 ? ` and ${T.length - 2} more` : ''}. For ${shorts(n)}.` : n.length ? `Tended ${shorts(n)}.` : 'no traces.'}`; };
   const start = plus(P.from, -((parse(P.from).getDay() + 6) % 7)); let cal = '';
   if (mode === 'month') { for (let d = start; d <= P.to; d = plus(d, 1)) cal += d < P.from ? '<i class="out"></i>' : `<i class="l${d > R.to ? 'x' : lvl(d)}" data-tip="${esc(tip(d))}">${parse(d).getDate()}</i>`; cal = `<div class="lb-cal month"><b>M</b><b>T</b><b>W</b><b>T</b><b>F</b><b>S</b><b>S</b>${cal}</div>`; }
   else { for (let d = start; d <= R.to; d = plus(d, 1)) cal += d < P.from ? '<i class="out"></i>' : `<i class="l${lvl(d)}" data-tip="${esc(tip(d))}"></i>`; cal = `<div class="lb-calwrap">${monthRow(start, P.from, R.to)}<div class="lb-cal">${cal}</div></div>`; }
-  const calT = `<ul>${B.list.map(b => { let n = 0; for (let d = b.from; d <= b.to; d = plus(d, 1)) if (R.days[d]) n++; return `<li>${esc(b.long)}: something written ${B.unit === 'day' ? (n ? '' : '(nothing)') : 'on ' + plural(n, 'day')}.</li>`; }).join('')}</ul>`;
+  const calT = `<ul>${B.list.map(b => { let n = 0; for (let d = b.from; d <= b.to; d = plus(d, 1)) if (R.days[d]) n++; return `<li>${esc(b.long)}: ${B.unit === 'day' ? (n ? 'traces' : 'no traces') : 'traces on ' + plural(n, 'day')}.</li>`; }).join('')}</ul>`;
   const ins = insights(R);
   // the saved monthly review, and the way into it
   let review = '';
@@ -180,15 +184,16 @@ function rangePart() {
   const bare = !Object.keys(R.days).length && !wks.length && !R.milestones.length && !R.lines.length, current = mode === 'history' ? P.to >= iso(clock.date) : !back;
   const chips = `${mode === 'history' ? `<div class="lb-chips lb-ranges" role="group" aria-label="Which stretch of time">${RANGES.map(([id, t]) => `<button type="button" data-range="${id}" aria-pressed="${rkey === id}">${t}</button>`).join('')}</div>
       ${rkey === 'custom' ? `<div class="lb-custom"><label>From<input type="date" class="wk-in" id="lb-from" value="${P.from}" max="${iso(clock.date)}"></label><label>To<input type="date" class="wk-in" id="lb-to" value="${P.to}" max="${iso(clock.date)}"></label></div>` : ''}` : ''}`;
-  if (bare) return { title: P.title, sub: P.sub, far: P.far, next: P.next, arrows: mode !== 'history', html: `${chips}<div class="wk-empty"><p class="wk-line">${current ? 'Nothing written here yet.' : 'Nothing was written in this stretch.'}</p>
-      <p class="wk-cap">${current ? 'Each line you write deepens a day on a calendar here, and shows which of the six it went to. Three or four days are enough to start seeing something.' : 'It may still have been full. Only what was written down shows here.'}</p>
-      ${current ? `<div class="lb-cal month lb-ghost" aria-hidden="true">${[0, 0, 1, 0, 2, 0, 0, 1, 0, 3, 0, 1, 0, 2].map(l => `<i class="l${l}"></i>`).join('')}</div><p class="wk-cap">An example, not your days.</p><button type="button" class="wk-main lb-first">Write the first line</button>` : ''}</div>${plans ? year : noPlan}` };
+  if (bare) return { title: P.title, sub: P.sub, far: P.far, next: P.next, arrows: mode !== 'history', html: `${chips}<div class="wk-empty"><p class="wk-line">${current ? 'No traces here yet.' : 'No traces in this stretch.'}</p>
+      <p class="wk-cap">${current ? 'Each trace brightens its day on a calendar here, and shows which of the six it tended. Three or four days are enough to start seeing something.' : 'It may still have been full. Only traces show here.'}</p>
+      ${current ? `<div class="lb-cal month lb-ghost" aria-hidden="true">${[0, 0, 1, 0, 2, 0, 0, 1, 0, 3, 0, 1, 0, 2].map(l => `<i class="l${l}"></i>`).join('')}</div><p class="wk-cap">An example, not your days.</p><button type="button" class="wk-main lb-first">Leave the first trace</button>` : ''}</div>${plans ? year : noPlan}` };
   const html = `${chips}
     <ul class="lb-ins">${ins.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
-    <p class="wk-cap">Only what was written down is here. A quiet stretch may just be unlogged.</p>
+    <p class="wk-cap">Only days with traces show here. A quiet stretch may just be unlogged.</p>
     ${plans ? year : noPlan}
-    ${block('The calendar', 'Each day is deeper the more of the six have something written.', cal + '<p class="lb-key" aria-hidden="true"><span><i class="l0"></i>Nothing written</span><span><i class="l1"></i>One</span><span><i class="l2"></i>Two or three</span><span><i class="l3"></i>Four or more</span></p>', calT, true)}
-    ${block(`Each of the six, by ${unit}`, B.unit === 'day' ? 'Filled on the days something was written for it.' : `The deeper the color, the more days that ${unit} had something written for it.`, `<div class="lb-six">${axis}${six}</div>${sixK}`, sixT, true)}
+    ${block('The calendar', 'Days with traces are lit. The more traces, the brighter the day.', cal + '<p class="lb-key" aria-hidden="true"><span><i class="l0"></i>No traces</span><span><i class="l1"></i>One</span><span><i class="l2"></i>Two or three</span><span><i class="l3"></i>Four or more</span></p>', calT, true)}
+    ${block(`Each of the six, by ${unit}`, B.unit === 'day' ? 'Lit on the days it has a trace.' : `The brighter the color, the more days that ${unit} left a trace for it.`, `<div class="lb-six">${axis}${six}</div>${sixK}`, sixT, true)}
+    ${R.traces.length ? `<section class="lb-sec"><h3 class="wk-h">Latest traces</h3><ul class="wk-mid">${R.traces.slice(-6).reverse().map(t => `<li><span class="wk-when">${dayOf(t.d)}, ${fmt(t.d)} · ${shorts(t.ps)}</span><span>${esc(t.t)}</span></li>`).join('')}</ul></section>` : ''}
     ${rhythm}${anch}
     ${R.milestones.length ? `<section class="lb-sec"><h3 class="wk-h">Milestones</h3><ol class="lb-miles">${R.milestones.map(m => `<li data-p="${m.p}"><span class="wk-when">${fmt(m.d)} · ${esc(N[m.p])}</span><span>${esc(m.t)}</span></li>`).join('')}</ol></section>` : ''}
     ${R.lines.length ? `<section class="lb-sec"><h3 class="wk-h">In your words</h3><ul class="wk-mid">${R.lines.slice(0, 6).map(l => `<li><span class="wk-when">${fmt(l.d)} · ${esc(N[l.p])} · ${l.kind}</span><span>${esc(l.t)}</span></li>`).join('')}</ul></section>` : ''}
@@ -209,7 +214,7 @@ function onePart() {
   const R = api.store.range(parse(P.from), parse(P.to), clock.date), T = began ? api.store.traces(k, parse(P.from), parse(to)) : [];
   const n = d => (R.days[d] && R.days[d][k]) || 0, lvl = d => { const x = n(d); return x ? (x === 1 ? 2 : x === 2 ? 3 : 4) : 0; };
   const grid = mode === 'week' || mode === 'month', start = plus(P.from, -((parse(P.from).getDay() + 6) % 7)); let cal = '';
-  for (let d = start; d <= (grid ? P.to : to); d = plus(d, 1)) cal += d < P.from ? '<i class="out"></i>' : `<i class="${d > to ? 'lx' : 'c' + lvl(d)}" data-tip="${dayOf(d)}, ${fmt(d)}: ${n(d) ? plural(n(d), 'thing') + ' written' : 'nothing written'}">${grid ? parse(d).getDate() : ''}</i>`;
+  for (let d = start; d <= (grid ? P.to : to); d = plus(d, 1)) cal += d < P.from ? '<i class="out"></i>' : `<i class="${d > to ? 'lx' : 'c' + lvl(d)}" data-tip="${dayOf(d)}, ${fmt(d)}: ${n(d) ? plural(n(d), 'trace') : 'no traces'}">${grid ? parse(d).getDate() : ''}</i>`;
   cal = grid ? `<div class="lb-cal month">${DAYS.map(x => `<b>${x}</b>`).join('')}${cal}</div>` : `<div class="lb-calwrap">${monthRow(start, P.from, to)}<div class="lb-cal">${cal}</div></div>`;
   const pri = R.weeks.flatMap(w => w.priorities.filter(x => x.p === k).map(x => ({ w: w.week, ...x }))).reverse();
   const li = x => `<li><span class="wk-when">${dayOf(x.d)}, ${fmt(x.d)}${x.kind ? ` · ${esc(x.kind)}` : ''}${x.ps && x.ps.length > 1 ? ` · with ${x.ps.filter(p => p !== k).map(p => esc(N[p])).join(', ')}` : ''}</span><span>${esc(x.t)}</span></li>`;
@@ -219,9 +224,9 @@ function onePart() {
     <button type="button" class="wk-act wk-all">${ARROW(-1)}<span>All six</span></button>
     <nav class="ah-six" aria-label="The same dates for another pillar">${KEYS.map(x => `<button type="button" data-swap="${x}" data-p="${x}" aria-current="${x === k}" aria-label="${esc(N[x])}" title="${esc(N[x])}">${img(x, 22)}</button>`).join('')}</nav>
     ${Y && Y.compass ? `<h3 class="wk-h">Where this is heading</h3><p class="wk-line">${esc(Y.compass)}</p>` : ''}
-    <section class="lb-sec lb-fold" data-p="${k}"><h3 class="wk-h">Days with something written</h3>${cal}<p class="lb-tip" aria-hidden="true"></p><p class="lb-key" aria-hidden="true"><span><i class="c0"></i>Nothing</span><span><i class="c2"></i>One thing</span><span><i class="c3"></i>Two</span><span><i class="c4"></i>Three or more</span></p></section>
+    <section class="lb-sec lb-fold" data-p="${k}"><h3 class="wk-h">Days with traces</h3>${cal}<p class="lb-tip" aria-hidden="true"></p><p class="lb-key" aria-hidden="true"><span><i class="c0"></i>None</span><span><i class="c2"></i>One trace</span><span><i class="c3"></i>Two</span><span><i class="c4"></i>Three or more</span></p></section>
     ${pri.length ? `<section class="lb-sec"><h3 class="wk-h">${mode === 'week' ? 'Its place in the week' : 'When it held a place in the week'}</h3><ul class="wk-mid">${pri.slice(0, 8).map(x => `<li><span class="wk-when">${mode === 'week' ? '' : `Week of ${fmt(x.w)} · `}${END[x.end]}</span><span>${esc(x.text)}</span></li>`).join('')}</ul></section>` : ''}
-    <section class="lb-sec"><h3 class="wk-h">What was written</h3>${T.length ? `<ul class="wk-mid">${T.slice(0, 12).map(li).join('')}</ul>${T.length > 12 ? `<details class="lb-table"><summary>Show ${T.length - 12} more</summary><ul class="wk-mid">${T.slice(12).map(li).join('')}</ul></details>` : ''}` : `<p class="wk-none">Nothing written for it ${when}${nowish ? ' yet' : ''}.</p>`}</section>
+    <section class="lb-sec"><h3 class="wk-h">Traces</h3>${T.length ? `<ul class="wk-mid">${T.slice(0, 12).map(li).join('')}</ul>${T.length > 12 ? `<details class="lb-table"><summary>Show ${T.length - 12} more</summary><ul class="wk-mid">${T.slice(12).map(li).join('')}</ul></details>` : ''}` : `<p class="wk-none">No traces for it ${when}${nowish ? ' yet' : ''}.</p>`}</section>
     <button type="button" class="wk-act" data-open="${k}">Go to ${esc(N[k])} today</button>` };
 }
 
@@ -319,6 +324,8 @@ function render(focus) {
   el.querySelectorAll('.lb-calwrap').forEach(c => { c.scrollLeft = c.scrollWidth; });   // a long calendar opens on its latest weeks
   scroller().scrollTop = top; rise();
   wireFields(el, () => { const b = el.querySelector('.wk-addok'); b && b.click(); });
+  // while she writes, the ones her words point at light up, until she chooses for herself
+  const wt = el.querySelector('#wk-t'); if (wt) wt.addEventListener('input', () => { if (!adding || adding.chose || one) return; adding.ps = guessAll(wt.value); el.querySelectorAll('.wk-form [data-pick]').forEach(b => b.setAttribute('aria-pressed', String(adding.ps.includes(b.dataset.pick)))); });
   if (focus) { const f = el.querySelector(focus); f && f.focus({ preventScroll: true }); }
 }
 /** Bring a form that just opened to just under the pinned header and tabs, so its field is in view and clear of a phone's keyboard. */
@@ -395,8 +402,8 @@ export function initWeek(a) {
     else if (b.matches('.wk-add')) { { const last = back ? plus(iso(base()), 6 - back * 7) : iso(clock.date); adding = { d: last, text: '', ps: one ? [one] : [] }; } render('#wk-t'); showForm(); }
     else if (b.matches('.wk-addno')) { stopSpeaking(); adding = null; render('.wk-add'); }
     else if (b.dataset.day) { keep(); adding.d = b.dataset.day; render(`[data-day="${adding.d}"]`); }
-    else if (b.dataset.pick) { keep(); const n = adding.ps.indexOf(b.dataset.pick); if (n < 0) adding.ps.push(b.dataset.pick); else adding.ps.splice(n, 1); render(`[data-pick="${b.dataset.pick}"]`); }
-    else if (b.matches('.wk-addok')) { keep(); const A = adding; if (!A.text.trim()) { A.say = 'Write a line first.'; return render('#wk-t'); } if (!A.ps.length) { A.say = 'Pick at least one creature.'; return render('[data-pick]'); } adding = null; api.store.touch(A.text, A.ps, parse(A.d)); if (A.d === iso(clock.date)) A.ps.forEach(k => api.revive && api.revive(k)); render('.wk-add'); }
+    else if (b.dataset.pick) { keep(); adding.chose = true; const n = adding.ps.indexOf(b.dataset.pick); if (n < 0) adding.ps.push(b.dataset.pick); else adding.ps.splice(n, 1); render(`[data-pick="${b.dataset.pick}"]`); }
+    else if (b.matches('.wk-addok')) { keep(); const A = adding; if (!A.text.trim()) { A.say = 'Write a line first.'; return render('#wk-t'); } if (!A.ps.length) { A.say = 'Pick at least one it tended.'; return render('[data-pick]'); } adding = null; api.store.touch(A.text, A.ps, parse(A.d)); if (A.d === iso(clock.date)) A.ps.forEach(k => api.revive && api.revive(k)); render('.wk-add'); }
   });
   el.addEventListener('change', e => { if (e.target.id === 'lb-from' || e.target.id === 'lb-to') { const f = el.querySelector('#lb-from').value, t = el.querySelector('#lb-to').value; if (f && t) { custom = f <= t ? [f, t] : [t, f]; render('#' + e.target.id); } } });
   // a chart mark under the pointer (or tapped) says what it is, in words, under its chart

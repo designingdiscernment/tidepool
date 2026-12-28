@@ -5,7 +5,7 @@
 // Everything it shows comes from the store; everything she answers is saved on the week as she goes, so it can
 // be left at any step and picked up. The pool is only borrowed: api.scene moves the camera and overrides looks
 // and the headline, and gives them all back when the scene closes.
-import { mark } from './marks.js';
+import { mark, pair } from './marks.js';
 import { suggestWeek, valid, tidy } from './suggest.js';
 import { fieldHTML, wireFields, stopSpeaking } from './speak.js';
 import { rituals } from './time.js';
@@ -154,7 +154,7 @@ async function lookBack(i, part) {
   if (part === 'drift') return drift(i);
   if (part === 'then') return then(i);
   const was = R.last[i] && R.last[i].result, pre = was || (L.done ? 'done' : null);
-  step({ name: 'look:' + i, ctx: `Last week · ${NAMES[L.p]}`, at: i, q: dot(L.text), sub: `No. ${L.rank}${L.rank === 1 ? ', your anchor' : ''}. Did it happen?`, note: context(L),
+  step({ name: 'look:' + i, ctx: `Last week · ${pair(L.p)}`, at: i, q: dot(L.text), sub: `No. ${L.rank}${L.rank === 1 ? ', your anchor' : ''}. Did it happen?`, note: context(L),
     body: `<div class="sd-opts" role="radiogroup" aria-labelledby="sd-q">${opt('done', 'Done', 'It happened', L.p, pre === 'done')}${opt('partly', 'Partly', 'Some of it', L.p, pre === 'partly' || pre === 'not')}${opt('later', 'Set down on purpose', 'I chose to wait on it', L.p, pre === 'later')}${opt('gone', 'No longer relevant', 'The reason changed', L.p, pre === 'gone')}</div>
       ${pre ? '<div class="sd-foot"><button type="button" class="sd-btn main" id="sd-next">Next</button></div>' : ''}`,
     wire: () => { choose(v => react(i, v)); const n = $('#sd-next'); if (n) n.onclick = () => react(i, pre); } });
@@ -177,7 +177,7 @@ async function react(i, v) {
 }
 function drift(i) {
   const L = LAST[i], A = ans(i);
-  step({ name: 'drift:' + i, ctx: `Check the line · ${NAMES[L.p]}`, at: i, q: 'What got in the way?', sub: 'No wrong answer. It helps next week fit.',
+  step({ name: 'drift:' + i, ctx: `Check the line · ${pair(L.p)}`, at: i, q: 'What got in the way?', sub: 'No wrong answer. It helps next week fit.',
     body: `<div class="sd-opts" role="radiogroup" aria-labelledby="sd-q">${opt('avoided', 'I avoided it', 'It felt hard to start', L.p, A.why === 'avoided')}${opt('big', 'The plan was too big', "It didn't fit the week", L.p, A.why === 'big')}${opt('other', 'Something else came first', 'For a good reason, or not', L.p, A.why === 'other')}${opt('gone', 'It stopped mattering', 'The reason changed', L.p, A.why === 'gone')}</div>
       <div class="sd-card"><p class="sd-lab">Or say it your way</p>${fieldHTML('sd-why', 'What happened, in your words', A.words || '')}</div>
       <div class="sd-foot"><button type="button" class="sd-btn ghost" id="sd-skip">Skip</button><button type="button" class="sd-btn main" id="sd-next">Next</button></div>`,
@@ -191,7 +191,7 @@ function drift(i) {
 }
 function then(i) {
   const L = LAST[i], A = ans(i), id = run;
-  step({ name: 'then:' + i, ctx: `Check the line · ${NAMES[L.p]}`, at: i, q: 'What should happen to it?', sub: dot(L.text),
+  step({ name: 'then:' + i, ctx: `Check the line · ${pair(L.p)}`, at: i, q: 'What should happen to it?', sub: dot(L.text),
     body: `<div class="sd-opts" role="radiogroup" aria-labelledby="sd-q">${opt('carry', 'Carry it over', 'Same thing, this week', L.p, A.next === 'carry')}${opt('shrink', 'Shrink it', L.hasSmall ? `Just: ${L.small.replace(/[.!]+$/, '').toLowerCase()}` : 'A smaller piece of it', L.p, A.next === 'shrink')}${opt('let', 'Let it go', 'Close it, no guilt', L.p, A.next === 'let')}</div>`,
     wire: () => choose(async v => { A.next = v; keep(); const end = i === LAST.length - 1; if (end) { pending = null; ask(); } await sleep(300); if (!live(id)) return; end ? capacity() : lookBack(i + 1); }) });
 }
@@ -253,7 +253,7 @@ async function toWeek() {
 /** The pillar's own weekly rhythm, as a reminder beside the question. The rhythm goes on whether or not it is one of the three. */
 function rhythmLine(k) { const w = st().plan(k, D()).weekly[0]; return w ? `<span class="sd-rhy">Its rhythm: ${esc(w.t.toLowerCase())}${w.n ? ', ' + (NUMW[w.n] || w.n + ' times') + ' a week' : ''}.</span>` : ''; }
 /** A row she can rewrite in place: the creature mark swaps the pillar, the text is a growing field. */
-const row = (cls, k, label, id, val, ph, more = '') => `<div class="sd-row ${cls}" data-p="${k}"><div class="sd-rh"><span class="sd-no">${label}</span><button type="button" class="sd-pk" data-for="${id}" aria-label="${esc(NAMES[k])}. Change creature" aria-expanded="false">${mark(k)}<span class="sd-nm">${NAMES[k]}</span><svg class="sd-car" width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5l3 3 3-3"/></svg></button></div>
+const row = (cls, k, label, id, val, ph, more = '') => `<div class="sd-row ${cls}" data-p="${k}"><div class="sd-rh"><span class="sd-no">${label}</span><button type="button" class="sd-pk" data-for="${id}" aria-label="${esc(NAMES[k])}. Change creature" aria-expanded="false">${mark(k)}<span class="sd-nm">${pair(k)}</span><svg class="sd-car" width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5l3 3 3-3"/></svg></button></div>
   <p class="sd-sub sd-ask">${esc(ASK[k])}${rhythmLine(k)}</p>${fieldHTML(id, ph, val, cls === 'sd-one' ? 'big' : '')}${more}</div>`;
 function offer(fell) {
   const g = guess, a = g.anchor; if (!guess0) guess0 = JSON.stringify(g);
@@ -263,10 +263,10 @@ function offer(fell) {
     body: `<div class="sd-card"><p class="sd-lab">Your ${['one', 'two', 'three'][g.pulls.length] || 'three'} for the week</p>
     <div class="sd-rank">${row('sd-one', a.pillar, 'No. 1, the anchor', 'sd-a', a.text, 'The one move', `<p class="sd-sub">Smallest version, for a small day</p>${fieldHTML('sd-as', 'Smallest version', a.smallest || '')}`)}
       ${g.pulls.map((p, i) => row('sd-two', p.pillar, `No. ${i + 2}`, 'sd-p' + i, p.text, 'Another priority')).join('')}
-      <div class="sd-chips" hidden role="group" aria-label="Choose a creature">${KEYS.map(k => `<button type="button" class="sd-chip" data-k="${k}" data-p="${k}">${mark(k)}${NAMES[k]}</button>`).join('')}</div></div></div>
+      <div class="sd-chips" hidden role="group" aria-label="Choose a creature">${KEYS.map(k => `<button type="button" class="sd-chip" data-k="${k}" data-p="${k}">${mark(k)}${pair(k)}</button>`).join('')}</div></div></div>
     <div class="sd-card"><p class="sd-lab">The headline all week, in your words</p>${fieldHTML('sd-head', 'How you’d say it to yourself', g.headline || '')}</div>
     <div class="sd-card"><p class="sd-lab" id="sd-restl">What are you leaving out on purpose?</p><p class="sd-sub">Resting or just kept going. Nothing is asked of these this week.</p>
-      <div class="sd-chips sd-rest" role="group" aria-labelledby="sd-restl">${KEYS.filter(k => !held.includes(k)).map(k => `<button type="button" class="sd-chip" data-rest="${k}" data-p="${k}" aria-pressed="${R.rest.includes(k)}">${mark(k)}${NAMES[k]}</button>`).join('')}</div></div>
+      <div class="sd-chips sd-rest" role="group" aria-labelledby="sd-restl">${KEYS.filter(k => !held.includes(k)).map(k => `<button type="button" class="sd-chip" data-rest="${k}" data-p="${k}" aria-pressed="${R.rest.includes(k)}">${mark(k)}${pair(k)}</button>`).join('')}</div></div>
     ${moved ? `<div class="sd-card"><p class="sd-lab">Also moved this week</p><ul class="sd-moved">${moved}</ul></div>` : ''}
     ${fell ? '<div class="sd-card"><p class="sd-note">Claude didn’t answer in time, so this is a starting point from the pool itself.</p></div>' : ''}
     <div class="sd-foot"><button type="button" class="sd-btn ghost" id="sd-again" ${from === 'ai' ? '' : 'hidden'}>Suggest another</button><button type="button" class="sd-btn main" id="sd-drop">${ANCHOR_ICON}Drop the anchor</button></div>`,
@@ -315,7 +315,7 @@ async function drop() {
   ripples(rest.p, rest.wet ? 3 : 1); sc().setLook(k, 'thriving'); sc().revive(k);
   // the line up to the float, and the paper tag tied to it
   const cs = V().L.cs, fl = document.createElement('button'); fl.type = 'button'; fl.className = 'sd-float sd-pin open'; fl.dataset.p = k;
-  fl.innerHTML = FLOAT_SVG(22, 0) + `<span class="sd-tag"><small><b>No. 1</b> · the anchor · ${NAMES[k]}</small><span class="t"></span><span class="s"></span></span>`;
+  fl.innerHTML = FLOAT_SVG(22, 0) + `<span class="sd-tag"><small><b>No. 1</b> · the anchor · ${pair(k)}</small><span class="t"></span><span class="s"></span></span>`;
   fl.querySelector('.t').textContent = g.anchor.text; fl.querySelector('.s').textContent = g.anchor.smallest ? 'Smallest: ' + g.anchor.smallest.replace(/[.!]+$/, '').toLowerCase() : '';
   const fp = [rest.p[0] + .045 * cs, rest.p[1] - .05 * cs];
   const rope = document.createElementNS('http://www.w3.org/2000/svg', 'path'); rope.setAttribute('class', 'sd-rope'); svg.appendChild(rope);
@@ -325,7 +325,7 @@ async function drop() {
   g.pulls.forEach((p, i) => {
     const v = V(), f = v.fpos(p.pillar), q = [f[0] + (i ? -.06 : .06) * v.L.cs, f[1] - .055 * v.L.cs];
     const e = document.createElement('button'); e.type = 'button'; e.className = 'sd-float small sd-pin'; e.dataset.p = p.pillar; e.setAttribute('aria-expanded', 'false');
-    e.innerHTML = FLOAT_SVG(i ? 11 : 13, i + 1) + `<span class="sd-tag small"><small><b>No. ${i + 2}</b> · ${NAMES[p.pillar]}</small><span class="t"></span></span>`;
+    e.innerHTML = FLOAT_SVG(i ? 11 : 13, i + 1) + `<span class="sd-tag small"><small><b>No. ${i + 2}</b> · ${pair(p.pillar)}</small><span class="t"></span></span>`;
     e.querySelector('.t').textContent = p.text; layer.appendChild(e); pin(e, q, i ? -13 : -15, i ? -13 : -15);
   });
   look(null); const nn = g.pulls.length; head(g.headline, `Dropped by the ${low(k)}.${nn ? ` ${nn === 1 ? 'One more float' : 'Two more floats'} along for the ride.` : ''}`);

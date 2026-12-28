@@ -5,10 +5,9 @@
 // Both grow out of the button that opens them and fold back into it. One is open at a time; Escape or a tap outside closes it
 // and focus goes back to its button. The nav bar (top right) is what is left: the data button ("Guide" in the demo).
 import { clock, fmtTime, lightAt } from './time.js';
-import { markSrc } from './marks.js';
+import { markSrc, SHORT, CREATURE } from './marks.js';
 
 const KEYS = ['lead', 'body', 'voice', 'wealth', 'play', 'home'];
-const SHORT = { lead: 'Sea star', body: 'Sea palm', voice: 'Octopus', wealth: 'Abalone', play: 'Anemone', home: 'Crab' };
 const STOPS = [[7.5, 'morning', 'Morning'], [12.5, 'noon', 'Noon'], [17.5, 'golden', 'Golden'], [21.5, 'night', 'Night']];
 const SUN = { morning: 'linear-gradient(135deg,#f6d6b8,#a9c9d8)', noon: 'linear-gradient(135deg,#fff6d8,#ffd58a)', golden: 'linear-gradient(135deg,#ffc77a,#d0764a)', night: 'linear-gradient(135deg,#aab6e0,#4a5c8c)' };
 const PLUS = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
@@ -55,11 +54,11 @@ function drawWhen() {
 // ---------- do ----------
 function paintMenu() {
   const looks = api.looks(), tended = api.tended();
-  $('.fm-cre').innerHTML = KEYS.map(k => `<button type="button" data-p="${k}" aria-label="Tend ${api.names[k]}, ${looks[k] === 'dormant' ? 'asleep' : looks[k]}${tended[k] ? ', tended today' : ''}"><img src="${markSrc(k)}" alt="" width="26" height="26"><span>${SHORT[k]}</span><i class="${looks[k] === 'resting' || looks[k] === 'dormant' ? 'rest' : ''}"></i></button>`).join('');
+  $('.fm-cre').innerHTML = KEYS.map(k => `<button type="button" data-p="${k}" aria-label="Tend ${api.names[k]}, ${looks[k] === 'dormant' ? 'asleep' : looks[k]}${tended[k] ? ', tended today' : ''}"><img src="${markSrc(k)}" alt="" width="26" height="26"><span>${SHORT[k]}<small>${CREATURE[k]}</small></span><i class="${looks[k] === 'resting' || looks[k] === 'dormant' ? 'rest' : ''}"></i></button>`).join('');
 }
 function drawDo() {
   const due = api.due(); fab.classList.toggle('due', due);
-  fab.setAttribute('aria-label', due ? 'Add to today or tend one. Nothing is written for today yet' : 'Add to today or tend one');
+  fab.setAttribute('aria-label', due ? "Leave a trace. Today's check-in is still open" : 'Leave a trace');
   if (menu.classList.contains('open')) paintMenu();
 }
 
@@ -75,8 +74,8 @@ export function initNav(a) {
       <div class="quiet"></div>
     </div>
     <div class="nav tp-nav" role="group" aria-label="Your data"></div>
-    <div id="fmenu" class="fmenu" role="dialog" aria-label="Add to today or tend one" inert>
-      <button type="button" class="fm-big">${PLUS}<span><b>What did you tend?</b><small>Your day in a sentence, or a tap</small></span></button>
+    <div id="fmenu" class="fmenu" role="dialog" aria-label="Leave a trace" inert>
+      <button type="button" class="fm-big">${PLUS}<span><b>Leave a trace</b><small>Your day in a sentence, or a tap</small></span></button>
       <p class="fm-lab">Tend one</p><div class="fm-cre"></div>
     </div>
     <button type="button" class="fab" aria-expanded="false" aria-controls="fmenu">${PLUS}<i class="badge"></i></button>`;

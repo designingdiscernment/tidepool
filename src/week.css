@@ -115,12 +115,12 @@ body[data-layout=phone] .lb-fold[open]>summary{display:inline-flex;visibility:hi
 .lb-axis .lb-strip{height:16px}
 .lb-axis .lb-strip i{font:400 13px/16px var(--font-sans);font-style:normal;color:var(--ink-soft);text-align:center;white-space:nowrap}
 /* one hue from faint to full: the creature's own in its row, sea green in a key */
-i.c0{background:rgba(190,230,215,.07)}
-i.c1{background:color-mix(in srgb,var(--c,#7fd6b4) 24%,rgba(190,230,215,.05))}
-i.c2{background:color-mix(in srgb,var(--c,#7fd6b4) 46%,rgba(190,230,215,.05))}
-i.c3{background:color-mix(in srgb,var(--c,#7fd6b4) 70%,transparent)}
-i.c4{background:var(--c,#a0e8c8)}
-.lb-cal.month i.c3,.lb-cal.month i.c4{color:#06231d}
+i.c0{background:rgba(190,230,215,.12)}
+i.c1{background:color-mix(in srgb,var(--c,#7fd6b4) 40%,rgba(190,230,215,.05))}
+i.c2{background:color-mix(in srgb,var(--c,#7fd6b4) 80%,rgba(190,230,215,.05))}
+i.c3{background:color-mix(in srgb,var(--c,#7fd6b4) 92%,transparent)}
+i.c4{background:color-mix(in srgb,var(--c,#a0e8c8) 74%,#fff);box-shadow:0 0 8px color-mix(in srgb,var(--c,#a0e8c8) 45%,transparent)}
+.lb-cal.month i.c2,.lb-cal.month i.c3,.lb-cal.month i.c4{color:#06231d;font-weight:600}
 .lb-key i[class^=c]{width:13px;height:13px;border-radius:4px}
 #wk .lb-name{display:block;width:calc(100% + 8px);min-height:44px;padding:4px 8px;margin-left:-8px}
 .lb-pips{display:flex;flex-wrap:wrap;gap:4px}
@@ -146,10 +146,11 @@ i.e-gone{border-color:rgba(230,238,232,.22)!important;background:linear-gradient
 .lb-cal.month b{font:400 13px/36px var(--font-sans);color:var(--ink-soft);text-align:center;height:20px;line-height:20px;align-self:end}
 .lb-cal i,.lb-key i[class^=l]{display:block;border-radius:4px;font:400 13px/36px var(--font-sans);font-style:normal;text-align:center;color:var(--ink)}
 .lb-key i[class^=l]{width:13px;height:13px}
-i.l0{background:rgba(190,230,215,.07)}
-i.l1{background:rgba(127,214,180,.26)}
-i.l2{background:rgba(127,214,180,.5)}
-i.l3{background:rgba(160,232,200,.86);color:#06231d!important}
+/* a day with a trace is plainly lit; more traces, brighter. A day without stays a faint outline of a day. */
+i.l0{background:rgba(190,230,215,.12)}
+i.l1{background:rgba(127,214,180,.35)}
+i.l2{background:rgba(140,226,192,.74);color:#06231d!important}
+i.l3{background:#c4fbe2;color:#06231d!important;box-shadow:0 0 9px rgba(160,240,205,.45)}
 i.lx{background:none;color:var(--ink-soft)!important}
 .lb-cal i.out{background:none}
 .lb-chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0}

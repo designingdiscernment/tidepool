@@ -5,9 +5,10 @@
 // On wide screens the week's three sit in a slim strip above the sheet. focus.js opens and closes it with the camera.
 import { store, PILLARS } from './data.js';
 import { clock } from './time.js';
-import { markSrc } from './marks.js';
+import { markSrc, picks, SHORT } from './marks.js';
 import { fieldHTML, wireFields, stopSpeaking } from './speak.js';
 import { PLUSCHECK } from './tend.js';
+import { guessAll } from './sort.js';
 
 const CRE = { lead: 'Sea star', body: 'Sea palm', voice: 'Octopus', wealth: 'Abalone', play: 'Anemone', home: 'Hermit crab' };
 const WORD = { thriving: 'Thriving', steady: 'Steady', resting: 'Resting', dormant: 'Asleep' };
@@ -23,15 +24,15 @@ const img = (k, s = 22) => `<img src="${markSrc(k)}" alt="" width="${s}" height=
 const CHECK = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 12.5l3.4 3.4L17 8.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const CLOSE = '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
 
-let el = null, cb = null, K = null, names = {}, tab = 'today', composing = false, draft = '', also = [], editing = null, planning = false;
+let el = null, cb = null, K = null, names = {}, tab = 'today', composing = false, draft = '', also = [], chose = false, editing = null, planning = false;
 
 function status(P, V) {
   if (V.rest) return 'Resting on purpose. It waits for you.';
   if (P.week.days[P.week.todayIx] || P.today) return 'Fed today.';
-  if (P.look === 'resting' || P.look === 'dormant') return P.since ? `Resting since ${P.since}.` : 'Nothing written for it yet.';
+  if (P.look === 'resting' || P.look === 'dormant') return P.since ? `Resting since ${P.since}.` : 'No traces for it yet.';
   return P.since ? `Last fed ${P.since}.` : 'Doing fine.';
 }
-const marks = (sel, cls, skip) => `<div class="${cls}" role="group" aria-label="Which pillars it tends">${PILLARS.filter(p => p !== skip).map(p => `<button type="button" data-p="${p}" data-also="${p}" aria-pressed="${sel.includes(p)}" aria-label="${esc(names[p])}" title="${esc(names[p])}">${img(p, 20)}</button>`).join('')}</div>`;
+const marks = (sel, cls, skip) => `<div class="${cls} six-picks" role="group" aria-label="Which pillars it tends">${picks(sel, 'also', skip)}</div>`;
 // one row of what was fed. A touch (her own activity) can be changed or taken back; ritual lines and "Came back" cannot.
 function row(x) {
   if (editing && x.key && editing.key === x.key && editing.d === x.d) return `<li class="pl-ed"><label class="pl-lab" for="pl-e">Change it</label><input id="pl-e" class="pl-in" value="${esc(editing.text)}" autocomplete="off">
@@ -74,14 +75,14 @@ function savePlan() {
 
 function tabBody(k, P) {
   const d = D(), Y = store.plan(k, d);
-  if (tab === 'today') return list(store.traces(k, d, d), 'Nothing written today. Tend it above, in a line or a tap.');
+  if (tab === 'today') return list(store.traces(k, d, d), 'No traces today. Leave one above, in a line or a tap.');
   if (tab === 'week') {
     const mon = new Date(d); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7));
     const on = DAYL.filter((_, i) => P.week.days[i]), label = on.length ? `This week: fed ${on.join(', ')}.` : 'This week: not fed yet.';
     // the rhythm she set, and where the week stands against it. This is a place she digs, so a plain count is allowed here (never a score).
     const R = store.rhythm(k, d), rhythm = R.length ? `<h4 class="pl-mh">Weekly rhythm</h4><ul class="pl-rh">${R.map(r => `<li><span>${esc(r.t)}</span>${r.n ? `<em>${r.did >= r.n ? 'Done this week' : `${r.did ? (NUM[r.did] ? NUM[r.did][0].toUpperCase() + NUM[r.did].slice(1) : r.did) : 'None'} of ${NUM[r.n] || r.n} so far`}</em>` : r.did ? '<em>Touched this week</em>' : ''}</li>`).join('')}</ul>` : '';
     return `<div class="pl-days" role="img" aria-label="${label}">${P.week.days.map((v, i) => `<span class="${v ? 'on' : ''}${i === P.week.todayIx ? ' now' : ''}" aria-hidden="true"><i></i>${DAYS[i]}</span>`).join('')}</div>
-      ${P.week.note ? `<p class="pl-q">${esc(P.week.note)}</p>` : ''}${rhythm}${bullets('If there is room', Y.stretch)}<h4 class="pl-mh">Fed this week</h4>${list(store.traces(k, mon, d), 'Nothing fed this week yet.')}`;
+      ${P.week.note ? `<p class="pl-q">${esc(P.week.note)}</p>` : ''}${rhythm}${bullets('If there is room', Y.stretch)}<h4 class="pl-mh">Traces this week</h4>${list(store.traces(k, mon, d), 'No traces this week yet.')}`;
   }
   if (planning) return planForm(k);
   const L = P.linked, year = store.traces(k, new Date(d.getFullYear(), 0, 1), d), g = {};
@@ -113,11 +114,11 @@ function render() {
     ${mine.map(x => `<div class="pl-aim${x.done ? ' is-done' : ''}"><small>${x.i === 0 ? 'The anchor this week' : `No. ${x.i + 1} this week`}</small><b>${esc(x.text)}</b>${x.done || x.where || x.small ? `<span>${esc(x.done ? 'Done ' + x.done + '.' : (x.small && x.small !== x.text ? 'Smallest: ' + x.small : x.where))}</span>` : ''}
       ${A.ahead ? '' : `<button type="button" class="pl-ck" data-i="${x.i}" aria-pressed="${!!x.done}" aria-label="${x.done ? 'Done' : 'Mark done'}: ${esc(x.text)}">${CHECK}</button>`}</div>`).join('')}
     <div class="pl-tend${composing ? ' open' : ''}">
-      ${composing ? `<p class="pl-lab" id="pl-q">What did you do?</p>${fieldHTML('pl-t', 'Say it or type it. A line is enough.', draft)}
-        ${acts.length ? `<p class="pl-lab">Or tap one</p><div class="pl-acts">${acts.map(a => `<button type="button" ${a.t ? `data-t="${esc(a.t)}"` : `data-a="${esc(a.id)}"`} class="tn-row" data-p="${k}" aria-pressed="${!!a.done}"><span class="tn-tx">${esc(a.name)}</span>${PLUSCHECK}</button>`).join('')}</div>` : ''}
+      ${composing ? `<p class="pl-lab" id="pl-q">What did you do?</p>${fieldHTML('pl-t', 'Say it or type it', draft, '', { cls: 'pl-send', label: 'Leave a trace in your own words', say: 'For ' + SHORT[k] })}
         <p class="pl-lab">Did it tend another too?</p>${marks(also, 'pl-also', k)}
-        <div class="pl-row"><button type="button" class="pl-q2 pl-cancel">Cancel</button><button type="button" class="pl-go pl-send">Tend it</button></div>`
-      : `<div class="pl-row">${fedToday ? `<p class="pl-fed">${CHECK}<span>Tended today${lastDid ? ': ' + esc(lastDid.t) : ''}</span></p>` : ''}<button type="button" class="pl-open pl-start${fedToday ? ' quiet' : ''}">${fedToday ? 'Add an update' : 'Tend it'}</button></div>`}
+        ${acts.length ? `<p class="pl-lab">Or tap one</p><div class="pl-acts">${acts.map(a => `<button type="button" ${a.t ? `data-t="${esc(a.t)}"` : `data-a="${esc(a.id)}"`} class="tn-row" data-p="${k}" aria-pressed="${!!a.done}"><span class="tn-tx">${esc(a.name)}</span>${PLUSCHECK}</button>`).join('')}</div>` : ''}
+        <div class="pl-row"><button type="button" class="pl-q2 pl-cancel">Cancel</button></div>`
+      : `<div class="pl-row">${fedToday ? `<p class="pl-fed">${CHECK}<span>Tended today${lastDid ? ': ' + esc(lastDid.t) : ''}</span></p>` : ''}<button type="button" class="pl-open pl-start${fedToday ? ' quiet' : ''}">${fedToday ? 'Leave another trace' : 'Leave a trace'}</button></div>`}
     </div>
     <div class="pl-tabs" role="tablist" aria-label="What it was fed">${TABS.map(([id, t]) => `<button type="button" role="tab" data-t="${id}" aria-selected="${tab === id}">${t}</button>`).join('')}</div>
     <div class="pl-body" role="tabpanel">${tabBody(k, P)}</div></div>`;
@@ -126,6 +127,8 @@ function render() {
   const pri = A.state === 'set' ? A.items : [];
   el.querySelector('.pl-strip').innerHTML = pri.map(x => `<button type="button" data-p="${x.p || ''}" aria-current="${x.p === k}" class="${x.done ? 'is-done' : ''}" title="${esc(x.text)}"><span class="pl-no">${x.i + 1}</span>${x.p ? img(x.p, 16) : ''}<span class="pl-st2">${esc(x.text)}</span>${x.done ? CHECK : ''}</button>`).join('');
   if (composing) wireFields(el, () => submit());
+  // another pillar her words point at lights up by itself, until she chooses for herself
+  const pt = composing && el.querySelector('#pl-t'); if (pt) pt.addEventListener('input', () => { if (chose) return; also = guessAll(pt.value).filter(p => p !== K); el.querySelectorAll('.pl-tend [data-also]').forEach(b => b.setAttribute('aria-pressed', String(also.includes(b.dataset.also)))); });
 }
 
 /** Her words become one touch, for this creature and any other she marked. Each creature it feeds wakes. */
@@ -143,7 +146,7 @@ function submit() {
 /** Focus a field and bring it to just under the pinned header. */
 function showField(q) { const f = el.querySelector(q), h = el.querySelector('.pl-head'), s = scroller(); if (!f) return; f.focus({ preventScroll: true }); s.scrollTop += f.getBoundingClientRect().top - (s.getBoundingClientRect().top + h.offsetHeight + el.querySelector('.pl-tabs').offsetHeight) - 48; }
 function compose(on) {
-  composing = on; if (!on) { draft = ''; also = []; stopSpeaking(); }
+  composing = on; chose = false; if (!on) { draft = ''; also = []; stopSpeaking(); }
   render();
   const f = on ? el.querySelector('#pl-t') : el.querySelector('.pl-start'); f && f.focus({ preventScroll: true });
   // phones: lift the sheet so the field sits just under the pinned header, clear of the keyboard
@@ -167,7 +170,7 @@ export function initPanels(callbacks) {
     const b = e.target.closest('button'); if (!b || !K) return;
     const keep = () => { const t = el.querySelector('#pl-t'); if (t) draft = t.value; const x = el.querySelector('#pl-e'); if (x && editing) editing.text = x.value; };
     if (b.matches('.pl-x')) cb.leave();
-    else if (b.dataset.also) { keep(); const L = editing && b.closest('.pl-ed') ? editing.ps : also, n = L.indexOf(b.dataset.also); if (n < 0) L.push(b.dataset.also); else if (!(editing && b.closest('.pl-ed')) || L.length > 1) L.splice(n, 1); render(); const f = el.querySelector(`${b.closest('.pl-ed') ? '.pl-ed' : '.pl-tend'} [data-also="${b.dataset.also}"]`); f && f.focus({ preventScroll: true }); }
+    else if (b.dataset.also) { keep(); chose = true; const L = editing && b.closest('.pl-ed') ? editing.ps : also, n = L.indexOf(b.dataset.also); if (n < 0) L.push(b.dataset.also); else if (!(editing && b.closest('.pl-ed')) || L.length > 1) L.splice(n, 1); render(); const f = el.querySelector(`${b.closest('.pl-ed') ? '.pl-ed' : '.pl-tend'} [data-also="${b.dataset.also}"]`); f && f.focus({ preventScroll: true }); }
     else if (b.closest('.pl-six') || b.closest('.pl-strip')) { if (b.dataset.p && b.dataset.p !== K) { composing = false; draft = ''; also = []; editing = null; planning = false; stopSpeaking(); cb.go(b.dataset.p); } }
     else if (b.closest('.pl-tabs')) { keep(); tab = b.dataset.t; editing = null; render(); el.querySelector(`.pl-tabs [data-t=${tab}]`).focus({ preventScroll: true }); }
     else if (b.matches('.pl-ck')) { if (b.getAttribute('aria-pressed') !== 'true') { store.markDone(D(), +b.dataset.i); cb.revive(K); render(); const n = el.querySelector(`.pl-ck[data-i="${b.dataset.i}"]`); n && n.focus({ preventScroll: true }); } }

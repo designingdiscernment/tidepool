@@ -9,7 +9,7 @@ import { stopSpeaking } from './speak.js';
 import { tendBox } from './tend.js';
 import { guess } from './sort.js';
 import { clock, rituals as windows } from './time.js';
-import { mark } from './marks.js';
+import { mark, pair } from './marks.js';
 import { MONTH_ASK, REVIEW } from './week.js';
 
 const KEYS = ['lead', 'body', 'voice', 'wealth', 'play', 'home'];
@@ -27,7 +27,7 @@ const st = () => api.store, D = () => clock.date;
 const V = k => api.vital(k);
 const how = k => { const v = V(k); return (v.look === 'dormant' ? 'asleep' : v.look) + ((v.look === 'resting' || v.look === 'dormant') && v.since ? ' since ' + v.since : ''); };
 const worstFirst = () => KEYS.slice().sort((a, b) => RANK[V(a).look] - RANK[V(b).look] || (V(a).last || '').localeCompare(V(b).last || ''));
-const who = (sel, a = 'who') => `<div class="r-chips r-who">${KEYS.map(k => `<button type="button" data-a="${a}" data-v="${k}" aria-pressed="${sel === k}">${mark(k)}${esc(The(k))}</button>`).join('')}</div>`;
+const who = (sel, a = 'who') => `<div class="r-chips r-who">${KEYS.map(k => `<button type="button" data-a="${a}" data-v="${k}" aria-pressed="${sel === k}">${mark(k)}${pair(k)}</button>`).join('')}</div>`;
 const input = (key, c, ph, label, enter) => `<input class="r-in" data-in="${key}" value="${esc(c.in[key] || '')}" placeholder="${esc(ph)}" aria-label="${esc(label || ph)}"${enter ? ` data-enter="${enter}"` : ''} autocomplete="off">`;
 const touch = k => { api.lit(k); api.revive(k); };
 
@@ -38,7 +38,7 @@ const touch = k => { api.lit(k); api.revive(k); };
 // (done, or a step). One is enough, and nothing asks for all six.
 const activities = {
   name: 'Today',
-  enter(c) { c.tend = c.tend || tendBox({ revive: touch, opened() { }, changed: on => { if (on) st().finish(D(), 'check'); }, rows: () => true }); },
+  enter(c) { c.tend = c.tend || tendBox({ revive: touch, opened() { }, rows: () => true }); },
   view(c) {
     const A = st().anchors(D()), open = A.state === 'set' && !A.ahead ? A.items.filter(x => !x.done) : [];
     const anchors = open.length ? `<p class="r-lab">This week’s anchors</p><ul class="r-anch">${open.map(x => `<li${x.p ? ` data-p="${x.p}"` : ''}>${x.p ? mark(x.p) : ''}<span>${esc(x.text)}</span>${c.stepFor === x.i
@@ -47,7 +47,7 @@ const activities = {
     return `<p class="r-step" tabindex="-1">What did you tend today?</p><div class="r-tend"></div>${anchors}${c.hint ? `<p class="r-hint" aria-live="polite">${esc(c.hint)}</p>` : ''}`;
   },
   mount(c, root) { root.querySelector('.r-tend').append(c.tend.el); c.tend.paint(); },
-  keep: c => c.tend.commit(),   // words typed but not added yet: Next keeps them, and stays only if one still needs a creature
+  keep(c) { if (!c.tend.commit()) return false; if (st().touches(D()).length) st().finish(D(), 'check'); return true; },   // words typed but not added yet: Next keeps them, and stays only if one still needs a creature
   act(c, a, v) {
     const S = st(), d = D();
     if (a === 'adone') { const it = S.anchors(d).items[+v]; S.markDone(d, +v); if (it && it.p) touch(it.p); c.hint = 'Done. Marked on the week.'; return '.r-step'; }
@@ -122,7 +122,7 @@ const goingWell = {
   name: 'Going well', lit: c => c.well || null,
   view(c) {
     const ks = worstFirst().reverse();
-    return `<p class="r-step" tabindex="-1">What's moving?</p><div class="r-chips r-who r-col">${ks.map(k => `<button type="button" data-a="well" data-v="${k}" aria-pressed="${c.well === k}">${mark(k)}${esc(The(k))}<i>${V(k).look}</i></button>`).join('')}</div>
+    return `<p class="r-step" tabindex="-1">What's moving?</p><div class="r-chips r-who r-col">${ks.map(k => `<button type="button" data-a="well" data-v="${k}" aria-pressed="${c.well === k}">${mark(k)}${pair(k)}<i>${V(k).look}</i></button>`).join('')}</div>
       ${c.well ? input('well', c, `A line about ${CREATURE[c.well]}, if you like`, 'What is going well', 'next') : ''}`;
   },
   act(c, a, v) { c.well = v; return '[data-in=well]'; },
@@ -132,7 +132,7 @@ const drifting = {
   name: 'Drifting', lit: c => c.drift && c.drift !== 'none' ? c.drift : null,
   view(c) {
     const ks = worstFirst().filter(k => k !== c.well);
-    return `<p class="r-step" tabindex="-1">What's drifting?</p><div class="r-chips r-who r-col">${ks.map(k => `<button type="button" data-a="drift" data-v="${k}" aria-pressed="${c.drift === k}">${mark(k)}${esc(The(k))}<i>${esc(how(k))}</i></button>`).join('')}<button type="button" class="r-more" data-a="drift" data-v="none" aria-pressed="${c.drift === 'none'}">Nothing is drifting</button></div>
+    return `<p class="r-step" tabindex="-1">What's drifting?</p><div class="r-chips r-who r-col">${ks.map(k => `<button type="button" data-a="drift" data-v="${k}" aria-pressed="${c.drift === k}">${mark(k)}${pair(k)}<i>${esc(how(k))}</i></button>`).join('')}<button type="button" class="r-more" data-a="drift" data-v="none" aria-pressed="${c.drift === 'none'}">Nothing is drifting</button></div>
       ${c.drift && c.drift !== 'none' ? input('drift', c, `What pulled you away from ${CREATURE[c.drift]}?`, 'What is drifting', 'next') : ''}`;
   },
   act(c, a, v) { c.drift = v; return v === 'none' ? '.r-next' : '[data-in=drift]'; },

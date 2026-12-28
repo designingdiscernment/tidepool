@@ -14,8 +14,11 @@ The working prototypes are in `docs/reference/today/`. Match how they behave and
 **Changed December 28 (Beth): the day's question lives on home.** "What did you tend today?" sits first, above Next, as a field she can type or speak into straight away. It is no longer behind Check in. How it works:
 
 - **At rest:** the question and one field ("Your day, in a sentence"). When nothing else is asked of her, seven likely rows show too.
-- **In use:** the other home cards fold away and the rows come up. Close, Escape or a tap on the pool folds it back; words not added yet stay in the field.
-- **A sentence becomes traces.** As she writes, the rows give way to what will be saved: each part in her own words, with its creature beside it. Tap the creature to change it. A part no rule can place asks "Whose is it?". Enter or Add keeps them all. The rules are in `src/sort.js`, run on the device, and are checked by `tests/sort.html`.
+- **In use:** the other home cards fold away and the rows come up. Close, Escape or a tap on the pool folds it back to return to later; words not sent stay in the field.
+- **The box is a composer.** Words on top; under them a bar that never moves, with a line of text, the mic and an arrow. The arrow or Enter leaves the line as **one trace**, her words whole. The line is never repeated under itself.
+- **Who it tends.** While she writes, the rows give way to the six as switches (creature, short name, creature's name). The ones her words point at are on; any number can be. The rules are in `src/sort.js`, run on the device, and are checked by `tests/sort.html`. Chosen creatures are named on the pool.
+- **A trace is not a check-in.** The box clears and waits for the next. "Done for today" ends the check-in, and home reads "Checked in for today." In a ritual, Next does that.
+- **Traces today** can be opened to change who they tend, or taken back by their check.
 - **Seven rows, not pills.** A plus that turns into a check; tap again to take it back. Order: rhythms not reached this week, what she has written more than once (more so on this weekday), then whoever has waited longest. At most two a pillar. The list reads up to yesterday, so it never reshuffles as she taps.
 - **Fields have one active state everywhere:** the well deepens and its own rim lights, with no second ring inside it. 4px around everything in the field, 44px buttons.
 - Each ritual's first step uses the same box (`src/tend.js`).
