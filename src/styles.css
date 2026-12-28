@@ -13,7 +13,9 @@ button{font:inherit;cursor:pointer}
 .frame{position:absolute;container-type:inline-size;pointer-events:none}
 .dev canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .dev .cr{visibility:hidden}.dev.nogl .cr{visibility:visible}.dev.nogl .gl{display:none}
-.dev .gl{touch-action:none;cursor:crosshair}
+/* Cursor rule (December 28): arrow on rock and open water; a pointing hand on a creature you can open; a grab hand on one you can
+   pull or slide; the crosshair only while a line is being drawn for the octopus. Set per move in tidepool.js. */
+.dev .gl{touch-action:none;cursor:default}
 .ui{position:absolute;inset:0;pointer-events:none}
 .ui>*{position:absolute}
 .leftcol>*{position:static}

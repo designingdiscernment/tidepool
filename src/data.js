@@ -478,6 +478,8 @@ export const store = {
     return { from: a, to: b, days, per, weeks, rhythms, lines, milestones, shared: eventsIn(a, b).filter(e => e.ps.length > 1).length };
   },
   // ---------- looking ahead: what she plans and assumes, kept apart from what happened ----------
+  /** True while nothing has been written at all: a brand-new pool. */
+  isEmpty() { return !data.entries.length && !Object.keys(data.weeks || {}).length; },
   /** Everything she has put ahead of herself, and how the six connect.
       items: [{ id, kind: 'date' | 'fund' | 'scenario', p, t, ... }]
         date: { d? (iso), dep? (what it waits on), ps? (other pillars it touches) }

@@ -6,6 +6,7 @@
 // This is a place she digs, so a plain count against a rhythm she set is allowed here ("One of two"). Never a score.
 import { clock } from './time.js';
 import { markSrc } from './marks.js';
+import { fieldHTML, wireFields, stopSpeaking } from './speak.js';
 
 const KEYS = ['lead', 'body', 'voice', 'wealth', 'play', 'home'];
 const DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'], DAYL = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -75,9 +76,9 @@ function addForm(W) {
   if (!adding) return '<button type="button" class="wk-act wk-add">Add something to a day</button>';
   const days = W.days.filter((d, i) => i <= W.todayIx || W.todayIx < 0);
   return `<form class="wk-form" novalidate><p class="wk-lab" id="wk-dl">Which day?</p><div class="lb-chips" role="group" aria-labelledby="wk-dl">${days.map(d => `<button type="button" data-day="${d}" aria-pressed="${adding.d === d}">${dayOf(d).slice(0, 3)}</button>`).join('')}</div>
-    <label class="wk-lab" for="wk-t">What did you do?</label><input id="wk-t" class="wk-in" value="${esc(adding.text)}" autocomplete="off">
+    <label class="wk-lab" for="wk-t">What did you do?</label>${fieldHTML('wk-t', 'Say it or type it. A line is enough.', adding.text)}
     <p class="wk-lab" id="wk-pl">Which pillars did it tend?</p><div class="wk-marks" role="group" aria-labelledby="wk-pl">${KEYS.map(k => `<button type="button" data-p="${k}" data-pick="${k}" aria-pressed="${adding.ps.includes(k)}" aria-label="${esc(api.names[k])}" title="${esc(api.names[k])}">${img(k, 20)}</button>`).join('')}</div>
-    <p class="wk-cap" aria-live="polite">Saving to ${dayOf(adding.d)}, ${fmt(adding.d)}.</p>
+    <p class="wk-cap" aria-live="polite">${adding.say ? esc(adding.say) + ' ' : ''}Saving to ${dayOf(adding.d)}, ${fmt(adding.d)}.</p>
     <div class="wk-frow"><button type="button" class="wk-act wk-addno">Cancel</button><button type="button" class="wk-main wk-addok">Save it</button></div></form>`;
 }
 
@@ -261,7 +262,7 @@ const MODES = [['week', 'Week'], ['month', 'Month'], ['year', 'Year'], ['history
 function render(focus) {
   if (!on) return;
   const V = mode === 'week' ? { ...weekPart(), arrows: true } : mode === 'ahead' ? aheadPart() : rangePart(), unit = mode === 'history' ? '' : mode;
-  const top = !focus && el.firstChild ? scroller().scrollTop : 0;
+  const top = el.firstChild ? scroller().scrollTop : 0;   // a redraw never moves her; opening a view or changing its tab does, and does so itself
   document.body.dataset.look = String(V.far); el.dataset.mode = mode;
   el.innerHTML = `<div class="wk-scroll">
     <header class="wk-head"><div><h2 id="wk-name" tabindex="-1">${esc(V.title)}</h2><small>${esc(V.sub)}</small></div>
@@ -269,7 +270,14 @@ function render(focus) {
     <div class="lb-modes" role="tablist" aria-label="How far to look">${MODES.map(([id, t]) => `<button type="button" role="tab" data-mode="${id}" aria-selected="${mode === id}">${t}</button>`).join('')}</div>
     ${V.html}</div>`;
   scroller().scrollTop = top; rise();
+  wireFields(el, () => { const b = el.querySelector('.wk-addok'); b && b.click(); });
   if (focus) { const f = el.querySelector(focus); f && f.focus({ preventScroll: true }); }
+}
+/** Bring a form that just opened to just under the pinned header and tabs, so its field is in view and clear of a phone's keyboard. */
+function showForm() {
+  const f = el.querySelector('.wk-form'), bar = el.querySelector('.lb-modes'); if (!f) return;
+  const s = scroller(), h = el.querySelector('.wk-head');   // measured from where the header pins, not from where it is now
+  s.scrollTop += f.getBoundingClientRect().top - (s.getBoundingClientRect().top + h.offsetHeight + bar.offsetHeight) - 12; rise();
 }
 
 export const weekOpen = () => on;
@@ -278,11 +286,11 @@ export const lookMode = () => on ? mode : null;
 export function openLook(m = 'week') {
   if (!el) return; mode = m; back = 0; adding = null; ed = null;
   if (!on) { on = true; el.hidden = false; void el.offsetWidth; document.body.classList.add('in-week'); }
-  render('#wk-name'); el.scrollTop = 0; rise();
+  render('#wk-name'); scroller().scrollTop = 0; el.scrollTop = 0; rise();
 }
 export const openWeek = () => openLook('week');
 export function closeWeek(quiet) {
-  if (!on) return; on = false; document.body.classList.remove('in-week'); delete document.body.dataset.look; document.body.style.removeProperty('--wkp');
+  if (!on) return; on = false; stopSpeaking(); document.body.classList.remove('in-week'); delete document.body.dataset.look; document.body.style.removeProperty('--wkp');
   setTimeout(() => { if (!on) el.hidden = true; }, 420);
   if (!quiet) { const p = document.querySelector('#chrome .pill'); p && p.focus({ preventScroll: true }); }
 }
@@ -294,7 +302,7 @@ export function initWeek(a) {
   document.getElementById('page').appendChild(el);
   const veil = document.createElement('div'); veil.id = 'wk-veil'; veil.setAttribute('aria-hidden', 'true'); document.getElementById('page').appendChild(veil);
   el.addEventListener('scroll', () => on && rise(), { passive: true });
-  const keep = () => { const t = el.querySelector('#wk-t'); if (t && adding) adding.text = t.value; };
+  const keep = () => { const t = el.querySelector('#wk-t'); if (t && adding) { adding.text = t.value; adding.say = ''; } stopSpeaking(); };
   el.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.matches('.wk-x')) closeWeek();
@@ -304,8 +312,8 @@ export function initWeek(a) {
     else if (b.matches('.wk-next')) { back = Math.max(back - 1, 0); render(back ? '.wk-next' : '.wk-prev'); }
     // Ahead
     else if (b.dataset.open) { closeWeek(true); api.enter(b.dataset.open); }
-    else if (b.dataset.new) { const k = b.dataset.new; ed = k === 'link' ? { list: 'links', a: '', b: '', t: '' } : { list: 'items', kind: k, p: '', ps: [], t: '' }; render('#ah-t, .ah-form button'); }
-    else if (b.matches('.ah-edit')) { const A = api.store.ahead(), x = A[b.dataset.list].find(i => i.id === b.dataset.id); if (x) { ed = { list: b.dataset.list, ...x, ps: x.ps || [] }; if (x.kind === 'scenario') ed.text = x.lines.map(l => `${l.kind === 'in' ? '+ ' : l.kind === 'maybe' ? '? ' : ''}${l.t}: ${l.n}`).join('\n'); render('#ah-t'); } }
+    else if (b.dataset.new) { const k = b.dataset.new; ed = k === 'link' ? { list: 'links', a: '', b: '', t: '' } : { list: 'items', kind: k, p: '', ps: [], t: '' }; render('#ah-t, .ah-form button'); showForm(); }
+    else if (b.matches('.ah-edit')) { const A = api.store.ahead(), x = A[b.dataset.list].find(i => i.id === b.dataset.id); if (x) { ed = { list: b.dataset.list, ...x, ps: x.ps || [] }; if (x.kind === 'scenario') ed.text = x.lines.map(l => `${l.kind === 'in' ? '+ ' : l.kind === 'maybe' ? '? ' : ''}${l.t}: ${l.n}`).join('\n'); render('#ah-t'); showForm(); } }
     else if (b.matches('.ah-no')) { ed = null; render('.ah-add button'); }
     else if (b.matches('.ah-del')) { const E = ed; ed = null; api.store.removeAhead(E.list, E.id); render('.ah-add button'); }
     else if (b.dataset.one) { readEd(); ed.p = b.dataset.one; render(`[data-one="${ed.p}"]`); }
@@ -323,18 +331,17 @@ export function initWeek(a) {
     else if (b.matches('.wk-drift')) { closeWeek(true); api.ritual('drift'); }
     else if (b.matches('.wk-sun')) { closeWeek(true); api.sunday(); }
     else if (b.matches('.lb-review')) { closeWeek(true); api.ritual('moon'); }
-    else if (b.matches('.wk-add')) { adding = { d: iso(clock.date), text: '', ps: [] }; render('#wk-t'); }
-    else if (b.matches('.wk-addno')) { adding = null; render('.wk-add'); }
+    else if (b.matches('.wk-add')) { adding = { d: iso(clock.date), text: '', ps: [] }; render('#wk-t'); showForm(); }
+    else if (b.matches('.wk-addno')) { stopSpeaking(); adding = null; render('.wk-add'); }
     else if (b.dataset.day) { keep(); adding.d = b.dataset.day; render(`[data-day="${adding.d}"]`); }
     else if (b.dataset.pick) { keep(); const n = adding.ps.indexOf(b.dataset.pick); if (n < 0) adding.ps.push(b.dataset.pick); else adding.ps.splice(n, 1); render(`[data-pick="${b.dataset.pick}"]`); }
-    else if (b.matches('.wk-addok')) { keep(); const A = adding; if (!A.text.trim()) return render('#wk-t'); if (!A.ps.length) return render('[data-pick]'); adding = null; api.store.touch(A.text, A.ps, parse(A.d)); if (A.d === iso(clock.date)) A.ps.forEach(k => api.revive && api.revive(k)); render('.wk-add'); }
+    else if (b.matches('.wk-addok')) { keep(); const A = adding; if (!A.text.trim()) { A.say = 'Write a line first.'; return render('#wk-t'); } if (!A.ps.length) { A.say = 'Pick at least one creature.'; return render('[data-pick]'); } adding = null; api.store.touch(A.text, A.ps, parse(A.d)); if (A.d === iso(clock.date)) A.ps.forEach(k => api.revive && api.revive(k)); render('.wk-add'); }
   });
   el.addEventListener('change', e => { if (e.target.id === 'lb-from' || e.target.id === 'lb-to') { const f = el.querySelector('#lb-from').value, t = el.querySelector('#lb-to').value; if (f && t) { custom = f <= t ? [f, t] : [t, f]; render('#' + e.target.id); } } });
-  el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'wk-t') { e.preventDefault(); el.querySelector('.wk-addok').click(); } });
   // a chart mark under the pointer (or tapped) says what it is, in words, under its chart
   const tip = e => { const m = e.target.closest('[data-tip]'), box = e.target.closest('.lb-fold'); if (box) box.querySelector('.lb-tip').textContent = m ? m.dataset.tip : ''; };
   el.addEventListener('pointerover', tip); el.addEventListener('click', tip);
   addEventListener('keydown', e => { if (on && e.key === 'Escape' && !e.defaultPrevented && !document.body.matches('.in-ritual,.sd-on,.in-focus,.when-open,.do-open')) { e.preventDefault(); if (adding) { adding = null; render('.wk-add'); } else if (ed) { ed = null; render('.ah-add button'); } else closeWeek(); } });
-  api.store.on(() => on && !adding && !ed && render()); clock.on(() => on && render());
+  api.store.on(() => on && !adding && !ed && render()); clock.on(() => on && !adding && !ed && render());   // the minute never redraws a form she is typing in
   let lay = document.body.dataset.layout; new MutationObserver(() => { if (document.body.dataset.layout !== lay) { lay = document.body.dataset.layout; on && render(); } }).observe(document.body, { attributes: true, attributeFilter: ['data-layout'] });
 }

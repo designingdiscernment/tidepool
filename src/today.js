@@ -22,6 +22,10 @@ export function nextUp() {
   if (w.drift && !fin('drift')) return { kind: 'drift', kick: 'Midweek', title: 'Check the line', why: 'What is going well, and what has drifted. Two minutes.', cta: 'Start' };
   const open = A.state === 'set' && !A.ahead ? A.items.find(x => !x.done && !x.defer) : null;
   if (open) return { kind: 'step', kick: `Next step · No. ${open.i + 1}${open.i === 0 ? ', the anchor' : ''}`, title: open.small || open.text, why: open.where || '', cta: 'Mark done', p: open.p, i: open.i };
+  // nothing planned and nothing asked: say what would help, never "all done" on an empty day
+  const fed = Object.values(store.vital(d).p).some(v => v.today);
+  if (w.tide && A.state !== 'set' && !fed) return { kind: 'check', kick: 'Today', title: 'What did you tend today?', why: store.isEmpty() ? 'One line is enough. Say it or tap it, and the pool sorts it to the right creature.' : 'One line is enough. No week is set, and that is allowed.', cta: 'Check in', alt: 'Set the week' };
+  if (w.tide && !fed) return { kind: 'check', kick: 'Today', title: 'Anything to add?', why: 'The week\u2019s three are done or set down. One line keeps the day.', cta: 'Check in' };
   if (!w.tide) return { kind: 'early', kick: 'Early', title: 'Nothing yet.', why: 'The day opens at 7. Let the pool wake up first.' };
   return { kind: 'rest', kick: 'Today', title: 'That’s the day.', why: store.small(d) ? 'A small day still counts.' : 'The pool is tended. Nothing else is asked of you.' };
 }
@@ -33,12 +37,12 @@ function html() {
       <p class="td-kick">${n.p ? img(n.p, 18) : ''}${esc(n.kick)}</p>
       <h2 class="td-title">${esc(n.title)}</h2>${n.why ? `<p class="td-why">${esc(n.why)}</p>` : ''}
       ${n.cta ? `<div class="td-row"><button type="button" class="td-cta" data-k="${n.kind}"${n.kind === 'step' ? ` data-i="${n.i}"` : ''}>${n.kind === 'step' ? CHECK : ''}${esc(n.cta)}</button>
-        ${n.kind === 'step' && n.p ? `<button type="button" class="td-quiet td-open" data-p="${n.p}">Open ${esc(N[n.p])}</button>` : ''}</div>` : ''}</article>
+        ${n.kind === 'step' && n.p ? `<button type="button" class="td-quiet td-open" data-p="${n.p}">Open ${esc(N[n.p])}</button>` : ''}${n.alt ? `<button type="button" class="td-quiet td-setweek">${esc(n.alt)}</button>` : ''}</div>` : ''}</article>
     ${pri.length ? `<section class="td-sec" aria-labelledby="td-h1"><h3 class="td-h" id="td-h1">${A.ahead ? 'Next week' : 'This week'}</h3><ol class="td-pri">${pri.map(x => `<li class="${x.done ? 'is-done' : ''}" data-p="${x.p || ''}">
       ${x.p ? `<button type="button" class="td-go" data-p="${x.p}" aria-label="${esc(x.text)}. Open ${esc(N[x.p])}">` : '<span class="td-go">'}<span class="td-no" aria-hidden="true">${x.i + 1}</span><span class="td-tx"><b>${esc(x.text)}</b>${x.done || x.where ? `<small>${x.done ? `Done ${esc(x.done)}` : esc(x.where)}</small>` : ''}</span>${x.p ? '</button>' : '</span>'}
       ${A.ahead ? '' : `<button type="button" class="td-ck" data-i="${x.i}" aria-pressed="${!!x.done}" aria-label="${x.done ? 'Done' : 'Mark done'}: ${esc(x.text)}">${CHECK}</button>`}</li>`).join('')}</ol></section>` : ''}
     <nav class="td-six" aria-label="The six">${PILLARS.map(k => { const v = V.p[k], say = `${N[k]}, ${WORD[v.look].toLowerCase()}${v.today ? ', tended today' : ''}`;
-      return `<button type="button" class="td-tend${v.today ? ' is-out' : ''}" data-p="${k}" data-state="${v.look}" data-say="${esc(say)}" aria-label="${esc(say)}. Open it">${img(k, 26)}<i aria-hidden="true"></i></button>`; }).join('')}<p class="td-say" aria-hidden="true"></p></nav>`;
+      return `<button type="button" class="td-tend${v.today ? ' is-out' : ''}" data-p="${k}" data-state="${v.look}" data-say="${esc(say)}" aria-label="${esc(say)}. Open it">${img(k, 26)}<i aria-hidden="true"></i></button>`; }).join('')}<p class="td-say" aria-hidden="true"></p>${store.isEmpty() ? '<p class="td-hint">Six parts of your year. Tap one to open it.</p>' : ''}</nav>`;
 }
 
 /** Redraw if anything changed. Focus stays where it was. */
@@ -58,6 +62,7 @@ export function initToday(a) {
   el.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.matches('.td-cta')) { const k = b.dataset.k; if (k === 'anchor') api.sunday(); else if (k === 'step') done(+b.dataset.i); else api.ritual(k); }
+    else if (b.matches('.td-setweek')) api.sunday();
     else if (b.matches('.td-ck')) { if (b.getAttribute('aria-pressed') !== 'true') done(+b.dataset.i); }
     else if (b.dataset.p) { light(null); api.enter(b.dataset.p); }
   });
@@ -69,6 +74,11 @@ export function initToday(a) {
   // the + sits just above the sheet on phones: measured when the sheet or the window changes size, never on a timer
   // On phones #td-rise is a scroller over the pool: the sheet rests low, and when it holds more than fits, scrolling lifts it over the pool.
   const lift = () => { const ph = document.body.dataset.layout === 'phone'; if (!ph) rise.scrollTop = 0; document.documentElement.style.setProperty('--fab-lift', ph ? Math.max(0, innerHeight - el.getBoundingClientRect().top - rise.scrollTop - 6) + 'px' : '0px'); };
+  // Labels on, wide screens: a name that would sit under the Today column slides out to its right edge
+  const clear = () => { for (const k of PILLARS) { const t = api.tag(k); if (!t) continue; t.style.marginLeft = ''; if (!document.body.matches('.labels-on[data-layout=desk]') || document.body.classList.contains('in-focus')) continue;
+    const a = t.getBoundingClientRect(), b = el.getBoundingClientRect(); if (a.width && a.left < b.right + 10 && a.top < b.bottom && a.bottom > b.top) t.style.marginLeft = b.right + 10 - a.left + 'px'; } };
+  if (window.ResizeObserver) new ResizeObserver(clear).observe(el); addEventListener('resize', clear);
+  new MutationObserver(clear).observe(document.body, { attributes: true, attributeFilter: ['class', 'data-layout'] });
   rise.addEventListener('scroll', () => document.body.classList.toggle('td-up', rise.scrollTop > 8), { passive: true });
   if (window.ResizeObserver) new ResizeObserver(lift).observe(el); addEventListener('resize', lift);
   new MutationObserver(lift).observe(document.body, { attributes: true, attributeFilter: ['data-layout'] });

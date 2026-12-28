@@ -73,7 +73,7 @@ function savePlan() {
 
 function tabBody(k, P) {
   const d = D(), Y = store.plan(k, d);
-  if (tab === 'today') return list(store.traces(k, d, d), 'Nothing yet today. Tending it leaves the first trace.');
+  if (tab === 'today') return list(store.traces(k, d, d), 'Nothing written today. Tend it above, in a line or a tap.');
   if (tab === 'week') {
     const mon = new Date(d); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7));
     const on = DAYL.filter((_, i) => P.week.days[i]), label = on.length ? `This week: fed ${on.join(', ')}.` : 'This week: not fed yet.';
@@ -89,9 +89,9 @@ function tabBody(k, P) {
   if (L && L.items && L.items.length) linked = `<h4 class="pl-mh">${esc(L.title)}</h4>${list(L.items.map(([dd, t]) => ({ d: dd, t, kind: '' })))}`;
   else if (L && L.stages && L.stages.length) linked = `<h4 class="pl-mh">${esc(L.title)}</h4><ul class="pl-st">${L.stages.map(([t, st]) => `<li><span>${esc(t)}</span><em>${esc(st)}</em></li>`).join('')}</ul>`;
   const ms = Y.milestones.length ? `<h4 class="pl-mh">Milestones</h4><ul class="pl-st">${Y.milestones.map(m => `<li><span>${esc(m.t)}</span><em>${m.d ? esc(dayName(m.d)) : 'Ahead'}</em></li>`).join('')}</ul>` : '';
-  return `<div class="pl-compass"><small>Where this is heading${Y.phase ? ` · ${esc(Y.phase)}` : ''}</small><p>${esc(Y.compass || 'No compass line yet.')}</p></div>
+  return `<div class="pl-compass"><small>Where this is heading${Y.phase ? ` · ${esc(Y.phase)}` : ''}</small><p>${esc(Y.compass || 'No direction written yet.')}</p></div>${Y.compass || Y.evidence.length || Y.weekly.length || Y.touches.length ? '' : `<p class="pl-p">A plan is a few lines: where this is heading, a weekly rhythm, and the quick taps you want here. It takes two minutes and you can change it any time.</p>`}
     ${Y.boundary ? `<h4 class="pl-mh">Boundary</h4><p class="pl-p">${esc(Y.boundary)}</p>` : ''}${bullets('What would show it', Y.evidence)}${ms}${bullets('Monthly rhythm', Y.monthly)}
-    <button type="button" class="pl-open quiet pl-pedit">${Y.compass || Y.evidence.length ? 'Edit the plan' : 'Write the plan'}</button>${linked}
+    <button type="button" class="pl-open ${Y.compass || Y.evidence.length || Y.weekly.length ? 'quiet ' : ''}pl-pedit">${Y.compass || Y.evidence.length || Y.weekly.length ? 'Edit the plan' : 'Write the plan'}</button>${linked}
     ${year.length ? Object.keys(g).sort().reverse().map(m => `<h4 class="pl-mh">${MON[+m.slice(5) - 1]}</h4>${list(g[m].slice(0, editing ? 99 : 6))}`).join('') : '<p class="pl-none">The year starts with the first trace.</p>'}`;
 }
 
@@ -143,7 +143,8 @@ function compose(on) {
   composing = on; if (!on) { draft = ''; also = []; stopSpeaking(); }
   render();
   const f = on ? el.querySelector('#pl-t') : el.querySelector('.pl-start'); f && f.focus({ preventScroll: true });
-  if (on && phone()) el.querySelector('.pl-tend').scrollIntoView({ block: 'nearest' });
+  // phones: lift the sheet so the field sits just under the pinned header, clear of the keyboard
+  if (on && phone()) { const t = el.querySelector('#pl-q'), h = el.querySelector('.pl-head'); el.scrollTop += t.getBoundingClientRect().top - (el.getBoundingClientRect().top + h.offsetHeight) - 16; }
   else if (on) { const s = el.querySelector('.pl-scroll'), tend = el.querySelector('.pl-tend'); if (tend.offsetTop + tend.offsetHeight > s.scrollTop + s.clientHeight) s.scrollTop = Math.max(0, tend.offsetTop - 80); }
 }
 /** Open the "What did you do?" field on the creature in view (the + menu's Tend one). */

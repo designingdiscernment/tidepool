@@ -95,3 +95,17 @@ Coming back is always faster than drifting away: one logged activity brings wate
 ## Layout
 
 Desktop and phone specs for the home screen and pillar focus are in the Layout section.
+
+## Cursors (December 28)
+
+The cursor says what a press will do. It never decorates.
+
+| Cursor | Where |
+| --- | --- |
+| Arrow | Panels, reading text, rock and open water |
+| Pointing hand | Anything that opens or toggles: buttons, rows, and a creature you can only open |
+| Grab hand | A creature with a gesture of its own (hold, pull, brush, slide, set a shell) |
+| Crosshair | Only while a line is being drawn for the octopus |
+| Text bar | Fields |
+
+A panel always takes the pointer while it is open, so the pool's cursor never shows through it.

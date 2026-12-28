@@ -17,9 +17,9 @@
    They only apply while html.loading is set, so the page at rest is untouched. */
 html.loading .dev canvas{opacity:var(--ld-pool,0);transform:scale(calc(1.06 - .06*var(--ld-pool,0)));filter:blur(calc((1 - var(--ld-pool,0))*20px))}
 html.loading .rockhead h2{opacity:var(--ld-head,0);filter:blur(calc((1 - var(--ld-head,0))*14px));translate:0 calc((1 - var(--ld-head,0))*10px)}
-html.loading .rockhead p,html.loading .dev .anchor,html.loading .dev .tag{opacity:var(--ld-sub,0);translate:0 calc((1 - var(--ld-sub,0))*8px)}
+html.loading .rockhead p,html.loading .dev .anchor{opacity:var(--ld-sub,0);translate:0 calc((1 - var(--ld-sub,0))*8px)}
 html.loading #chrome .nav{opacity:var(--ld-nav,0)}
 /* reduced motion: a plain cross-fade, nothing moves or blurs */
 html.loading.ld-plain .dev canvas{transform:none;filter:none}
 html.loading.ld-plain .rockhead h2{filter:none;translate:none}
-html.loading.ld-plain .rockhead p,html.loading.ld-plain .dev .anchor,html.loading.ld-plain .dev .tag{translate:none}
+html.loading.ld-plain .rockhead p,html.loading.ld-plain .dev .anchor{translate:none}

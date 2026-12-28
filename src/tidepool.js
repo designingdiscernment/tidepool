@@ -232,12 +232,12 @@ class View{
    e.preventDefault();});
   g.addEventListener('pointermove',e=>{const[x,y]=this.qp(e);this.ptr=[x,y];
    if(this.mode==='palm'){const p=this.palm;let ox=x-this.gx,oy=y-this.gy;const d=hypot(ox,oy),m=.15*s;if(d>m){ox*=m/d;oy*=m/d;}p.vx=(ox-p.ox)*30;p.vy=(oy-p.oy)*30;p.ox=ox;p.oy=oy;p.peak=max(p.peak,hypot(ox+.012*s,oy+.02*s)/(.06*s));this.dirty=true;}
-   else if(this.mode==='draw')this.addPt(x,y);
+   else if(this.mode==='draw'){this.addPt(x,y);g.style.cursor='crosshair';}
    else if(this.mode==='shell'){const sp=this.spare;sp.x=clamp(x-this.gx,.02,this.sx-.02);sp.y=clamp(y-this.gy,.02,this.sy-.02);this.dirty=true;}
    else if(this.mode==='abal'){const a=atan2(y-L.abal[1],x-L.abal[0]);this.sweep+=Math.abs(adiff(this.lastA,a));this.lastA=a;if(!this.done&&this.sweep>2.2){this.done=true;this.pearl=1;tend('wealth');}}
    else if(this.mode==='anem'){const d=hypot(x-this.lp[0],y-this.lp[1]);this.lp=[x,y];if(hypot(x-L.anem[0],y-L.anem[1])<.11*s){this.brush+=d;this.curl=min(1,this.curl+d/(.05*s));if(!still&&Math.random()<.15)this.ripple(x,y);}
     if(!this.done&&this.brush>.1*s){this.done=true;this.rchArm=true;}}
-   else if(!this.mode)g.style.cursor=this.hit(x,y)?'grab':'';});
+   else if(!this.mode)g.style.cursor=this.hit(x,y)?'grab':this.fhit(x,y)?'pointer':'';});
   const up=e=>{const dn=this.dn;this.dn=null;
    if(dn&&e&&e.type==='pointerup'){const dx=e.clientX-dn.x,dy=e.clientY-dn.y,dtm=performance.now()-dn.t,gm=this.mode&&this.mode!=='draw',o=this.oct;
     if(hypot(dx,dy)<10&&dtm<450){if(o.q.length>dn.q0)o.q.length=dn.q0;const k=this.fhit(dn.w[0],dn.w[1]);if(this.mode==='palm')this.palm.peak=0;focusTap(k);}
@@ -485,7 +485,12 @@ initNav({store,names:NAMES,looks:()=>S.look,tended:()=>{const o={};for(const k i
 const smallBtn=document.createElement('button');smallBtn.type='button';smallBtn.className='smallb tog';smallBtn.textContent='Small day';smallBtn.title='Less to give today: smallest versions, and nothing fades';smallBtn.setAttribute('aria-pressed','false');
 document.querySelector('#chrome .when .quiet').append(smallBtn);smallBtn.addEventListener('click',()=>store.setSmall(clock.date,!S.small));
 const stillBtn=document.createElement('button');stillBtn.type='button';stillBtn.className='stillb tog';stillBtn.textContent='Still';stillBtn.title='Hold the pool still (reduced motion)';stillBtn.setAttribute('aria-pressed','false');
-document.querySelector('#chrome .when .quiet').append(stillBtn);stillBtn.addEventListener('click',()=>setStill(!still));
+document.querySelector('#chrome .when .quiet').append(stillBtn);
+// Labels: the paper names on the pool, off unless she turns them on. Remembered on this device.
+{let lab=false;try{lab=localStorage.getItem('tidepool.labels')==='1';}catch(_){}
+ const b=document.createElement('button');b.type='button';b.className='labelb tog';b.textContent='Labels';b.title='Show each creature\'s name on the pool';
+ const set=on=>{lab=on;document.body.classList.toggle('labels-on',on);b.setAttribute('aria-pressed',String(on));try{localStorage.setItem('tidepool.labels',on?'1':'0');}catch(_){}};
+ set(lab);b.addEventListener('click',()=>set(!lab));document.querySelector('#chrome .when .quiet').append(b);}stillBtn.addEventListener('click',()=>setStill(!still));
 initDataMenu(store);
 initMeet({names:NAMES});initShortcuts(); // the field guide: a nav button, and a data menu entry where the nav bar is tight
 // On phones the nav bar keeps the clock, Small day, the ritual and the data button; Still moves into the data menu.
