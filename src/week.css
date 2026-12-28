@@ -3,7 +3,8 @@
   border-radius:24px 30px 22px 28px;background:var(--sg-frost);box-shadow:var(--sg-frost-edge);-webkit-backdrop-filter:var(--sg-frost-blur);backdrop-filter:var(--sg-frost-blur);
   color:var(--ink);font:400 16px/1.4 var(--font-sans);opacity:0;translate:0 18px;transition:opacity .4s ease,translate .45s cubic-bezier(.2,.7,.2,1)}
 #wk[hidden]{display:none}
-body.in-week #wk{opacity:1;translate:0 0}
+body.in-week #wk{opacity:1;translate:0 0;pointer-events:auto}
+#wk{pointer-events:none}
 body.in-week.in-focus #wk,body.in-week.in-ritual #wk,body.in-week.sd-on #wk{opacity:0;pointer-events:none}
 .is-still #wk{transition:none}
 /* Today steps back while the week is open, and the + waits */
@@ -54,7 +55,20 @@ body.in-week #chrome .fab{opacity:0;translate:0 10px;pointer-events:none}
 .wk-tl li{display:flex;align-items:center;gap:6px;padding:5px 2px;color:var(--ink)}
 .wk-tl li span{min-width:0}
 #wk button:focus-visible{outline:2px solid var(--seafoam);outline-offset:2px}
-body[data-layout=phone] #wk{left:8px;right:8px;width:auto;top:auto;bottom:max(8px,env(safe-area-inset-bottom));height:min(72dvh,700px)}
+/* Phones: the view is a scroller over the pool. The sheet starts low; scrolling lifts it over the pool until it fills
+   the screen under the time pill, and scrolling back to the top brings the pool into view. Taps above the sheet reach the pool. */
+body[data-layout=phone] #wk{left:0;right:0;width:auto;top:calc(64px + env(safe-area-inset-top));bottom:0;height:auto;padding:0 8px;border-radius:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;
+  overflow:hidden auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;pointer-events:none!important}
+body[data-layout=phone] #wk::-webkit-scrollbar{display:none}
+body[data-layout=phone] #wk::before{content:"";display:block;height:calc(58dvh - 64px);pointer-events:none}
+body[data-layout=phone] .wk-scroll{height:auto;min-height:calc(100dvh - 64px - env(safe-area-inset-top));overflow:visible;border-radius:24px 28px 0 0;background:var(--sg-frost);box-shadow:var(--sg-frost-edge);-webkit-backdrop-filter:var(--sg-frost-blur);backdrop-filter:var(--sg-frost-blur);padding-bottom:calc(28px + env(safe-area-inset-bottom))}
+body.in-week[data-layout=phone] .wk-scroll{pointer-events:auto}
+body[data-layout=phone] .wk-head{top:0;border-radius:24px 28px 0 0}
+body[data-layout=phone] .lb-modes{top:66px}
+body[data-layout=phone] #wk.is-up .wk-head,body[data-layout=phone] #wk.is-up .wk-scroll{border-radius:0}
+/* on phones the veil follows the sheet as it rises, so the pool is clear whenever it is in view */
+body[data-layout=phone].in-week #wk-veil{opacity:var(--wkp,0)!important;transition:none}
+body[data-layout=phone][data-look="2"] .rockhead{opacity:calc(1 - var(--wkp,0))}
 body[data-layout=phone] .wk-scroll{padding:0 16px 20px}
 body[data-layout=phone] .wk-head{margin:0 -16px;padding:14px 16px 8px}
 body[data-layout=phone] .wk-dayrow,body[data-layout=phone] .wk-row{grid-template-columns:minmax(0,1fr) 126px}
@@ -75,8 +89,6 @@ body[data-look="2"] #wk-veil{opacity:1}
 body[data-layout=desk][data-look="1"] #wk{width:min(560px,calc(100vw - var(--colx,44px)*2))}
 body[data-layout=desk][data-look="2"] #wk{width:min(860px,calc(100vw - var(--colx,44px)*2));top:84px}
 body[data-look="2"] .rockhead,body[data-look="2"] .ui .tag{opacity:0;transition:opacity .4s}
-body[data-layout=phone][data-look="1"] #wk{height:min(80dvh,760px)}
-body[data-layout=phone][data-look="2"] #wk{height:calc(100dvh - 76px - max(8px,env(safe-area-inset-bottom)))}
 .lb-modes{position:sticky;top:70px;z-index:2;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:0 -18px;padding:2px 18px 10px;background:var(--sg-grain),color-mix(in srgb,var(--seaglass-2) 12%,rgb(13,33,30))}
 .lb-modes button{height:40px;border:0;border-radius:var(--sg-r);background:none;color:var(--ink-soft);font:500 15px/1 var(--font-sans);cursor:pointer;transition:var(--t-ease)}
 .lb-modes button:hover{color:var(--ink);background:var(--sg-wet-hover)}

@@ -250,18 +250,25 @@ function aheadPart() {
   return { title: 'Ahead', sub: 'Plans and forecasts', far: 2, next: false, html, arrows: false };
 }
 
+// On phones the whole view is a scroller over the pool: the sheet starts low, with the pool above it, and scrolling
+// lifts it until it covers the screen; scrolling back down to the top brings the pool into view again.
+// On wide screens the sheet stays put and its inside scrolls.
+const scroller = () => phone() ? el : el.querySelector('.wk-scroll');
+const lift = () => { const sh = el.querySelector('.wk-scroll'); return sh ? sh.offsetTop : 0; };   // how far to scroll before the sheet fills the screen
+/** How far the sheet has risen over the pool, 0 to 1 (phones). The veil follows it. */
+function rise() { const p = on && phone() ? Math.min(1, el.scrollTop / Math.max(1, lift())) : 0; document.body.style.setProperty('--wkp', p.toFixed(3)); el.classList.toggle('is-up', p > .98); }
 const MODES = [['week', 'Week'], ['month', 'Month'], ['year', 'Year'], ['history', 'History'], ['ahead', 'Ahead']];
 function render(focus) {
   if (!on) return;
   const V = mode === 'week' ? { ...weekPart(), arrows: true } : mode === 'ahead' ? aheadPart() : rangePart(), unit = mode === 'history' ? '' : mode;
-  const sc = el.querySelector('.wk-scroll'), top = sc && !focus ? sc.scrollTop : 0;
+  const top = !focus && el.firstChild ? scroller().scrollTop : 0;
   document.body.dataset.look = String(V.far); el.dataset.mode = mode;
   el.innerHTML = `<div class="wk-scroll">
     <header class="wk-head"><div><h2 id="wk-name" tabindex="-1">${esc(V.title)}</h2><small>${esc(V.sub)}</small></div>
       <div class="wk-nav">${V.arrows ? `<button type="button" class="wk-prev" aria-label="The ${unit} before" title="The ${unit} before">${ARROW(-1)}</button><button type="button" class="wk-next" aria-label="The ${unit} after" title="The ${unit} after"${V.next ? '' : ' disabled'}>${ARROW(1)}</button>` : ''}<button type="button" class="wk-x" aria-label="Back to today" title="Back to today">${X}</button></div></header>
     <div class="lb-modes" role="tablist" aria-label="How far to look">${MODES.map(([id, t]) => `<button type="button" role="tab" data-mode="${id}" aria-selected="${mode === id}">${t}</button>`).join('')}</div>
     ${V.html}</div>`;
-  el.querySelector('.wk-scroll').scrollTop = top;
+  scroller().scrollTop = top; rise();
   if (focus) { const f = el.querySelector(focus); f && f.focus({ preventScroll: true }); }
 }
 
@@ -271,11 +278,11 @@ export const lookMode = () => on ? mode : null;
 export function openLook(m = 'week') {
   if (!el) return; mode = m; back = 0; adding = null; ed = null;
   if (!on) { on = true; el.hidden = false; void el.offsetWidth; document.body.classList.add('in-week'); }
-  render('#wk-name');
+  render('#wk-name'); el.scrollTop = 0; rise();
 }
 export const openWeek = () => openLook('week');
 export function closeWeek(quiet) {
-  if (!on) return; on = false; document.body.classList.remove('in-week'); delete document.body.dataset.look;
+  if (!on) return; on = false; document.body.classList.remove('in-week'); delete document.body.dataset.look; document.body.style.removeProperty('--wkp');
   setTimeout(() => { if (!on) el.hidden = true; }, 420);
   if (!quiet) { const p = document.querySelector('#chrome .pill'); p && p.focus({ preventScroll: true }); }
 }
@@ -286,11 +293,12 @@ export function initWeek(a) {
   el = document.createElement('section'); el.id = 'wk'; el.hidden = true; el.setAttribute('aria-labelledby', 'wk-name');
   document.getElementById('page').appendChild(el);
   const veil = document.createElement('div'); veil.id = 'wk-veil'; veil.setAttribute('aria-hidden', 'true'); document.getElementById('page').appendChild(veil);
+  el.addEventListener('scroll', () => on && rise(), { passive: true });
   const keep = () => { const t = el.querySelector('#wk-t'); if (t && adding) adding.text = t.value; };
   el.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.matches('.wk-x')) closeWeek();
-    else if (b.dataset.mode) { mode = b.dataset.mode; back = 0; adding = null; ed = null; render(`[data-mode=${mode}]`); el.querySelector('.wk-scroll').scrollTop = 0; }
+    else if (b.dataset.mode) { mode = b.dataset.mode; back = 0; adding = null; ed = null; render(`[data-mode=${mode}]`); if (!phone()) scroller().scrollTop = 0; else if (el.scrollTop > lift()) el.scrollTop = lift(); rise(); }
     else if (b.dataset.range) { rkey = b.dataset.range; render(`[data-range="${rkey}"]`); }
     else if (b.matches('.wk-prev')) { back = Math.min(back + 1, mode === 'year' ? 5 : 104); adding = null; render('.wk-prev'); }
     else if (b.matches('.wk-next')) { back = Math.max(back - 1, 0); render(back ? '.wk-next' : '.wk-prev'); }
