@@ -37,6 +37,8 @@ Beth tested the build and changed direction. Where this section and a later one 
 - **Pillar focus, narrow.** The pool pans up, partly off the top. Panels stack below in a grid, two columns at tablet widths and one on phones. The page scrolls.
 - Focus is a camera move, not a modal. Reduced motion gets a crossfade.
 - **Bare rock is a handle (December 28).** A panel may cover a creature; dragging the rock slides the whole pool so it can be seen. The pool stays where she leaves it until she reloads, and a "Center the pool" button brings it back. "Slide aside" in the time strip does the same without dragging.
+- **The ocean is above the pool (December 28).** Dragging the rock down brings it into view: surf breaking on the rock, lit by the hour. "The ocean" in the time strip is the plain button.
+- **Next: the wave.** In workflows like refreshing the week and dropping new anchors, a wave rolls in from the top and refills the tidepool, whatever last week looked like.
 
 **Pillar panels answer, in order:** Today (one concrete action, one tap to mark it done), This week (the marker, what has happened, and the pillar's anchor in full), Toward (the 2027 compass), History (traces, drifts shown gently, seeds not started yet), and How this tends the pool (one plain line linking actions to the creature). That last line is the most important part.
 

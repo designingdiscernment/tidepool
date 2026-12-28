@@ -132,8 +132,8 @@ body:has(.dmenu:not([hidden])) #chrome .fab{opacity:0;translate:0 10px;pointer-e
 [data-layout=phone] #chrome .centerb{right:calc(max(16px,env(safe-area-inset-right)) + 66px);bottom:calc(max(18px,env(safe-area-inset-bottom)) + var(--fab-lift,0px) + 6px)}
 @keyframes centerin{from{opacity:0}}
 .is-still #chrome .centerb{animation:none;transition:none}
-[data-layout=phone] #chrome .when .quiet{display:grid;grid-template-columns:repeat(3,1fr);gap:2px 4px}
-[data-layout=phone] #chrome .when .quiet button{margin:0;white-space:nowrap;justify-self:stretch;text-align:center}
+#chrome .when .quiet{display:grid;grid-template-columns:repeat(3,1fr);gap:2px 4px}
+#chrome .when .quiet button{margin:0;white-space:nowrap;justify-self:stretch;text-align:center}
 
 /* the ⋯ menu: everyday things first; Manage my data is a step in, and deleting asks for a typed word */
 .dmenu:focus{outline:none}

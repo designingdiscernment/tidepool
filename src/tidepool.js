@@ -4,7 +4,7 @@ import {paintGlass,glassAt} from './seaglass.js';
 import {startLoader,loaderMode,loaderCovers} from './loader.js';
 import {initMeet} from './meet.js';
 import {initShortcuts} from './shortcuts.js';
-import {initNav} from './nav.js';
+import {initNav,closeNav} from './nav.js';
 import {store,WATER} from './data.js';
 import {initDataMenu} from './datamenu.js';
 import {anchorHTML,stripHTML} from './anchor.js';
@@ -47,7 +47,7 @@ const LAY={
 
 const FS=`#version 300 es
 precision highp float;
-uniform vec2 uRes,uSize,uOff;uniform vec4 uView;uniform vec3 uLd,uSun,uAmb,uSky,uCaust,uCre,uWater,uSpec,uGlow[6];uniform vec2 uShadow;uniform mat2 uCM;uniform float uNight,uWave,uGlowR;uniform float uT,uL,uGlare,uMd;uniform vec4 uP[12];uniform vec4 uWet[6];uniform vec4 uBand;uniform vec2 uAmt;uniform vec3 uDen;uniform vec4 uLedge;uniform vec3 uRip[10];uniform vec4 uRue;uniform sampler2D uTex;uniform vec3 uCam;uniform vec4 uFoc;out vec4 o;
+uniform vec2 uRes,uSize,uOff;uniform vec4 uView;uniform vec3 uLd,uSun,uAmb,uSky,uCaust,uCre,uWater,uSpec,uGlow[6];uniform vec2 uShadow;uniform mat2 uCM;uniform float uNight,uWave,uGlowR;uniform float uT,uL,uGlare,uMd;uniform vec4 uP[12];uniform vec4 uWet[6];uniform vec4 uBand;uniform vec2 uAmt;uniform vec3 uDen;uniform vec4 uLedge;uniform vec3 uRip[10];uniform vec4 uRue;uniform sampler2D uTex;uniform vec3 uCam;uniform vec4 uFoc;uniform float uSea;uniform vec2 uHd;out vec4 o;
 // focus: gB blurs and dims away from the pillar in focus, gD adds detail near it. Both are 0 at the surface.
 float gB=0.,gD=0.,gBias=0.;
 #define TX(p) texture(uTex,((((p)-uCam.xy)/uCam.z)*uMd+uOff)/uRes,gBias)
@@ -63,6 +63,33 @@ float H(vec2 q){float h=base(q)+.12*(fbm(q*4.5)-.47)+.035*(vn(q*21.)-.5)*(1.-gB)
 vec2 h2(vec2 p){return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5453);}
 float vor(vec2 p,float t){vec2 i=floor(p),f=fract(p);float a=8.,b=8.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(x,y);vec2 c=.5+.42*sin(t+6.283*h2(i+g));float d=length(g+c-f);if(d<a){b=a;a=d;}else if(d<b){b=d;}}return b-a;}
 float caust(vec2 p,float t){p+=.55*vec2(vn(p*.8+t*.11),vn(p*.8+9.-t*.09));float e1=vor(p,t*.5),e2=vor(p*1.73+11.,t*.66+3.);float c=smoothstep(.22,0.,e1)*.72+smoothstep(.16,0.,e2)*.4;return c*c;}
+// The ocean lies past the top of the rock, out of the resting frame. uSea is where the shore sits, in pool units; the sea is above it.
+// seaD: how far past the water's edge a point is. The edge follows the rock and laps; its reach stays inside the .11 kept clear below uSea.
+float seaD(vec2 q,float t){return uSea+.11*(fbm(vec2(q.x*2.3,3.7))-.47)+.03*(vn(q*11.)-.5)+.02*sin(t*.55+q.x*1.7)+.01*sin(t*.93-q.x*3.1+1.)-q.y;}
+vec3 sea(vec3 rock,vec2 q,vec2 wg,vec2 rg,vec3 Ld,float t){
+ float d=seaD(q,t),clr=smoothstep(uSea+.11,uSea+.075,q.y);
+ rock*=1.-.45*clr*smoothstep(-.075,-.005,d);
+ if(d<=0.)return rock;
+ vec2 w1=q+.07*vec2(vn(q*2.2+t*.05),vn(q*2.2+9.-t*.04));
+ float ph=w1.y*24.-t*.85+2.4*vn(vec2(w1.x*1.5,t*.05)),far=smoothstep(.05,.5,d),swell=sin(ph)*.6+sin(ph*.53+w1.x*4.+t*.2)*.4;
+ float front=pow(.5+.5*sin(ph),5.),dep=d*(1.+.5*vn(q*5.));
+ vec3 deep=mix(vec3(.016,.1,.11),vec3(.007,.052,.08),far)*uWater*(1.+.38*swell);
+ vec3 c=rock*exp(-dep*vec3(15.,7.,7.5))+deep*(1.-exp(-dep*9.));
+ c+=caust(uCM*(q*6.+wg*.3),t)*uCaust*exp(-dep*9.)*.55;
+ vec3 sn=normalize(vec3(-(wg*2.4+rg*5.+vec2(.05*cos(ph*.5+w1.x*6.),.2*cos(ph))),1.));
+ c=mix(c,uSky,.02+.13*length(sn.xy))+pow(max(dot(reflect(-Ld,sn),vec3(0.,0.,1.)),0.),70.)*uSpec*.7;
+ // foam: a torn wash at the edge, lace stretched out behind it, and broken crests farther out
+ vec2 fq=q+.075*(vec2(fbm(q*6.+t*.06),fbm(q*6.+31.-t*.05))-.47)+.012*(vec2(vn(q*34.),vn(q*34.+7.))-.5);fq.y=fq.y*.72-t*.012;
+ float fine=fbm(q*30.+vec2(t*.12,-t*.2)),patchy=smoothstep(.36,.6,fbm(q*4.5+vec2(3.,-t*.05)));
+ float l1=smoothstep(.17+.12*fine,.0,vor(fq*15.,t*.4)),l2=smoothstep(.2,.0,vor(fq*33.+5.,t*.6));
+ float lace=(l1*.8+l2*.4)*smoothstep(.2,.55,fine+.12);
+ float reach=.07+.09*vn(vec2(q.x*4.,t*.12)),edge=smoothstep(.05,.0,d)*smoothstep(.22,.6,fine+.35*smoothstep(.022,.0,d));
+ float crest=front*smoothstep(.3,.62,vn(vec2(w1.x*3.2+t*.05,floor(ph/6.283)*7.3))),torn=smoothstep(.36,.62,fine);
+ float foam=edge+lace*(smoothstep(reach*1.9,.0,d)*.85+patchy*.2*smoothstep(.02,.12,d)+crest*.5)+crest*torn*(.75-.3*far);
+ c=mix(c,(uAmb+uSun*.5)*vec3(.84,.93,.9),clamp(foam,0.,1.)*.72);
+ // the headline sits top left: the water is darker behind it, so it always reads
+ vec2 hs=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y)/uRes;c*=1.-.46*smoothstep(uHd.x+.12,uHd.x,hs.x)*smoothstep(uHd.y+.09,uHd.y,hs.y);
+ return mix(rock,c,smoothstep(0.,.006,d));}
 void main(){
  vec2 fc=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y);vec2 q=((fc-uOff)/uMd)*uCam.z+uCam.xy;float t=uT;
  float fdist=length(q-uFoc.xy);gB=uFoc.w*smoothstep(uFoc.z,uFoc.z*2.6,fdist);gD=uFoc.w*(1.-smoothstep(uFoc.z*.8,uFoc.z*2.,fdist));gBias=gB*3.5;
@@ -103,7 +130,7 @@ void main(){
  w=mix(w,w*.4+vec3(.015,.025,.025),smoothstep(.07,-.07,rd)*uRue.z*.62);
  w+=smoothstep(0.,.008,d0)*smoothstep(.03,.008,d0)*.07*uSun;
  vec3 dry=col+pow(max(dot(reflect(-Ld,n),vec3(0.,0.,1.)),0.),26.)*wet*.3*uSun;dry=mix(dry,vec3(dot(dry,vec3(.3,.6,.1))),.2);
- vec3 outc=mix(dry,w,under);
+ vec3 outc=mix(dry,w,under);if(q.y<uSea+.11)outc=sea(outc,q,wg,rg,Ld,t);
  float gw=0.;for(int i=0;i<6;i++){vec2 gd=q2-uGlow[i].xy;gw+=uGlow[i].z*exp(-dot(gd,gd)/(uGlowR*uGlowR));}outc+=vec3(.62,.66,.3)*gw*uNight*.22;
  outc=mix(outc,vec3(.82,.87,.84)*(.94+.08*vn(q*3.+t*.2)),uGlare*.94);
  if(uFoc.w>0.){outc=mix(outc,vec3(dot(outc,vec3(.3,.59,.11))),gB*.3);outc*=(1.-.42*gB)*(1.+.06*gD);}
@@ -141,7 +168,7 @@ class View{
   try{const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(pr));gl.useProgram(pr);this.pr=pr;}
   catch(e){console.warn(e);this.gl=null;this.el.classList.add('nogl');return;}
   const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);const l=gl.getAttribLocation(this.pr,'p');gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);
-  this.U={};for(const n of['uLd','uSun','uAmb','uSky','uCaust','uCre','uWater','uSpec','uGlow','uShadow','uCM','uNight','uWave','uGlowR','uView','uOff','uMd','uRes','uSize','uT','uL','uWet','uGlare','uP','uBand','uAmt','uDen','uLedge','uRip','uRue','uTex','uCam','uFoc'])this.U[n]=gl.getUniformLocation(this.pr,n==='uP'||n==='uRip'||n==='uGlow'?n+'[0]':n);
+  this.U={};for(const n of['uLd','uSun','uAmb','uSky','uCaust','uCre','uWater','uSpec','uGlow','uShadow','uCM','uNight','uWave','uGlowR','uView','uOff','uMd','uRes','uSize','uT','uL','uWet','uGlare','uP','uBand','uAmt','uDen','uLedge','uRip','uRue','uTex','uCam','uFoc','uSea','uHd'])this.U[n]=gl.getUniformLocation(this.pr,n==='uP'||n==='uRip'||n==='uGlow'?n+'[0]':n);
   const tx=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tx);for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
   const L=this.L,P=new Float32Array(48);L.P.forEach((p,i)=>P.set(p,i*4));for(let i=L.P.length;i<12;i++)P.set([-9,-9,.1,0],i*4);
@@ -152,8 +179,8 @@ class View{
   for(const c of[this.cr,this.glc]){c.width=w;c.height=h;}this.cw=w;this.ch=h;
   // the pool keeps its shape: it is fitted inside the window and centered, and bare rock fills the rest
   this.W=r.width;this.H=r.height;const cm=this.cssMd=min(r.width/this.sx,r.height/this.sy);this.cox=(r.width-this.sx*cm)/2;this.coy=(r.height-this.sy*cm)/2;this.md=cm*w/r.width;this.ox=this.cox*w/r.width;this.oy=this.coy*h/r.height;
-  this.vb=[-this.cox/cm,-this.coy/cm,this.sx+this.cox/cm,this.sy+this.coy/cm];const f=this.frame.style;f.left=this.cox+'px';f.top=this.coy+'px';f.setProperty('--fx',this.cox+'px');f.setProperty('--fy',this.coy+'px');f.width=this.sx*cm+'px';f.height=this.sy*cm+'px';
-  if(this.gl){const gl=this.gl,U=this.U;gl.viewport(0,0,w,h);gl.uniform2f(U.uRes,w,h);gl.uniform2f(U.uSize,this.sx,this.sy);gl.uniform2f(U.uOff,this.ox,this.oy);gl.uniform4fv(U.uView,this.vb);gl.uniform1f(U.uMd,this.md);}this.dirty=true;}
+  this.vb=[-this.cox/cm,-this.coy/cm,this.sx+this.cox/cm,this.sy+this.coy/cm];this.seaY=this.vb[1]-.11;const f=this.frame.style;f.left=this.cox+'px';f.top=this.coy+'px';f.setProperty('--fx',this.cox+'px');f.setProperty('--fy',this.coy+'px');f.width=this.sx*cm+'px';f.height=this.sy*cm+'px';
+  if(this.gl){const gl=this.gl,U=this.U;gl.viewport(0,0,w,h);gl.uniform2f(U.uRes,w,h);gl.uniform2f(U.uSize,this.sx,this.sy);gl.uniform2f(U.uOff,this.ox,this.oy);gl.uniform4fv(U.uView,this.vb);gl.uniform1f(U.uMd,this.md);gl.uniform1f(U.uSea,this.seaY);this.name==='phone'?gl.uniform2f(U.uHd,.88,.15):gl.uniform2f(U.uHd,.37,.2);}this.dirty=true;}
  scatter(){const L=this.L,s=L.cs,r=RNG(this.name==='desk'?7:19);this.sx=this.name==='desk'?1.6:1;this.sy=this.name==='desk'?1:2.164;this.vb=[0,0,this.sx,this.sy];
   const pick=(n,lo,hi,sep,out)=>{let g=0;while(out.length<n&&g++<4000){const x=.05+r()*(this.sx-.1),y=.05+r()*(this.sy-.1),b=this.base(x,y);if(b<lo||b>hi)continue;if(hypot(x-L.palm[0],y-L.palm[1])<.12*s)continue;if(out.some(o=>hypot(o.x-x,o.y-y)<sep))continue;out.push({x,y,a:r()*TAU,ph:r()*9,k:r()});}return out};
   this.snails=pick(9,.3,.7,.06,[]);this.limpets=pick(7,.88,1.1,.07,[]);
@@ -191,17 +218,20 @@ class View{
  // Sliding the pool: bare rock is the handle. pan is how far the whole pool has been moved, in px; pg is where it is gliding to.
  // It only applies at the surface: going into a creature or a ritual eases it away, and coming back returns to it.
  free(){return!focus.key&&!focus.held&&!this.rp&&!document.body.matches('.in-ritual,.sd-on,.in-week');}
- panMax(){return this.name==='phone'?[.34*this.W,.34*this.H]:[.36*this.W,.28*this.H];}
- panTo(x,y){const m=this.panMax();this.pg=[clamp(x,-m[0],m[0]),clamp(y,-m[1],m[1])];this.pv=[0,0];this.dirty=true;}
+ // how far it slides: [sideways, up, down]. Down goes farther, to bring the ocean in.
+ panMax(){return this.name==='phone'?[.34*this.W,.34*this.H,.44*this.H]:[.36*this.W,.28*this.H,.5*this.H];}
+ panIn(i,v){const m=this.panMax();return i?clamp(v,-m[1],m[2]):clamp(v,-m[0],m[0]);}
+ panSea(){this.panTo(0,this.panMax()[2]);}
+ panTo(x,y){this.pg=[this.panIn(0,x),this.panIn(1,y)];this.pv=[0,0];this.dirty=true;}
  // just far enough that every creature clears the panel: sideways on wide screens, up on phones
  panAside(){const q=document.getElementById('today');if(!q)return;const r=q.getBoundingClientRect(),b=this.el.getBoundingClientRect(),cm=this.cssMd,R=.12*this.L.cs*cm;let d=0;
   for(const k in NAMES){const f=this.fpos(k),x=b.left+this.cox+f[0]*cm,y=b.top+this.coy+f[1]*cm;if(this.name==='phone')d=min(d,b.top+.53*this.H-8-(y+R));else if(x-R<r.right&&y+R>r.top&&y-R<r.bottom)d=max(d,r.right+16-(x-R));}
   this.name==='phone'?this.panTo(0,d):this.panTo(d,0);}
- panStep(){const now=performance.now(),dt=min(.05,(now-(this.pt||now))/1000);this.pt=now;const p=this.pan,v=this.pv,m=this.panMax();if(this.mode==='pan')return;
-  if(still){if(this.pg){this.pan=this.pg;this.pg=null;}for(let i=0;i<2;i++){this.pan[i]=clamp(this.pan[i],-m[i],m[i]);v[i]=0;}}
-  else for(let i=0;i<2;i++){if(this.pg)p[i]+=(this.pg[i]-p[i])*(1-exp(-dt*5.5));else{p[i]+=v[i]*dt;v[i]*=exp(-dt*4.5);const c=clamp(p[i],-m[i],m[i]);if(c!==p[i]){v[i]*=exp(-dt*14);p[i]+=(c-p[i])*(1-exp(-dt*9));}}}
+ panStep(){const now=performance.now(),dt=min(.05,(now-(this.pt||now))/1000);this.pt=now;const p=this.pan,v=this.pv;if(this.mode==='pan')return;
+  if(still){if(this.pg){this.pan=this.pg;this.pg=null;}for(let i=0;i<2;i++){this.pan[i]=this.panIn(i,this.pan[i]);v[i]=0;}}
+  else for(let i=0;i<2;i++){if(this.pg)p[i]+=(this.pg[i]-p[i])*(1-exp(-dt*5.5));else{p[i]+=v[i]*dt;v[i]*=exp(-dt*4.5);const c=this.panIn(i,p[i]);if(c!==p[i]){v[i]*=exp(-dt*14);p[i]+=(c-p[i])*(1-exp(-dt*9));}}}
   if(this.pg&&hypot(this.pg[0]-p[0],this.pg[1]-p[1])<.4){this.pan=[...this.pg];this.pg=null;}
-  const quiet=!this.pg&&hypot(v[0],v[1])<4,off=hypot(this.pan[0],this.pan[1])>1,st=(off?1:0)+(quiet?2:0);if(st!==this.ps){this.ps=st;document.dispatchEvent(new CustomEvent('pool-moved',{detail:{off}}));}}
+  const quiet=!this.pg&&hypot(v[0],v[1])<4,off=hypot(this.pan[0],this.pan[1])>1,sea=this.pan[1]>.16*this.H,st=(off?1:0)+(quiet?2:0)+(sea?4:0);if(st!==this.ps){this.ps=st;document.dispatchEvent(new CustomEvent('pool-moved',{detail:{off,sea}}));}}
  // focus camera: the pillar point F sits at screen spot A (left third on desktop, top third on the phone), zoomed by z
  // the water level at a point: the pool's own, pulled toward each nearby creature's
  lvAt(x,y){const r=.17*this.L.cs;let ws=0,wd=0;for(const k in NAMES){const f=this.fpos(k),dx=x-f[0],dy=y-f[1],w=exp(-(dx*dx+dy*dy)/(r*r));ws+=w;wd+=w*(this.wl[k]-this.level);}return this.level+wd/max(1,ws);}
@@ -245,12 +275,12 @@ class View{
    else if(hk==='abal'){this.mode='abal';this.ptr=[x,y];this.lastA=atan2(y-L.abal[1],x-L.abal[0]);this.sweep=0;}
    else if(hk==='anem'){this.mode='anem';this.lp=[x,y];this.brush=0;this.curl=min(1,this.curl+.3);this.ripple(x,y);}
    else if(this.base(x,y)<this.level-.02){this.ripple(x,y);this.waver();if(!still){this.mode='draw';this.drawing=true;this.oct.cur=this.oct.cur||[];this.addPt(x,y,true);}}
-   else if(this.free()){this.mode='pan';this.pg=null;this.pv=[0,0];this.gp=[e.clientX-this.pan[0],e.clientY-this.pan[1]];this.ge=[e.clientX,e.clientY,performance.now()];this.gm=false;}
+   else if(this.free()){if(y<this.seaY)this.ripple(x,y);this.mode='pan';this.pg=null;this.pv=[0,0];this.gp=[e.clientX-this.pan[0],e.clientY-this.pan[1]];this.ge=[e.clientX,e.clientY,performance.now()];this.gm=false;}
    e.preventDefault();});
   g.addEventListener('pointermove',e=>{const[x,y]=this.qp(e);this.ptr=[x,y];
    if(this.mode==='pan'){const n=performance.now(),l=this.ge;if(!this.gm&&hypot(e.clientX-this.dn.x,e.clientY-this.dn.y)<6)return;
     if(!this.gm){this.gm=true;this.gp=[e.clientX-this.pan[0],e.clientY-this.pan[1]];g.style.cursor='grabbing';}
-    const m=this.panMax(),soft=(v,k)=>v>k?k+(v-k)*.25:v<-k?-k+(v+k)*.25:v,dt=max(.008,(n-l[2])/1000);this.pan=[soft(e.clientX-this.gp[0],m[0]),soft(e.clientY-this.gp[1],m[1])];
+    const soft=(i,v)=>{const k=this.panIn(i,v);return k+(v-k)*.25;},dt=max(.008,(n-l[2])/1000);this.pan=[soft(0,e.clientX-this.gp[0]),soft(1,e.clientY-this.gp[1])];
     this.pv=[lerp(this.pv[0],(e.clientX-l[0])/dt,.35),lerp(this.pv[1],(e.clientY-l[1])/dt,.35)];this.ge=[e.clientX,e.clientY,n];this.dirty=true;}
    else if(this.mode==='palm'){const p=this.palm;let ox=x-this.gx,oy=y-this.gy;const d=hypot(ox,oy),m=.15*s;if(d>m){ox*=m/d;oy*=m/d;}p.vx=(ox-p.ox)*30;p.vy=(oy-p.oy)*30;p.ox=ox;p.oy=oy;p.peak=max(p.peak,hypot(ox+.012*s,oy+.02*s)/(.06*s));this.dirty=true;}
    else if(this.mode==='draw'){this.addPt(x,y);g.style.cursor='crosshair';}
@@ -517,10 +547,12 @@ document.querySelector('#chrome .when .quiet').append(stillBtn);
  set(lab);b.addEventListener('click',()=>set(!lab));document.querySelector('#chrome .when .quiet').append(b);}
 // Sliding the pool by the rock, and its plain buttons: Slide aside in the time strip, and Center the pool, which shows only while it is moved.
 {const a=document.createElement('button');a.type='button';a.className='asideb tog';a.textContent='Slide aside';a.title='Move the pool so every creature is clear of the panel';a.setAttribute('aria-pressed','false');
- const c=document.createElement('button');c.type='button';c.className='centerb';c.textContent='Center the pool';c.hidden=true;let off=false;
- a.addEventListener('click',()=>{const v=views[0];if(v)off?v.panTo(0,0):v.panAside();});c.addEventListener('click',()=>{const v=views[0];if(v)v.panTo(0,0);});
- document.addEventListener('pool-moved',e=>{off=e.detail.off;c.hidden=!off;a.setAttribute('aria-pressed',String(off));});
- document.querySelector('#chrome .when .quiet').append(a);document.querySelector('#chrome').append(c);}stillBtn.addEventListener('click',()=>setStill(!still));
+ const c=document.createElement('button');c.type='button';c.className='centerb';c.textContent='Center the pool';c.hidden=true;let off=false,sea=false;
+ const o=document.createElement('button');o.type='button';o.className='seab tog';o.textContent='The ocean';o.title='Slide the pool down to see the ocean above it';o.setAttribute('aria-pressed','false');
+ o.addEventListener('click',()=>{const v=views[0];if(!v)return;if(sea)v.panTo(0,0);else{v.panSea();closeNav();}});
+ a.addEventListener('click',()=>{const v=views[0];if(v)off&&!sea?v.panTo(0,0):v.panAside();});c.addEventListener('click',()=>{const v=views[0];if(v)v.panTo(0,0);});
+ document.addEventListener('pool-moved',e=>{({off,sea}=e.detail);c.hidden=!off;a.setAttribute('aria-pressed',String(off&&!sea));o.setAttribute('aria-pressed',String(sea));});
+ document.querySelector('#chrome .when .quiet').append(a,o);document.querySelector('#chrome').append(c);}stillBtn.addEventListener('click',()=>setStill(!still));
 initDataMenu(store);
 initMeet({names:NAMES});initShortcuts(); // the field guide: a nav button, and a data menu entry where the nav bar is tight
 // On phones the nav bar keeps the clock, Small day, the ritual and the data button; Still moves into the data menu.
