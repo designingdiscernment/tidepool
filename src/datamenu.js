@@ -58,7 +58,7 @@ export function initDataMenu(store) {
     <button type="button" class="dm-small" aria-pressed="false">Small day</button>
     ${demo ? '' : `<button type="button" class="dm-export">Download my data</button>
 `}
-    ${demo ? '<a class="dm-link" href="./">Leave the demo</a>' : '<a class="dm-link" href="./?demo" target="_blank" rel="noopener">See the sample year<span class="dm-new">New tab</span></a><button type="button" class="dm-out" hidden>Sign out on this device</button><button type="button" class="dm-more"><span>Manage my data<small></small></span><i aria-hidden="true">›</i></button>'}
+    ${demo ? '<a class="dm-link" href="./">Leave the demo</a>' : '<a class="dm-link" href="./?demo" target="_blank" rel="noopener" aria-label="See the sample year, opens in a new tab">See the sample year</a><button type="button" class="dm-out" hidden>Sign out on this device</button><button type="button" class="dm-more"><span>Manage my data<small></small></span><i aria-hidden="true">›</i></button>'}
     ${demo ? '' : `<section class="dm-manage" aria-label="Manage my data" hidden>
       <button type="button" class="dm-back"><i aria-hidden="true">‹</i>Back</button>
       <div class="dm-old tp-tile" hidden><h3>Entries from before your pool</h3><p></p><ul></ul><div class="dm-row"><button type="button" class="dm-oldadd">Add to my pool</button><button type="button" class="dm-oldno">Discard</button></div></div>

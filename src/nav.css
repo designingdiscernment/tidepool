@@ -145,7 +145,6 @@ body:has(.dmenu:not([hidden])) #chrome .fab{opacity:0;translate:0 10px;pointer-e
 .dm-manage button:focus-visible,.dmenu>button:focus-visible,.dm-link:focus-visible{outline:2px solid var(--seafoam);outline-offset:-2px}
 .dm-manage small,.dm-more small{display:block;margin-top:3px;font:400 14px/1.35 var(--font-sans);color:var(--ink-soft)}.dm-more small:empty{display:none}
 .dmenu>.dm-more,.dm-link{justify-content:space-between;gap:10px}.dm-more i,.dm-back i{font:400 22px/1 var(--font-sans)}
-.dm-new{font:400 14px/1 var(--font-sans);color:var(--ink-soft)}
 .dm-manage>.dm-back{gap:8px;justify-self:start;background:none}
 .dm-manage h3{margin:0 0 6px;font:400 19px/1.2 var(--font-serif);color:var(--ink)}
 .dm-manage p{margin:0 0 12px;font:400 15px/1.42 var(--font-sans);color:var(--ink)}
