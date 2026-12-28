@@ -12,7 +12,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const img = (k, s = 22) => `<img class="td-mk" src="${markSrc(k)}" alt="" width="${s}" height="${s}">`;
 const CHECK = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 12.5l3.4 3.4L17 8.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const D = () => clock.date;
-let el = null, api = null, last = '';
+let el = null, rise = null, api = null, last = '';
 
 /** What to do next: one thing, in this order. Rituals in their window first, then the first open priority, then rest. */
 export function nextUp() {
@@ -54,7 +54,7 @@ const light = k => { for (const q of PILLARS) { const t = api.tag(q); t && t.cla
 export function initToday(a) {
   api = a;
   el = document.createElement('section'); el.id = 'today'; el.setAttribute('aria-label', 'Today');
-  document.getElementById('page').appendChild(el);
+  rise = document.createElement('div'); rise.id = 'td-rise'; rise.appendChild(el); document.getElementById('page').appendChild(rise);
   el.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.matches('.td-cta')) { const k = b.dataset.k; if (k === 'anchor') api.sunday(); else if (k === 'step') done(+b.dataset.i); else api.ritual(k); }
@@ -67,7 +67,9 @@ export function initToday(a) {
   el.addEventListener('focusin', e => { const t = e.target.closest('.td-tend'); light(t && t.matches(':focus-visible') ? t.dataset.p : null); });
   el.addEventListener('focusout', () => light(null));
   // the + sits just above the sheet on phones: measured when the sheet or the window changes size, never on a timer
-  const lift = () => { const ph = document.body.dataset.layout === 'phone'; document.documentElement.style.setProperty('--fab-lift', ph ? Math.max(0, innerHeight - el.getBoundingClientRect().top - 6) + 'px' : '0px'); };
+  // On phones #td-rise is a scroller over the pool: the sheet rests low, and when it holds more than fits, scrolling lifts it over the pool.
+  const lift = () => { const ph = document.body.dataset.layout === 'phone'; if (!ph) rise.scrollTop = 0; document.documentElement.style.setProperty('--fab-lift', ph ? Math.max(0, innerHeight - el.getBoundingClientRect().top - rise.scrollTop - 6) + 'px' : '0px'); };
+  rise.addEventListener('scroll', () => document.body.classList.toggle('td-up', rise.scrollTop > 8), { passive: true });
   if (window.ResizeObserver) new ResizeObserver(lift).observe(el); addEventListener('resize', lift);
   new MutationObserver(lift).observe(document.body, { attributes: true, attributeFilter: ['data-layout'] });
   store.on && store.on(paintToday);

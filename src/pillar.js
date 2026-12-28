@@ -103,7 +103,7 @@ function render() {
   const done = store.touches(d).filter(e => e.ps.includes(k)).map(e => e.t.toLowerCase());
   const acts = Y.touches.length ? Y.touches.slice(0, 8).map(x => ({ t: x.t, name: x.t, done: done.includes(x.t.toLowerCase()) })) : [P.action, ...(P.others || [])].filter(Boolean).slice(0, 5);
   el.dataset.p = k; el.setAttribute('aria-label', names[k]);
-  const sc = el.querySelector('.pl-scroll'), top = sc ? sc.scrollTop : 0;
+  const sc = scroller(), top = sc ? sc.scrollTop : 0;
   el.querySelector('.pl-sheet').innerHTML = `<div class="pl-scroll">
     <header class="pl-head"><div class="pl-id">${img(k, 30)}<div><h2 id="pl-name" tabindex="-1">${esc(names[k])}</h2><small>${CRE[k]}</small></div></div>
       <button type="button" class="pl-x" aria-label="Back to the pool" title="Back to the pool">${CLOSE}</button></header>
@@ -120,7 +120,7 @@ function render() {
     </div>
     <div class="pl-tabs" role="tablist" aria-label="What it was fed">${TABS.map(([id, t]) => `<button type="button" role="tab" data-t="${id}" aria-selected="${tab === id}">${t}</button>`).join('')}</div>
     <div class="pl-body" role="tabpanel">${tabBody(k, P)}</div></div>`;
-  el.querySelector('.pl-scroll').scrollTop = top;
+  scroller().scrollTop = top;
   // the week's three, above the sheet on wide screens: the current one is marked, another jumps there
   const pri = A.state === 'set' ? A.items : [];
   el.querySelector('.pl-strip').innerHTML = pri.map(x => `<button type="button" data-p="${x.p || ''}" aria-current="${x.p === k}" class="${x.done ? 'is-done' : ''}" title="${esc(x.text)}"><span class="pl-no">${x.i + 1}</span>${x.p ? img(x.p, 16) : ''}<span class="pl-st2">${esc(x.text)}</span>${x.done ? CHECK : ''}</button>`).join('');
@@ -143,7 +143,8 @@ function compose(on) {
   composing = on; if (!on) { draft = ''; also = []; stopSpeaking(); }
   render();
   const f = on ? el.querySelector('#pl-t') : el.querySelector('.pl-start'); f && f.focus({ preventScroll: true });
-  if (on) { const s = el.querySelector('.pl-scroll'), tend = el.querySelector('.pl-tend'); if (tend.offsetTop + tend.offsetHeight > s.scrollTop + s.clientHeight) s.scrollTop = Math.max(0, tend.offsetTop - 80); }
+  if (on && phone()) el.querySelector('.pl-tend').scrollIntoView({ block: 'nearest' });
+  else if (on) { const s = el.querySelector('.pl-scroll'), tend = el.querySelector('.pl-tend'); if (tend.offsetTop + tend.offsetHeight > s.scrollTop + s.clientHeight) s.scrollTop = Math.max(0, tend.offsetTop - 80); }
 }
 /** Open the "What did you do?" field on the creature in view (the + menu's Tend one). */
 export function startTend() { if (K && !composing) compose(true); }
@@ -195,13 +196,17 @@ export function showPanel(k, state, tips, nm) {
   const was = K; if (k === was && (composing || editing || planning)) return; K = k; el.hidden = false;
   if (k !== was) { tab = 'today'; composing = false; draft = ''; also = []; editing = null; planning = false; stopSpeaking(); if (!was) { el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); } }
   render();
-  if (k !== was) el.querySelector('.pl-scroll').scrollTop = 0;
+  if (k !== was) scroller().scrollTop = 0;
   cb.drift(0, 0); room();
 }
 /** The open water on phones: from under the time pill to the top of the sheet. Measured when the sheet, the window or the layout changes, never on a timer. */
+// On phones the whole view (#pl) is a scroller over the pool: the sheet rests low under the creature, scrolling lifts it
+// over the pool until it fills the screen, and scrolling back brings the creature into view. Wide: the sheet's inside scrolls.
+const phone = () => document.body.dataset.layout === 'phone';
+const scroller = () => phone() ? el : el.querySelector('.pl-scroll');
 function room() {
   if (!el || el.hidden || document.body.dataset.layout !== 'phone') return cb.room(null);
-  const pill = document.querySelector('#chrome .pill'), top = (pill ? pill.getBoundingClientRect().bottom : 56) + 10, bottom = el.querySelector('.pl-sheet').getBoundingClientRect().top - 10;
+  const pill = document.querySelector('#chrome .pill'), top = (pill ? pill.getBoundingClientRect().bottom : 56) + 10, bottom = el.querySelector('.pl-sheet').getBoundingClientRect().top + el.scrollTop - 10;
   cb.room(bottom - top > 60 ? { top, bottom } : null);
 }
 /** Re-read the open view (data or clock changed). Leaves it alone while she is writing. */

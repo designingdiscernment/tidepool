@@ -107,8 +107,13 @@ body[data-layout=desk] .pl-strip:not(:empty){flex:none;display:grid;gap:2px;padd
 .pl-strip svg{flex:none;color:var(--c)}
 
 /* phones and portrait tablets: a bottom sheet under the creature */
-body[data-layout=phone] #pl{left:8px;right:8px;width:auto;top:auto;bottom:max(8px,env(safe-area-inset-bottom));height:min(62dvh,640px)}
-body[data-layout=phone] .pl-sheet{border-radius:24px 28px 20px 26px}
+body[data-layout=phone] #pl:not([hidden]){left:0;right:0;width:auto;top:calc(64px + env(safe-area-inset-top));bottom:0;height:auto;display:block;padding:0 8px;box-sizing:border-box;
+  overflow:hidden auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;pointer-events:none!important}
+body[data-layout=phone] #pl::-webkit-scrollbar{display:none}
+body[data-layout=phone] #pl::before{content:"";display:block;height:calc(100dvh - 72px - env(safe-area-inset-top) - min(62dvh,640px));pointer-events:none}
+body[data-layout=phone] .pl-sheet{display:block;overflow:visible;min-height:calc(100dvh - 64px - env(safe-area-inset-top));border-radius:24px 28px 0 0;pointer-events:auto}
+body[data-layout=phone] .pl-scroll{overflow:visible;height:auto;padding-bottom:calc(28px + env(safe-area-inset-bottom))}
+body[data-layout=phone] .pl-head{border-radius:24px 28px 0 0}
 body[data-layout=phone] .pl-scroll{padding:0 16px 16px}
 body[data-layout=phone] .pl-head{margin:0 -16px;padding:14px 16px 8px}
 body[data-layout=phone] .pl-id h2{font-size:22px}
