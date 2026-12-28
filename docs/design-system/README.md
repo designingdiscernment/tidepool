@@ -102,9 +102,9 @@ The cursor says what a press will do. It never decorates.
 
 | Cursor | Where |
 | --- | --- |
-| Arrow | Panels, reading text, rock and open water |
+| Arrow | Panels, reading text and open water |
 | Pointing hand | Anything that opens or toggles: buttons, rows, and a creature you can only open |
-| Grab hand | A creature with a gesture of its own (hold, pull, brush, slide, set a shell) |
+| Grab hand | A creature with a gesture of its own (hold, pull, brush, slide, set a shell), and bare rock, which slides the whole pool. It closes while she drags. |
 | Crosshair | Only while a line is being drawn for the octopus |
 | Text bar | Fields |
 

@@ -122,6 +122,7 @@ class View{
   this.frame=el.querySelector('.frame');this.cr=el.querySelector('.cr');this.glc=el.querySelector('.gl');this.ctx=this.cr.getContext('2d');
   this.t=20;this.level=S.lv;this.wl={};this.pl={};this.lo={};for(const k in NAMES){this.wl[k]=WATER[S.look[k]];this.pl[k]=PALE[S.look[k]];this.lo[k]=0;}this.rs=REST[S.look.body];this.rip=new Float32Array(30).fill(-99);this.ri=0;this.calm=1;this.dirty=true;this.vis=true;this.qs=1;this.ema=.016;
   this.lx=L.den[0]+L.ldir[0]*L.loff;this.ly=L.den[1]+L.ldir[1]*L.loff;
+  this.pan=[0,0];this.pv=[0,0];this.pg=null;
   this.palm={ox:-.012*s,oy:-.02*s,vx:0,vy:0,drag:false,peak:0};
   const hm=this.home();this.oct={x:hm[0],y:hm[1],vx:0,vy:0,ang:atan2(-L.ldir[1],-L.ldir[0]),out:.38,q:[],ink:[],marks:[],cur:null,idle:9,lead:-1,sec:-1,fl:0,hes:0,ar:0,lx:0,ly:0,arms:[]};
   this.herm={x:L.herm[0],y:L.herm[1],ang:.6,walk:0,ph:0,w:0,hb:[L.herm[0],L.herm[1]],R:.03*s,pal:0,seek:false,dec:0};this.fish={a:.8,x:L.anem[0],y:L.anem[1],ang:2.4,sp:0,vis:0};this.grip=0;this.gripAuto=false;this.curl=0;this.rch=0;this.rchArm=false;this.brush=0;this.sweep=0;this.sheenA=0;this.sheenT=-99;this.pearl=0;this.done=false;this.ao=1;this.fr=0;this.dull=0;this.shine=0;this.ptr=null;this.rueT=-99;this.landT=-99;this.nextRue=this.t+16;
@@ -187,6 +188,20 @@ class View{
   if(sp&&hypot(x-sp.x,y-sp.y)<sp.R+.02*s)return'shell';if(hypot(x-L.star[0],y-L.star[1])<.095*s)return'star';
   if(hypot(x-L.abal[0],y-L.abal[1])<.09*s)return'abal';if(hypot(x-L.anem[0],y-L.anem[1])<.085*s)return'anem';return null;}
  qp(e){const r=this.glc.getBoundingClientRect(),x=(e.clientX-r.left-this.cox)/this.cssMd,y=(e.clientY-r.top-this.coy)/this.cssMd,z=this.cz||1,T=this.T||[0,0];return[x/z+T[0],y/z+T[1]];}
+ // Sliding the pool: bare rock is the handle. pan is how far the whole pool has been moved, in px; pg is where it is gliding to.
+ // It only applies at the surface: going into a creature or a ritual eases it away, and coming back returns to it.
+ free(){return!focus.key&&!focus.held&&!this.rp&&!document.body.matches('.in-ritual,.sd-on,.in-week');}
+ panMax(){return this.name==='phone'?[.34*this.W,.34*this.H]:[.36*this.W,.28*this.H];}
+ panTo(x,y){const m=this.panMax();this.pg=[clamp(x,-m[0],m[0]),clamp(y,-m[1],m[1])];this.pv=[0,0];this.dirty=true;}
+ // just far enough that every creature clears the panel: sideways on wide screens, up on phones
+ panAside(){const q=document.getElementById('today');if(!q)return;const r=q.getBoundingClientRect(),b=this.el.getBoundingClientRect(),cm=this.cssMd,R=.12*this.L.cs*cm;let d=0;
+  for(const k in NAMES){const f=this.fpos(k),x=b.left+this.cox+f[0]*cm,y=b.top+this.coy+f[1]*cm;if(this.name==='phone')d=min(d,b.top+.53*this.H-8-(y+R));else if(x-R<r.right&&y+R>r.top&&y-R<r.bottom)d=max(d,r.right+16-(x-R));}
+  this.name==='phone'?this.panTo(0,d):this.panTo(d,0);}
+ panStep(){const now=performance.now(),dt=min(.05,(now-(this.pt||now))/1000);this.pt=now;const p=this.pan,v=this.pv,m=this.panMax();if(this.mode==='pan')return;
+  if(still){if(this.pg){this.pan=this.pg;this.pg=null;}for(let i=0;i<2;i++){this.pan[i]=clamp(this.pan[i],-m[i],m[i]);v[i]=0;}}
+  else for(let i=0;i<2;i++){if(this.pg)p[i]+=(this.pg[i]-p[i])*(1-exp(-dt*5.5));else{p[i]+=v[i]*dt;v[i]*=exp(-dt*4.5);const c=clamp(p[i],-m[i],m[i]);if(c!==p[i]){v[i]*=exp(-dt*14);p[i]+=(c-p[i])*(1-exp(-dt*9));}}}
+  if(this.pg&&hypot(this.pg[0]-p[0],this.pg[1]-p[1])<.4){this.pan=[...this.pg];this.pg=null;}
+  const quiet=!this.pg&&hypot(v[0],v[1])<4,off=hypot(this.pan[0],this.pan[1])>1,st=(off?1:0)+(quiet?2:0);if(st!==this.ps){this.ps=st;document.dispatchEvent(new CustomEvent('pool-moved',{detail:{off}}));}}
  // focus camera: the pillar point F sits at screen spot A (left third on desktop, top third on the phone), zoomed by z
  // the water level at a point: the pool's own, pulled toward each nearby creature's
  lvAt(x,y){const r=.17*this.L.cs;let ws=0,wd=0;for(const k in NAMES){const f=this.fpos(k),dx=x-f[0],dy=y-f[1],w=exp(-(dx*dx+dy*dy)/(r*r));ws+=w;wd+=w*(this.wl[k]-this.level);}return this.level+wd/max(1,ws);}
@@ -202,6 +217,7 @@ class View{
   else{z=(1+(c.Z-1)*.3*e)*(1-.04*c.d*e);const x0=focus.x0||.4*this.W,tx=clamp(x0+(this.W-x0)*(focus.quiet?.4:.52),x0+130,this.W-150);ax=(tx-this.cox)/cm;ay=(.522*this.H-this.coy)/cm;dy=.05*c.d*e;} // the pool pans so the creature sits right of the panel column: (1010, 470) at 1440 by 900
   const Sx=c.F[0]+(ax-c.F[0])*e,Sy=c.F[1]+(ay-c.F[1])*e-dy;
   this.cz=z;this.T=[c.F[0]-Sx/z,c.F[1]-Sy/z];this.ce=e;this.cF=c.F;
+  this.panStep();const pq=1-e;if(this.pan[0]||this.pan[1])this.T=[this.T[0]-this.pan[0]*pq/(cm*z),this.T[1]-this.pan[1]*pq/(cm*z)];const pn=pq>0&&(this.pan[0]||this.pan[1]);
   // the check-in: the whole pool steps aside (and back a little) so every creature stays in view beside the list
   const R=checkRect()||sundayRect(),now=performance.now(),dt=min(.1,(now-(this.rt||now))/1000);this.rt=now;this.rp=this.rp||0;const rT=R?1:0;
   if(still)this.rp=rT;else{this.rp+=(rT-this.rp)*(1-exp(-dt*4.5));if(Math.abs(rT-this.rp)<.002)this.rp=rT;}
@@ -210,7 +226,7 @@ class View{
    if(ph){x0=0;x1=this.W;y0=54;y1=Q.top-10;c0=0;c1=this.sx;d0=.2*this.sy;d1=this.sy;}else{x0=Q.right+18;x1=this.W-10;y0=0;y1=this.H;c0=.1*this.sx;c1=.985*this.sx;d0=0;d1=this.sy;}
    const z2=min(1,(x1-x0)/((c1-c0)*cm),(y1-y0)/((d1-d0)*cm)),tx=(c0+c1)/2-((x0+x1)/2-this.cox)/(z2*cm),ty=(d0+d1)/2-((y0+y1)/2-this.coy)/(z2*cm);
    this.cz=z*(1-r)+z2*r;this.T=[this.T[0]*(1-r)+tx*r,this.T[1]*(1-r)+ty*r];}
-  if(this.tg&&(r>0||this.rq)){this.rq=r>0;for(const k in this.tg){const p=this.L.tags[k],e=this.tg[k];e.style.translate=r>0?`${((p[0]-this.T[0])*this.cz-p[0])*cm}px ${((p[1]-this.T[1])*this.cz-p[1])*cm}px`:'';}}
+  if(this.tg&&(r>0||pn||this.rq)){this.rq=r>0||pn;for(const k in this.tg){const p=this.L.tags[k],e=this.tg[k];e.style.translate=r>0||pn?`${((p[0]-this.T[0])*this.cz-p[0])*cm}px ${((p[1]-this.T[1])*this.cz-p[1])*cm}px`:'';}}
   if(this.rp!==rT)this.dirty=true;}
  // what a plain tap lands on, at any tide
  fhit(x,y){const L=this.L,s=L.cs,h=this.herm,o=this.oct,p=this.palm,d=(a,b)=>hypot(x-a,y-b);
@@ -229,22 +245,29 @@ class View{
    else if(hk==='abal'){this.mode='abal';this.ptr=[x,y];this.lastA=atan2(y-L.abal[1],x-L.abal[0]);this.sweep=0;}
    else if(hk==='anem'){this.mode='anem';this.lp=[x,y];this.brush=0;this.curl=min(1,this.curl+.3);this.ripple(x,y);}
    else if(this.base(x,y)<this.level-.02){this.ripple(x,y);this.waver();if(!still){this.mode='draw';this.drawing=true;this.oct.cur=this.oct.cur||[];this.addPt(x,y,true);}}
+   else if(this.free()){this.mode='pan';this.pg=null;this.pv=[0,0];this.gp=[e.clientX-this.pan[0],e.clientY-this.pan[1]];this.ge=[e.clientX,e.clientY,performance.now()];this.gm=false;}
    e.preventDefault();});
   g.addEventListener('pointermove',e=>{const[x,y]=this.qp(e);this.ptr=[x,y];
-   if(this.mode==='palm'){const p=this.palm;let ox=x-this.gx,oy=y-this.gy;const d=hypot(ox,oy),m=.15*s;if(d>m){ox*=m/d;oy*=m/d;}p.vx=(ox-p.ox)*30;p.vy=(oy-p.oy)*30;p.ox=ox;p.oy=oy;p.peak=max(p.peak,hypot(ox+.012*s,oy+.02*s)/(.06*s));this.dirty=true;}
+   if(this.mode==='pan'){const n=performance.now(),l=this.ge;if(!this.gm&&hypot(e.clientX-this.dn.x,e.clientY-this.dn.y)<6)return;
+    if(!this.gm){this.gm=true;this.gp=[e.clientX-this.pan[0],e.clientY-this.pan[1]];g.style.cursor='grabbing';}
+    const m=this.panMax(),soft=(v,k)=>v>k?k+(v-k)*.25:v<-k?-k+(v+k)*.25:v,dt=max(.008,(n-l[2])/1000);this.pan=[soft(e.clientX-this.gp[0],m[0]),soft(e.clientY-this.gp[1],m[1])];
+    this.pv=[lerp(this.pv[0],(e.clientX-l[0])/dt,.35),lerp(this.pv[1],(e.clientY-l[1])/dt,.35)];this.ge=[e.clientX,e.clientY,n];this.dirty=true;}
+   else if(this.mode==='palm'){const p=this.palm;let ox=x-this.gx,oy=y-this.gy;const d=hypot(ox,oy),m=.15*s;if(d>m){ox*=m/d;oy*=m/d;}p.vx=(ox-p.ox)*30;p.vy=(oy-p.oy)*30;p.ox=ox;p.oy=oy;p.peak=max(p.peak,hypot(ox+.012*s,oy+.02*s)/(.06*s));this.dirty=true;}
    else if(this.mode==='draw'){this.addPt(x,y);g.style.cursor='crosshair';}
    else if(this.mode==='shell'){const sp=this.spare;sp.x=clamp(x-this.gx,.02,this.sx-.02);sp.y=clamp(y-this.gy,.02,this.sy-.02);this.dirty=true;}
    else if(this.mode==='abal'){const a=atan2(y-L.abal[1],x-L.abal[0]);this.sweep+=Math.abs(adiff(this.lastA,a));this.lastA=a;if(!this.done&&this.sweep>2.2){this.done=true;this.pearl=1;tend('wealth');}}
    else if(this.mode==='anem'){const d=hypot(x-this.lp[0],y-this.lp[1]);this.lp=[x,y];if(hypot(x-L.anem[0],y-L.anem[1])<.11*s){this.brush+=d;this.curl=min(1,this.curl+d/(.05*s));if(!still&&Math.random()<.15)this.ripple(x,y);}
     if(!this.done&&this.brush>.1*s){this.done=true;this.rchArm=true;}}
-   else if(!this.mode)g.style.cursor=this.hit(x,y)?'grab':this.fhit(x,y)?'pointer':'';});
+   else if(!this.mode)g.style.cursor=this.hit(x,y)?'grab':this.fhit(x,y)?'pointer':this.free()&&this.base(x,y)>=this.level-.02?'grab':'';});
   const up=e=>{const dn=this.dn;this.dn=null;
    if(dn&&e&&e.type==='pointerup'){const dx=e.clientX-dn.x,dy=e.clientY-dn.y,dtm=performance.now()-dn.t,gm=this.mode&&this.mode!=='draw',o=this.oct;
     if(hypot(dx,dy)<10&&dtm<450){if(o.q.length>dn.q0)o.q.length=dn.q0;const k=this.fhit(dn.w[0],dn.w[1]);if(this.mode==='palm')this.palm.peak=0;focusTap(k);}
     else if(focus.key&&!gm&&dtm<650&&Math.abs(dx)>60){if(o.q.length>dn.q0)o.q.length=dn.q0;if(Math.abs(dx)>Math.abs(dy))focusStep(dx<0?1:-1);}}
    if(this.mode==='shell'){const sp=this.spare,h=this.herm;if(this.base(sp.x,sp.y)>this.level-.03){if(still){sp.x=sp.hx;sp.y=sp.hy;}else{sp.gx=sp.hx;sp.gy=sp.hy;sp.go='back';}}
     else{sp.hx=sp.x;sp.hy=sp.y;if(hypot(sp.x-h.x,sp.y-h.y)<.17*s&&this.lo.home<.5){if(still)this.moveIn();else{h.seek=true;h.dec=0;}}}this.dirty=true;}
-   if(this.mode==='palm'){this.palm.drag=false;if(still){this.palm.ox=-.012*s;this.palm.oy=-.02*s;if(this.palm.peak>=1)tend('body');this.palm.peak=0;}}this.mode=null;this.drawing=false;};
+   if(this.mode==='palm'){this.palm.drag=false;if(still){this.palm.ox=-.012*s;this.palm.oy=-.02*s;if(this.palm.peak>=1)tend('body');this.palm.peak=0;}}
+   if(this.mode==='pan'){if(!this.gm||performance.now()-this.ge[2]>90)this.pv=[0,0];const c=hypot(this.pv[0],this.pv[1]);if(c>500)this.pv=this.pv.map(q=>q*500/c);this.ps=-1;this.dirty=true;g.style.cursor=this.gm?'grab':'';}
+   this.mode=null;this.drawing=false;};
   g.addEventListener('pointerup',up);g.addEventListener('pointercancel',up);g.addEventListener('pointerleave',()=>{this.ptr=null});
   this.el.querySelector('.anchor').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
    if(b.matches('.a-set'))openSunday();else if(b.matches('.a-rit'))openRitual(b.dataset.r||undefined);else if(b.matches('.a-add'))openRitual('anchor','This week');else if(b.matches('.a-go'))focusEnter(b.dataset.p);
@@ -491,7 +514,13 @@ document.querySelector('#chrome .when .quiet').append(stillBtn);
 {let lab=false;try{lab=localStorage.getItem('tidepool.labels')==='1';}catch(_){}
  const b=document.createElement('button');b.type='button';b.className='labelb tog';b.textContent='Labels';b.title='Show each creature\'s name on the pool';
  const set=on=>{lab=on;document.body.classList.toggle('labels-on',on);b.setAttribute('aria-pressed',String(on));try{localStorage.setItem('tidepool.labels',on?'1':'0');}catch(_){}};
- set(lab);b.addEventListener('click',()=>set(!lab));document.querySelector('#chrome .when .quiet').append(b);}stillBtn.addEventListener('click',()=>setStill(!still));
+ set(lab);b.addEventListener('click',()=>set(!lab));document.querySelector('#chrome .when .quiet').append(b);}
+// Sliding the pool by the rock, and its plain buttons: Slide aside in the time strip, and Center the pool, which shows only while it is moved.
+{const a=document.createElement('button');a.type='button';a.className='asideb tog';a.textContent='Slide aside';a.title='Move the pool so every creature is clear of the panel';a.setAttribute('aria-pressed','false');
+ const c=document.createElement('button');c.type='button';c.className='centerb';c.textContent='Center the pool';c.hidden=true;let off=false;
+ a.addEventListener('click',()=>{const v=views[0];if(v)off?v.panTo(0,0):v.panAside();});c.addEventListener('click',()=>{const v=views[0];if(v)v.panTo(0,0);});
+ document.addEventListener('pool-moved',e=>{off=e.detail.off;c.hidden=!off;a.setAttribute('aria-pressed',String(off));});
+ document.querySelector('#chrome .when .quiet').append(a);document.querySelector('#chrome').append(c);}stillBtn.addEventListener('click',()=>setStill(!still));
 initDataMenu(store);
 initMeet({names:NAMES});initShortcuts(); // the field guide: a nav button, and a data menu entry where the nav bar is tight
 // On phones the nav bar keeps the clock, Small day, the ritual and the data button; Still moves into the data menu.

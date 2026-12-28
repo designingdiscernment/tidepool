@@ -122,7 +122,7 @@ export function initToday(a) {
   // Labels on, wide screens: a name that would sit under the Today column slides out to its right edge
   const clear = () => { for (const k of PILLARS) { const t = api.tag(k); if (!t) continue; t.style.marginLeft = ''; if (!document.body.matches('.labels-on[data-layout=desk]') || document.body.classList.contains('in-focus')) continue;
     const a = t.getBoundingClientRect(), b = el.getBoundingClientRect(); if (a.width && a.left < b.right + 10 && a.top < b.bottom && a.bottom > b.top) t.style.marginLeft = b.right + 10 - a.left + 'px'; } };
-  if (window.ResizeObserver) new ResizeObserver(clear).observe(el); addEventListener('resize', clear);
+  if (window.ResizeObserver) new ResizeObserver(clear).observe(el); addEventListener('resize', clear); document.addEventListener('pool-moved', clear);
   new MutationObserver(clear).observe(document.body, { attributes: true, attributeFilter: ['class', 'data-layout'] });
   rise.addEventListener('scroll', () => document.body.classList.toggle('td-up', rise.scrollTop > 8), { passive: true });
   if (window.ResizeObserver) new ResizeObserver(lift).observe(el); addEventListener('resize', lift);
