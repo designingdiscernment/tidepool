@@ -78,11 +78,12 @@ export function initNav(a) {
       <button type="button" class="fm-big">${PLUS}<span><b>Leave a trace</b><small>Your day in a sentence, or a tap</small></span></button>
       <p class="fm-lab">Tend one</p><div class="fm-cre"></div>
     </div>
-    <button type="button" class="fab" aria-expanded="false" aria-controls="fmenu">${PLUS}<i class="badge"></i></button>`;
+    <button type="button" class="fab" aria-expanded="false" aria-controls="fmenu">${PLUS}<span class="fab-t" aria-hidden="true">Leave a trace</span><i class="badge"></i></button>`;
   pill = $('.pill'); strip = $('.when'); fab = $('.fab'); menu = $('.fmenu');
 
   pill.onclick = () => open(strip.classList.contains('open') ? null : 'when', true);
-  fab.onclick = () => open(menu.classList.contains('open') ? null : 'do', true);
+  // phones: one tap goes straight to the question (home folds it away there); wide screens unroll the menu
+  fab.onclick = () => document.body.dataset.layout === 'phone' ? (open(null), api.checkIn()) : open(menu.classList.contains('open') ? null : 'do', true);
   addEventListener('keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented && (strip.classList.contains('open') || menu.classList.contains('open'))) { open(null, true); e.preventDefault(); e.stopPropagation(); } }, true);
   document.addEventListener('pointerdown', e => {
     const t = e.target;

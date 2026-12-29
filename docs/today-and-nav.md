@@ -98,3 +98,7 @@ Two doors, each with one job. Both grow out of the button that opens them and fo
 - Every gesture has a plain button: the tide line takes arrow keys and its labels are buttons; the + and the pill are real buttons with `aria-expanded`.
 - Standalone first: none of this needs AI. Dictation uses the browser's speech recognition where it exists and hides the mic where it doesn't.
 - Real plans, history and health data never go in the repo, demo data, logs or commit messages.
+
+## Phones, December 28: the + leads
+
+This replaces the phone parts of sections 1 and 3. At home the + is the one filled button and the only way in to leaving a trace. One tap opens the day's question full screen, with the likely rows in view; the keyboard waits until the field is tapped. It reads "Leave a trace" until the check-in is done, then shrinks to a plain +. Below it, the sheet holds only what is useful: the next step or ritual, this week's three, and the six marks. When nothing is left to do, no panel says so. Wide screens are unchanged.

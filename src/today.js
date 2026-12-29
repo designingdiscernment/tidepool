@@ -10,12 +10,13 @@ import { clock, rituals } from './time.js';
 import { markSrc } from './marks.js';
 import { tendBox, names as shorts } from './tend.js';
 import { stopSpeaking } from './speak.js';
+import { phoneSheet } from './sheet.js';
 
 const WORD = { thriving: 'Thriving', steady: 'Steady', resting: 'Resting', dormant: 'Asleep' };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const img = (k, s = 22) => `<img class="td-mk" src="${markSrc(k)}" alt="" width="${s}" height="${s}">`;
 const CHECK = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 12.5l3.4 3.4L17 8.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const D = () => clock.date;
+const D = () => clock.date, phone = () => document.body.dataset.layout === 'phone';
 let el = null, rise = null, api = null, last = '', ask = null, box = null, rest = null, open = false;
 const X = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 
@@ -37,18 +38,21 @@ export function nextUp() {
   return { kind: 'rest', kick: 'Today', title: 'That’s the day.', why: store.small(d) ? 'A small day still counts.' : A.ahead && A.state === 'set' ? 'Next week is set. It starts Monday.' : 'The pool is tended. Nothing else is asked of you.', alt: A.state === 'set' || store.small(d) ? '' : 'Set the week' };
 }
 
+// Phones (Beth, December 28): the + is the one way to leave a trace, so the question is folded away until she taps it, and a
+// panel that would only say nothing is left to do isn't drawn: the headline says it.
 function html(n) {
+  const ph = phone();
   const d = D(), A = store.anchors(d), V = store.vital(d), N = api.names;
   const pri = A.state === 'set' ? A.items : [];
-  return `${n.kind === 'ask' || (n.kind === 'rest' && checkedIn()) ? '' : `<article class="td-next td-k-${n.kind}" ${n.p ? `data-p="${n.p}"` : ''}>
+  return `${n.kind === 'ask' || (ph && (n.kind === 'rest' || n.kind === 'early')) || (n.kind === 'rest' && checkedIn()) ? '' : `<article class="td-next td-k-${n.kind}" ${n.p ? `data-p="${n.p}"` : ''}>
       <p class="td-kick">${n.p ? img(n.p, 18) : ''}${esc(n.kick)}</p>
       <h2 class="td-title">${esc(n.title)}</h2>${n.why ? `<p class="td-why">${esc(n.why)}</p>` : ''}
-      ${n.cta || n.alt ? `<div class="td-row">${n.cta ? `<button type="button" class="td-cta" data-k="${n.kind}"${n.kind === 'step' ? ` data-i="${n.i}"` : ''}>${n.kind === 'step' ? CHECK : ''}${esc(n.cta)}</button>` : ''}
+      ${n.cta || n.alt ? `<div class="td-row">${n.cta ? `<button type="button" class="${ph && n.kind === 'step' ? 'td-quiet ' : ''}td-cta" data-k="${n.kind}"${n.kind === 'step' ? ` data-i="${n.i}"` : ''}>${n.kind === 'step' ? CHECK : ''}${esc(n.cta)}</button>` : ''}
         ${n.kind === 'step' && n.p ? `<button type="button" class="td-quiet td-open" data-p="${n.p}">Open ${esc(N[n.p])}</button>` : ''}${n.alt ? `<button type="button" class="td-quiet td-setweek">${esc(n.alt)}</button>` : ''}</div>` : ''}</article>`}
     ${pri.length ? `<section class="td-sec" aria-labelledby="td-h1"><h3 class="td-h" id="td-h1">${A.ahead ? 'Next week' : 'This week'}</h3><ol class="td-pri">${pri.map(x => `<li class="${x.done ? 'is-done' : ''}" data-p="${x.p || ''}">
       ${x.p ? `<button type="button" class="td-go" data-p="${x.p}" aria-label="${esc(x.text)}. Open ${esc(N[x.p])}">` : '<span class="td-go">'}<span class="td-no" aria-hidden="true">${x.i + 1}</span><span class="td-tx"><b>${esc(x.text)}</b>${x.done || x.where ? `<small>${x.done ? `Done ${esc(x.done)}` : esc(x.where)}</small>` : ''}</span>${x.p ? '</button>' : '</span>'}
       ${A.ahead ? '' : `<button type="button" class="td-ck" data-i="${x.i}" aria-pressed="${!!x.done}" aria-label="${x.done ? 'Done' : 'Mark done'}: ${esc(x.text)}">${CHECK}</button>`}</li>`).join('')}</ol></section>` : ''}
-    <nav class="td-six" aria-label="The six">${PILLARS.map(k => { const v = V.p[k], say = `${N[k]}, ${WORD[v.look].toLowerCase()}${v.today ? ', tended today' : ''}`;
+    <nav class="td-six" aria-label="The six">${ph && n.alt ? `<button type="button" class="td-quiet td-setweek">${esc(n.alt)}</button>` : ''}${PILLARS.map(k => { const v = V.p[k], say = `${N[k]}, ${WORD[v.look].toLowerCase()}${v.today ? ', tended today' : ''}`;
       return `<button type="button" class="td-tend${v.today ? ' is-out' : ''}" data-p="${k}" data-state="${v.look}" data-say="${esc(say)}" aria-label="${esc(say)}. Open it">${img(k, 26)}<i aria-hidden="true"></i></button>`; }).join('')}<p class="td-say" aria-hidden="true"></p>${store.isEmpty() ? '<p class="td-hint">Six parts of your year. Tap one to open it.</p>' : ''}</nav>`;
 }
 
@@ -69,7 +73,7 @@ function atRest() {
   return ps.length ? `${checkedIn() ? 'Traces left for' : 'Traces so far:'} ${shorts(ps)}.${checkedIn() && store.small(D()) ? ' A small day still counts.' : ''}` : roomy ? nextUp().why : '';
 }
 function paintAsk(n) {
-  roomy = n.kind === 'ask'; ask.hidden = n.kind === 'early' && !open;
+  roomy = n.kind === 'ask'; ask.hidden = !open && (n.kind === 'early' || phone());
   ask.querySelector('.tn-x').hidden = !open; ask.querySelector('.td-setweek').hidden = open || !((roomy || (n.kind === 'rest' && checkedIn())) && n.alt);
   const q = ask.querySelector('.tn-q'), t = checkedIn() && !open ? 'Checked in for today.' : 'What did you tend today?'; if (q.textContent !== t) q.textContent = t; ask.classList.toggle('is-done', checkedIn() && !open);
   box.paint();
@@ -80,7 +84,9 @@ function setOpen(on, back) {
 }
 const away = () => document.body.matches('.in-focus,.in-week,.in-ritual,.sd-on') || !!document.querySelector('#meet:not([hidden])');
 /** Go to the question (the +, the T key, the guide). False when home isn't on screen, so the caller opens the card instead. */
-export function openTend() { if (!el || away()) return false; setOpen(true); box.focus(); return true; }
+export function openTend() { if (!el || away()) return false; setOpen(true);
+  // phones: the whole page, with the likely rows in view; the keyboard waits until she taps the field
+  if (phone()) { rise.scrollTop = rise.scrollHeight; ask.querySelector('.tn-q').focus({ preventScroll: true }); } else box.focus(); return true; }
 
 // pointing at a mark says its name and state in words, under the row and on the pool; otherwise the mark alone carries it
 // (the ones a trace being written will tend stay named while she writes)
@@ -95,10 +101,11 @@ export function initToday(a) {
   ask.innerHTML = `<div class="tn-head"><h2 class="tn-q" id="td-q" tabindex="-1">What did you tend today?</h2><button type="button" class="tn-x" aria-label="Close" title="Close" hidden>${X}</button></div><button type="button" class="td-quiet td-setweek" hidden>Set the week</button>`;
   // on phones, writing lifts the sheet so the field sits near the top, clear of the keyboard; tapping a row leaves the pool in view
   box = tendBox({ revive: a.revive, rows: () => open || roomy, idle: atRest, lit, done: () => { if (box.commit()) { store.finish(D(), 'check'); setOpen(false, true); } },
-    opened: () => { setOpen(true); if (document.body.dataset.layout === 'phone' && ask.querySelector('textarea') === document.activeElement) requestAnimationFrame(() => { rise.scrollTop = rise.scrollHeight; }); } });
+    opened: () => { setOpen(true); if (phone() && !document.body.classList.contains('sheet-kb') && ask.querySelector('textarea') === document.activeElement) requestAnimationFrame(() => { rise.scrollTop = rise.scrollHeight; }); } });
   ask.querySelector('.tn-head').after(box.el);
   rest = document.createElement('div'); rest.className = 'td-rest'; el.append(ask, rest);
   rise = document.createElement('div'); rise.id = 'td-rise'; rise.appendChild(el); document.getElementById('page').appendChild(rise);
+  phoneSheet(rise, { head: () => 58, closed: () => { if (open) rise.scrollTop = rise.scrollHeight; } });
   ask.querySelector('.tn-x').onclick = e => { e.stopPropagation(); if (box.busy() && !box.commit()) return; setOpen(false, true); };
   // Escape folds it and keeps the words in the field; so does touching the pool
   addEventListener('keydown', e => { if (e.key === 'Escape' && open && !e.defaultPrevented) { e.preventDefault(); setOpen(false, true); } });

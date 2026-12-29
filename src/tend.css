@@ -111,3 +111,8 @@ body[data-layout=desk].tending .tn>.tn-list{margin-bottom:0;padding-bottom:12px}
 body[data-layout=desk].tending .tn>.tn-foot{margin-top:0}
 body[data-layout=phone].tending .tn-foot{position:sticky;bottom:0;margin:12px -16px -16px;padding:12px 16px 16px;background:rgb(12,31,28);border-radius:0 0 20px 26px}
 .is-still .tn-kept,.is-still .tn-kept *,.is-still .sd-send *,.is-still .tn-lab{animation:none!important}
+/* phones, keyboard up: the card is as tall as what is in it, or as the room above the keys */
+body[data-layout=phone].sheet-kb .td-ask{min-height:0}
+body[data-layout=phone].sheet-kb #td-rise{padding-bottom:8px}
+/* touch screens keep :hover on after a swipe; a row must not stay lit */
+@media (hover:none){.tn-row:hover{background:none}.td-pri li:hover{background:none}.td-pri li+li,.td-pri li:hover+li{box-shadow:0 -1px 0 rgba(228,250,240,.09)}}

@@ -9,6 +9,7 @@ import { markSrc, picks, SHORT } from './marks.js';
 import { fieldHTML, wireFields, stopSpeaking } from './speak.js';
 import { PLUSCHECK } from './tend.js';
 import { guessAll } from './sort.js';
+import { phoneSheet } from './sheet.js';
 
 const CRE = { lead: 'Sea star', body: 'Sea palm', voice: 'Octopus', wealth: 'Abalone', play: 'Anemone', home: 'Hermit crab' };
 const WORD = { thriving: 'Thriving', steady: 'Steady', resting: 'Resting', dormant: 'Asleep' };
@@ -163,6 +164,7 @@ export function initPanels(callbacks) {
   el = document.createElement('aside'); el.id = 'pl'; el.className = 'pl'; el.hidden = true; el.setAttribute('role', 'region');
   el.innerHTML = '<nav class="pl-strip" aria-label="This week\'s three"></nav><section class="pl-sheet"></section>';
   document.getElementById('page').appendChild(el);
+  phoneSheet(el, { head: () => (el.querySelector('.pl-head')?.offsetHeight || 0) + 44 });
   if (window.ResizeObserver) new ResizeObserver(room).observe(el);
   addEventListener('resize', room);
   new MutationObserver(room).observe(document.body, { attributes: true, attributeFilter: ['data-layout'] });

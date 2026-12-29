@@ -58,7 +58,7 @@ body.in-week #chrome .fab{opacity:0;translate:0 10px;pointer-events:none}
 /* Phones: the view is a scroller over the pool. The sheet starts low; scrolling lifts it over the pool until it fills
    the screen under the time pill, and scrolling back to the top brings the pool into view. Taps above the sheet reach the pool. */
 body[data-layout=phone] #wk{left:0;right:0;width:auto;top:calc(64px + env(safe-area-inset-top));bottom:0;height:auto;padding:0 8px;border-radius:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;
-  overflow:hidden auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;pointer-events:none!important}
+  overflow:hidden auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 body[data-layout=phone] #wk::-webkit-scrollbar{display:none}
 body[data-layout=phone] #wk::before{content:"";display:block;height:calc(58dvh - 64px);pointer-events:none}
 body[data-layout=phone] .wk-scroll{height:auto;min-height:calc(100dvh - 64px - env(safe-area-inset-top));overflow:visible;border-radius:24px 28px 0 0;background:var(--sg-frost);box-shadow:var(--sg-frost-edge);-webkit-backdrop-filter:var(--sg-frost-blur);backdrop-filter:var(--sg-frost-blur);padding-bottom:calc(28px + env(safe-area-inset-bottom))}
@@ -257,3 +257,4 @@ body[data-layout=phone] .wk-scroll:has(.wk-form){padding-bottom:55dvh}
 .lb-mons{display:grid;grid-auto-columns:13px;column-gap:3px;height:18px;width:max-content}
 .lb-mons b{grid-row:1;font:400 13px/16px var(--font-sans);color:var(--ink-soft);white-space:nowrap;width:0}
 #wk .lb-modes{top:calc(var(--wkh,70px) - 1px)}
+#wk h2:focus{outline:none}

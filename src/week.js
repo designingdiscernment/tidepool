@@ -9,6 +9,7 @@ import { markSrc } from './marks.js';
 import { fieldHTML, wireFields, stopSpeaking } from './speak.js';
 import { picks } from './marks.js';
 import { guessAll } from './sort.js';
+import { phoneSheet } from './sheet.js';
 import { names as shorts } from './tend.js';
 
 const KEYS = ['lead', 'body', 'voice', 'wealth', 'play', 'home'];
@@ -363,6 +364,7 @@ export function initWeek(a) {
   api = a;
   el = document.createElement('section'); el.id = 'wk'; el.hidden = true; el.setAttribute('aria-labelledby', 'wk-name');
   document.getElementById('page').appendChild(el);
+  phoneSheet(el, { head: () => (el.querySelector('.wk-head')?.offsetHeight || 0) + (el.querySelector('.lb-modes')?.offsetHeight || 0) + 44 });
   const veil = document.createElement('div'); veil.id = 'wk-veil'; veil.setAttribute('aria-hidden', 'true'); document.getElementById('page').appendChild(veil);
   el.addEventListener('scroll', () => on && rise(), { passive: true });
   const keep = () => { const t = el.querySelector('#wk-t'); if (t && adding) { adding.text = t.value; adding.say = ''; } stopSpeaking(); };

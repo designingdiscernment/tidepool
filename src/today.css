@@ -76,7 +76,8 @@ body[data-layout=phone] .td-title{font-size:22px}
    pool above; when it holds more than fits, scrolling lifts it over the pool, and scrolling back brings the pool into view. */
 #td-rise{display:contents}
 body[data-layout=phone] #td-rise{position:fixed;z-index:1;left:0;right:0;top:calc(64px + env(safe-area-inset-top));bottom:0;display:flex;flex-direction:column;padding:0 8px max(8px,env(safe-area-inset-bottom));box-sizing:border-box;
-  overflow:hidden auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;pointer-events:none}
+  overflow:hidden auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;pointer-events:auto}
+body[data-layout=phone]:is(.in-focus,.in-week,.in-ritual,.sd-on) #td-rise,body[data-layout=phone]:has(#meet:not([hidden])) #td-rise{pointer-events:none}
 body[data-layout=phone] #td-rise::-webkit-scrollbar{display:none}
 body[data-layout=phone] #td-rise::before{content:"";flex:1 0 calc(54dvh - 72px);pointer-events:none}
 body[data-layout=phone] #today{position:relative;left:auto;right:auto;top:auto;bottom:auto;flex:none;max-height:none;overflow:visible}
@@ -88,3 +89,8 @@ body.labels-on:not(.in-focus):not(.in-ritual):not(.sd-on):not(.in-week):not(.whe
 html.loading .ui .tag{opacity:0!important}
 .td-hint{position:absolute;left:0;right:0;bottom:6px;margin:0;padding:0 10px;text-align:center;font:400 14px/1.2 var(--font-sans);color:var(--ink-soft);pointer-events:none;transition:opacity .2s}
 .td-say.on+.td-hint{opacity:0}
+body[data-layout=phone] .td-six .td-setweek{grid-column:1/-1;justify-self:start;margin:2px 0 0 2px}
+/* phones: only the + is filled. What a card offers is a clear, softer button. */
+body[data-layout=phone] #today .td-next .td-cta{background:var(--sg-wet);box-shadow:var(--sg-wet-edge);color:var(--ink)}
+body[data-layout=phone] #today .td-next .td-cta:hover{background:var(--sg-wet-hover);filter:none}
+body[data-layout=phone] .td-six:not(:has(.td-hint)){padding-bottom:6px}
