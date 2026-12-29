@@ -7,6 +7,7 @@ import { store } from './data.js';
 import { clock } from './time.js';
 import { mark, SHORT, CREATURE, picks } from './marks.js';
 import { fieldHTML, wireFields, stopSpeaking } from './speak.js';
+import { askFor } from './ask.js';
 import { readTrace, likely, has } from './sort.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -46,10 +47,11 @@ export function tendBox(api) {
     const d = D().toDateString() + store.small(D()); if (d !== day) { if (day) say(''); day = d; rows = null; }
     if (!rows && api.rows()) rows = likely(store, D(), today().map(e => e.t));
     if (busy() && !trace) read();
-    const T = today(); ta.placeholder = T.length ? 'Leave another trace' : 'Your day, in a sentence';
+    const T = today(); ta.placeholder = T.length ? 'Leave another trace' : askFor(store, D()).place;
     const b = !busy() ? (T.length ? 'Anything else?' : 'Leave a trace') : trace.ps.length ? `For ${names(trace.ps)}` : 'Who does it tend?'; if (!field.classList.contains('sent') && bar.textContent !== b) bar.textContent = b;
     if (!field.classList.contains('sent')) field.dataset.p = busy() && trace.ps[0] || '';
-    foot.hidden = !(api.done && api.rows() && T.length && !busy());
+    // phones keep the last row from the start, so the rows above never move under her finger when the first trace lands
+    foot.hidden = !(api.done && api.rows() && (T.length || !wide()) && !busy()); foot.firstChild.textContent = T.length ? 'Finished adding?' : 'Nothing to add?'; foot.lastChild.classList.toggle('soft', !T.length); foot.lastChild.textContent = askFor(store, D()).end;
     const l = busy() ? trace.ps.join() : ''; if (l !== litNow) { litNow = l; api.lit && api.lit(l ? l.split(',') : []); }
     rest(); const h = html(); if (h === last) return; last = h;
     const a = document.activeElement, A = ['add', 'open', 'off', 'pick', 'move'].find(k => list.contains(a) && a.dataset[k] != null), v = A && a.dataset[A], t = A && (a.dataset.add || '');
@@ -57,7 +59,7 @@ export function tendBox(api) {
     if (A) { const B = [...list.querySelectorAll('button')], e = t && T.find(x => key(x.t) === key(t)); const f = B.find(b => b.dataset[A] === v) || (e && B.find(b => b.dataset.off === e.key)) || B[0]; f && f.focus({ preventScroll: true }); }
   }
   // the line under the field: what just happened, else one quiet line in the same place, so the rows never move under her finger
-  function rest() { if (!said) { const t = busy() ? '' : api.idle && api.idle() || (!api.rows() ? '' : today().length ? 'Traces are kept as you go. Add as many as you like.' : 'One is plenty. Skip it if today was for living.'); if (hint.textContent !== t) hint.textContent = t; } }
+  function rest() { if (!said) { const t = busy() ? '' : api.idle && api.idle() || (!api.rows() ? '' : today().length ? 'Traces are kept as you go. Add as many as you like.' : askFor(store, D()).tide); if (hint.textContent !== t) hint.textContent = t; } }
   function say(t, undo) { said = !!t; back = undo || null; hint.innerHTML = t ? esc(t) + (undo ? ' <button type="button" class="tn-back">Put it back</button>' : '') : ''; }
   const wake = ps => ps.forEach((p, n) => n ? setTimeout(() => api.revive(p), n * 160) : api.revive(p));
 
@@ -67,7 +69,7 @@ export function tendBox(api) {
     if (!trace.ps.length) { nudge = true; last = null; paint(); const f = list.querySelector('.six-pick'); f && f.focus({ preventScroll: true }); return false; }
     const X = trace; ta.value = ''; read(); ta.dispatchEvent(new Event('input', { bubbles: true }));
     fresh = store.touch(X.t, X.ps, D(), X.a);
-    say(api.done ? 'Trace left. Add another, or tap Done for today.' : 'Trace left. Add another, or go on.'); wake(X.ps);
+    say(api.done ? `Trace left. Add another, or tap ${askFor(store, D()).end}.` : 'Trace left. Add another, or go on.'); wake(X.ps);
     // the arrow turns into a check for a moment, in the creature's color
     field.dataset.p = X.ps[0]; field.classList.add('sent'); bar.textContent = 'Trace left'; setTimeout(() => { field.classList.remove('sent'); field.dataset.p = ''; paint(); }, 1300);
     last = null; paint(); return true;
@@ -84,7 +86,7 @@ export function tendBox(api) {
   el.querySelector('.tn-done').onclick = () => { if (api.done) api.done(); };
   el.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); const w = b.dataset;
-    if (w.add != null) { const r = rows.find(r => r.t === w.add); api.opened(); pop = store.touch(r.t, r.ps, D(), r.a); say(api.done ? 'Trace left. Add another, or tap Done for today.' : 'Trace left. Add another, or go on.'); wake(r.ps); last = null; paint(); }
+    if (w.add != null) { const r = rows.find(r => r.t === w.add); api.opened(); pop = store.touch(r.t, r.ps, D(), r.a); say(api.done ? `Trace left. Add another, or tap ${askFor(store, D()).end}.` : 'Trace left. Add another, or go on.'); wake(r.ps); last = null; paint(); }
     else if (w.off != null) { const x = today().find(t => t.key === w.off); if (!x) return; store.removeTouch(D(), x.key); if (openKey === x.key) openKey = ''; say('Trace taken back.', () => { store.touch(x.t, x.ps, D(), x.a === 'free' ? undefined : x.a); say(''); }); paint(); }
     else if (w.open != null) { openKey = openKey === w.open ? '' : w.open; paint(); }
     else if (w.pick) { const p = w.pick, on = trace.ps.includes(p); plus = plus.filter(x => x !== p); minus = minus.filter(x => x !== p); (on ? minus : plus).push(p); read(); paint(); }

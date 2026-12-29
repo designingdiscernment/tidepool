@@ -124,7 +124,7 @@ Beth drags the waterline to low, middle or high. The plan resizes to match.
 
 ### Prompts, mostly in Beth's own words
 
-- **Daily tide check:** "What did you tend today?" A sentence, or a tap on one of seven likely rows. As many as she likes.
+- **Daily tide check:** A question that fits the day and the hour ("What did you tend today?" by late afternoon). A sentence, or a tap on one of seven likely rows. As many as she likes.
 - **Sunday:** "What has to move this week for the week to feel worthwhile? Which one to three pillars deserve attention? What's the smallest version of the anchor, and what am I deliberately leaving out?"
 - **Wednesday:** "What's moving? What's drifting because I’m avoiding it, or because the plan was too big? What one change will I make before Sunday?" Drift is information. It never gets a guilt speech.
 - **Weekly, per pillar:** the weekly prompt in the pillar table above. Only pillars Beth picked on Sunday ask theirs.

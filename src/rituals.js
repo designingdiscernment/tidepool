@@ -7,6 +7,7 @@
 // The card sits in the left column (a bottom sheet on phones) and the whole pool steps aside so it all stays in view.
 import { stopSpeaking } from './speak.js';
 import { tendBox } from './tend.js';
+import { askFor } from './ask.js';
 import { guess } from './sort.js';
 import { clock, rituals as windows } from './time.js';
 import { mark, pair } from './marks.js';
@@ -44,7 +45,7 @@ const activities = {
     const anchors = open.length ? `<p class="r-lab">This week’s anchors</p><ul class="r-anch">${open.map(x => `<li${x.p ? ` data-p="${x.p}"` : ''}>${x.p ? mark(x.p) : ''}<span>${esc(x.text)}</span>${c.stepFor === x.i
       ? `<div class="r-row r-stepin">${input('step', c, 'What moved?', 'A step on ' + x.text, 'stepok')}<button type="button" class="r-quiet" data-a="stepok">Save</button></div>`
       : `<span class="r-row"><button type="button" class="r-quiet" data-a="step" data-v="${x.i}">A step</button><button type="button" class="td-ck" data-a="adone" data-v="${x.i}" aria-label="Mark done: ${esc(x.text)}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 12.5l3.4 3.4L17 8.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span>`}</li>`).join('')}</ul>` : '';
-    return `<p class="r-step" tabindex="-1">What did you tend today?</p><div class="r-tend"></div>${anchors}${c.hint ? `<p class="r-hint" aria-live="polite">${esc(c.hint)}</p>` : ''}`;
+    return `<p class="r-step" tabindex="-1">${askFor(st(), D()).q}</p><div class="r-tend"></div>${anchors}${c.hint ? `<p class="r-hint" aria-live="polite">${esc(c.hint)}</p>` : ''}`;
   },
   mount(c, root) { root.querySelector('.r-tend').append(c.tend.el); c.tend.paint(); },
   keep(c) { if (!c.tend.commit()) return false; if (st().touches(D()).length) st().finish(D(), 'check'); return true; },   // words typed but not added yet: Next keeps them, and stays only if one still needs a creature

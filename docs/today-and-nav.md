@@ -13,6 +13,8 @@ The working prototypes are in `docs/reference/today/`. Match how they behave and
 
 **Changed December 28 (Beth): the day's question lives on home.** "What did you tend today?" sits first, above Next, as a field she can type or speak into straight away. It is no longer behind Check in. How it works:
 
+- **The words follow the day and the tide (December 29, Beth).** `askFor(store, date)` in `src/ask.js` picks the question from the weekday and the hour ("Anything this early?", "How did Tuesday start?", "What has Tuesday held?", "What did you tend today?", "What did Tuesday hold?"), and changes once a trace is left. The quiet line under the field follows the tide: how full the pool is, and small days. Before 4 PM the button says "Done for now" and leaves the day's check-in open; after 4 it says "Done for today" and ends it. The question never changes while she is writing.
+- **On phones the sheet fits any height (December 29).** It is as tall as its content and rests at the bottom; taller than the screen, it opens at its top and scrolls, with Done pinned. The clock, the menu and the headline step away while it is open. Windows shorter than 620px do the same on wide screens.
 - **At rest:** the question and one field ("Your day, in a sentence"). When nothing else is asked of her, seven likely rows show too.
 - **In use:** the other home cards fold away and the rows come up. Close, Escape or a tap on the pool folds it back to return to later; words not sent stay in the field.
 - **The box is a composer.** Words on top; under them a bar that never moves, with a line of text, the mic and an arrow. The arrow or Enter leaves the line as **one trace**, her words whole. The line is never repeated under itself.
@@ -30,10 +32,11 @@ Desktop: one column under the headline. Phones and portrait tablets: one bottom 
 1. **Next.** One card, and the brightest thing on the page. It shows one action, picked in this order:
    1. Full moon (when it's due)
    2. Drop the anchor (Sunday, until the week is set)
-   3. Check the line (Wednesday)
-   4. The next step on the first unfinished priority, with **Mark done** and **Open {pillar}**
-   5. "Nothing yet." before 7 AM
-   6. "That's the day." when nothing is left
+   3. Set your anchor (any other day and hour, from before 7 AM on, until the week is set; not on a small day, and not in a brand-new pool, which has a plain button instead). It opens the Sunday flow for the current week, and says "Keep going" when she had started. Added December 29: it had faded to a small link, and was missing before 7.
+   4. Check the line (Wednesday)
+   5. The next step on the first unfinished priority, with **Mark done** and **Open {pillar}**
+   6. "Nothing yet." before 7 AM
+   7. "That's the day." when nothing is left
 
    The day's question is its own card above this one (see the note at the top of this section).
 2. **This week.** The three priorities, numbered, with check circles. Tapping the text opens that creature.

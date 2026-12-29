@@ -10,6 +10,7 @@ import { clock, rituals } from './time.js';
 import { markSrc } from './marks.js';
 import { tendBox, names as shorts } from './tend.js';
 import { stopSpeaking } from './speak.js';
+import { askFor } from './ask.js';
 import { phoneSheet } from './sheet.js';
 
 const WORD = { thriving: 'Thriving', steady: 'Steady', resting: 'Resting', dormant: 'Asleep' };
@@ -25,17 +26,19 @@ export function nextUp() {
   const d = D(), w = rituals(d), fin = id => store.finished(d, id), A = store.anchors(d);
   if (w.moon && !fin('moon')) return { kind: 'moon', kick: 'Tonight', title: 'Full moon', why: 'Once a month: how each pillar felt, and a word for next month.', cta: 'Start' };
   if (w.anchor && !fin('anchor') && A.state !== 'set') return { kind: 'anchor', kick: 'Sunday', title: 'Drop the anchor', why: 'A quick look back, then one move that makes next week count.', cta: 'Start' };
+  // no week yet: the way to set one stays until she does (Beth, December 29: it used to fade to a link, and before 7 it was gone)
+  if (A.state !== 'set' && !A.ahead && !store.isEmpty() && !store.small(d)) { const on = !!(store.week(d).sunday || {}).step; return { kind: 'week', kick: 'This week', title: 'Set your anchor', why: on ? 'You started this. Your answers so far are kept.' : 'One move that would make the week count. Any day is a fine day to start.', cta: on ? 'Keep going' : 'Set the week' }; }
   if (w.drift && !fin('drift')) return { kind: 'drift', kick: 'Midweek', title: 'Check the line', why: 'What is going well, and what has drifted. Two minutes.', cta: 'Start' };
   const open = A.state === 'set' && !A.ahead ? A.items.find(x => !x.done && !x.defer) : null;
   if (open) return { kind: 'step', kick: `Next step · No. ${open.i + 1}${open.i === 0 ? ', the anchor' : ''}`, title: open.small || open.text, why: open.where || '', cta: 'Mark done', p: open.p, i: open.i };
   // nothing planned and nothing asked: say what would help, never "all done" on an empty day
   const fed = Object.values(store.vital(d).p).some(v => v.today);
   if (w.tide && A.state !== 'set' && !fed) return { kind: 'ask', why: store.isEmpty() ? 'One line is enough. The pool sorts it.' : 'No week is set, and that is allowed.', alt: 'Set the week' };
-  if (w.tide && !fin('check') && fed) return { kind: 'ask', why: '', alt: A.state === 'set' || store.small(d) ? '' : 'Set the week' };
+  if (w.tide && !fin('check') && fed) return { kind: 'ask', why: '', alt: A.state === 'set' ? '' : 'Set the week' };
   if (w.tide && !fed && A.ahead) return { kind: 'ask', why: 'Next week is set and starts Monday.' };
   if (w.tide && !fed) return { kind: 'ask', why: 'The week\u2019s three are done or set down.' };
-  if (!w.tide) return { kind: 'early', kick: 'Early', title: 'Nothing yet.', why: 'The day opens at 7. Let the pool wake up first.' };
-  return { kind: 'rest', kick: 'Today', title: 'That’s the day.', why: store.small(d) ? 'A small day still counts.' : A.ahead && A.state === 'set' ? 'Next week is set. It starts Monday.' : 'The pool is tended. Nothing else is asked of you.', alt: A.state === 'set' || store.small(d) ? '' : 'Set the week' };
+  if (!w.tide) return { kind: 'early', kick: 'Early', title: 'Nothing yet.', why: 'The day opens at 7. Let the pool wake up first.', alt: A.state === 'set' ? '' : 'Set the week' };
+  return { kind: 'rest', kick: 'Today', title: 'That’s the day.', why: store.small(d) ? 'A small day still counts.' : A.ahead && A.state === 'set' ? 'Next week is set. It starts Monday.' : 'The pool is tended. Nothing else is asked of you.', alt: A.state === 'set' ? '' : 'Set the week' };
 }
 
 // Phones (Beth, December 28): the + is the one way to leave a trace, so the question is folded away until she taps it, and a
@@ -64,7 +67,7 @@ export function paintToday() {
   if (sel) { const f = el.querySelector(sel) || el.querySelector('.td-title'); if (f) { if (f.matches('.td-title')) f.tabIndex = -1; f.focus({ preventScroll: true }); } }
 }
 // the question: always there once the day opens. Its rows show while she is using it, or when nothing else is asked of her.
-let roomy = false;
+let roomy = false, asked = false;
 /** The check-in is ended for today, and there is at least one trace to show for it. */
 const checkedIn = () => store.finished(D(), 'check') && store.touches(D()).length > 0;
 /** The quiet line under the field while home is at rest: which pillars have a trace today, by name. */
@@ -75,7 +78,9 @@ function atRest() {
 function paintAsk(n) {
   roomy = n.kind === 'ask'; ask.hidden = !open && (n.kind === 'early' || phone());
   ask.querySelector('.tn-x').hidden = !open; ask.querySelector('.td-setweek').hidden = open || !((roomy || (n.kind === 'rest' && checkedIn())) && n.alt);
-  const q = ask.querySelector('.tn-q'), t = checkedIn() && !open ? 'Checked in for today.' : 'What did you tend today?'; if (q.textContent !== t) q.textContent = t; ask.classList.toggle('is-done', checkedIn() && !open);
+  // the question fits the hour, and holds still while she writes
+  const q = ask.querySelector('.tn-q'), t = checkedIn() && !open ? 'Checked in for today.' : askFor(store, D()).q; if (!(open && asked) && q.textContent !== t) q.textContent = t; asked = open;
+  ask.classList.toggle('is-done', checkedIn() && !open);
   box.paint();
 }
 function setOpen(on, back) {
@@ -86,7 +91,7 @@ const away = () => document.body.matches('.in-focus,.in-week,.in-ritual,.sd-on')
 /** Go to the question (the +, the T key, the guide). False when home isn't on screen, so the caller opens the card instead. */
 export function openTend() { if (!el || away()) return false; setOpen(true);
   // phones: the whole page, with the likely rows in view; the keyboard waits until she taps the field
-  if (phone()) { rise.scrollTop = rise.scrollHeight; ask.querySelector('.tn-q').focus({ preventScroll: true }); } else box.focus(); return true; }
+  if (phone()) { rise.scrollTop = 0; ask.querySelector('.tn-q').focus({ preventScroll: true }); } else box.focus(); return true; }
 
 // pointing at a mark says its name and state in words, under the row and on the pool; otherwise the mark alone carries it
 // (the ones a trace being written will tend stay named while she writes)
@@ -99,13 +104,12 @@ export function initToday(a) {
   el = document.createElement('section'); el.id = 'today'; el.setAttribute('aria-label', 'Today');
   ask = document.createElement('section'); ask.className = 'td-ask'; ask.setAttribute('aria-labelledby', 'td-q');
   ask.innerHTML = `<div class="tn-head"><h2 class="tn-q" id="td-q" tabindex="-1">What did you tend today?</h2><button type="button" class="tn-x" aria-label="Close" title="Close" hidden>${X}</button></div><button type="button" class="td-quiet td-setweek" hidden>Set the week</button>`;
-  // on phones, writing lifts the sheet so the field sits near the top, clear of the keyboard; tapping a row leaves the pool in view
-  box = tendBox({ revive: a.revive, rows: () => open || roomy, idle: atRest, lit, done: () => { if (box.commit()) { store.finish(D(), 'check'); setOpen(false, true); } },
-    opened: () => { setOpen(true); if (phone() && !document.body.classList.contains('sheet-kb') && ask.querySelector('textarea') === document.activeElement) requestAnimationFrame(() => { rise.scrollTop = rise.scrollHeight; }); } });
+  box = tendBox({ revive: a.revive, rows: () => open || roomy, idle: atRest, lit, done: () => { if (box.commit()) { if (askFor(store, D()).over) store.finish(D(), 'check'); setOpen(false, true); } },
+    opened: () => { setOpen(true); } });
   ask.querySelector('.tn-head').after(box.el);
   rest = document.createElement('div'); rest.className = 'td-rest'; el.append(ask, rest);
   rise = document.createElement('div'); rise.id = 'td-rise'; rise.appendChild(el); document.getElementById('page').appendChild(rise);
-  phoneSheet(rise, { head: () => 58, closed: () => { if (open) rise.scrollTop = rise.scrollHeight; } });
+  phoneSheet(rise, { head: () => 58, closed: () => { if (open) rise.scrollTop = 0; } });
   ask.querySelector('.tn-x').onclick = e => { e.stopPropagation(); if (box.busy() && !box.commit()) return; setOpen(false, true); };
   // Escape folds it and keeps the words in the field; so does touching the pool
   addEventListener('keydown', e => { if (e.key === 'Escape' && open && !e.defaultPrevented) { e.preventDefault(); setOpen(false, true); } });
@@ -113,7 +117,7 @@ export function initToday(a) {
   new MutationObserver(() => { if (open && away()) setOpen(false); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   el.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.matches('.td-cta')) { const k = b.dataset.k; if (k === 'anchor') api.sunday(); else if (k === 'step') done(+b.dataset.i); else api.ritual(k); }
+    if (b.matches('.td-cta')) { const k = b.dataset.k; if (k === 'anchor' || k === 'week') api.sunday(); else if (k === 'step') done(+b.dataset.i); else api.ritual(k); }
     else if (b.matches('.td-setweek')) api.sunday();
     else if (b.matches('.td-ck')) { if (b.getAttribute('aria-pressed') !== 'true') done(+b.dataset.i); }
     else if (b.dataset.p) { light(null); api.enter(b.dataset.p); }
