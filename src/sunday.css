@@ -92,6 +92,8 @@ body.sd-up[data-layout=phone] .rockhead{opacity:0;visibility:hidden}
 .sd-six button[aria-checked=true]{opacity:1;background:var(--sg-grain),color-mix(in srgb,var(--c) 30%,transparent)}
 #sd-sheet .td-pri{margin:0 -6px}
 #sd-sheet .td-pri li{border-radius:0}
+/* touch screens keep :hover on after a swipe; a row must not stay lit */
+@media (hover:none){#sd-sheet .td-pri li:hover{background:none}#sd-sheet .td-pri li+li,#sd-sheet .td-pri li:hover+li{box-shadow:0 -1px 0 rgba(228,250,240,.09)}body #sd-sheet .sd-opt:not([aria-checked=true]):hover{background:var(--sg-wet)}}
 #sd-sheet .sd-extra{border-top:1px solid var(--glass-hairline);padding-top:6px}
 #sd-sheet .sd-extra b{font-weight:400;font-size:14px;color:var(--ink-soft)}
 #sd-sheet .sd-extra small{font-size:16px;color:var(--ink);white-space:normal}

@@ -55,6 +55,7 @@ function pin(el, p, dx = 0, dy = 0) { const o = { el, p, dx, dy }; pinned.push(o
 function follow() {
   for (const o of pinned) { const [x, y] = scr(o.p); o.el.style.transform = `translate(${x + o.dx}px,${y + o.dy}px)`; if (o.el.classList.contains('sd-float')) o.el.classList.toggle('flip', x + 250 > innerWidth); }
   for (const r of ropes) { const [ax, ay] = scr(r.a), [bx, by] = scr(r.b); r.el.setAttribute('d', `M${ax} ${ay - 36} Q${(ax + bx) / 2 + 6} ${(ay + by) / 2 + 8} ${bx} ${by}`); }
+  watchKeys();
   raf = on ? requestAnimationFrame(follow) : 0;
 }
 function clearPool() { pinned.length = 0; ropes.length = 0; if (svg) svg.innerHTML = ''; layer && layer.querySelectorAll('.sd-pin').forEach(e => e.remove()); }
@@ -70,12 +71,19 @@ function place() {
   scroller.style.setProperty('--sdy', (y + h.offsetHeight + 22) + 'px');
 }
 // Phones: while the keyboard is up, the scroller is exactly the part of the screen that is still visible, so the button
-// stays above the keys and everything can be scrolled to. Without this, iOS slides the whole page and the end of a step is lost.
+// stays above the keys and everything can be scrolled to. Measured in iPhone Safari (December 28): at the moment the
+// keyboard's resize event fires, innerHeight has already shrunk with it, and no later event corrects that. So the full
+// height is read from the page itself, and watch() looks every frame instead of trusting events. Never scroll the page
+// while a field has focus: iOS is moving it to show the field.
+const typing = () => { const t = document.activeElement; return !!t && t.tagName === 'TEXTAREA' && sheet.contains(t); };
+let seen = '';
+function watchKeys() { const v = window.visualViewport; if (!v || !phone()) return; const s = [v.height | 0, v.offsetTop | 0, typing(), document.documentElement.clientHeight].join(); if (s !== seen) { seen = s; fit(); } }
 function fit() {
-  const v = window.visualViewport; if (!v || !scroller) return; const kb = on && phone() && innerHeight - v.height * v.scale > 120;
+  const v = window.visualViewport; if (!v || !scroller) return;
+  const full = Math.max(document.documentElement.clientHeight, document.getElementById('app').offsetHeight), kb = on && phone() && full - v.height * v.scale > 120;
   document.body.classList.toggle('sd-kb', kb);
   scroller.style.top = kb ? v.offsetTop + 'px' : ''; scroller.style.bottom = kb ? 'auto' : ''; scroller.style.height = kb ? v.height + 'px' : '';
-  if (kb) reveal(); else if (on && phone() && (scrollX || scrollY)) scrollTo(0, 0);   // iOS can leave the page slid up after the keyboard goes
+  if (kb) reveal(); else if (on && phone() && !typing() && (scrollX || scrollY)) scrollTo(0, 0);   // iOS can leave the page slid up after the keyboard goes
 }
 /** Keep the end of the field she is typing in above the button row, however many lines it takes. */
 function reveal() {
@@ -417,7 +425,6 @@ export function initSunday(a) {
   const watch = () => { const h = document.querySelector('.rockhead h2'); if (h && h !== watch.h && window.ResizeObserver) { watch.o && watch.o.disconnect(); watch.h = h; (watch.o = new ResizeObserver(() => on && place())).observe(h); } };
   addEventListener('resize', () => { if (!on) return; place(); requestAnimationFrame(() => { watch(); place(); }); });
   initSunday.watch = watch;
-  if (window.visualViewport) { visualViewport.addEventListener('resize', fit); visualViewport.addEventListener('scroll', fit); }
   sheet.addEventListener('input', reveal); sheet.addEventListener('focusin', reveal);
   toast = document.createElement('p'); toast.id = 'sd-toast'; toast.setAttribute('role', 'status'); document.body.appendChild(toast);
   // on phones the scroller takes every touch, so a swipe that starts beside the sheet scrolls it too; a tap on a float behind it is passed on
