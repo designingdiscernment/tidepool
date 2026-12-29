@@ -281,7 +281,7 @@ class View{
   c.save();c.globalCompositeOperation='source-atop';c.fillStyle=g;c.beginPath();c.arc(x,y,R,0,TAU);c.fill();c.restore();}
  fpos(k){const L=this.L;return k==='lead'?[L.star[0],L.star[1]]:k==='body'?[L.palm[0],L.palm[1]]:k==='voice'?[L.den[0],L.den[1]]:k==='wealth'?[L.abal[0],L.abal[1]]:k==='play'?[L.anem[0],L.anem[1]]:[this.herm.hb[0],this.herm.hb[1]];}
  camera(){const c=camAt(performance.now(),k=>this.fpos(k)),e=c.e,ph=this.name==='phone',cm=this.cssMd;let z,ax,ay,dy;
-  if(ph){z=1+(c.Z-1)*.5*e;ax=(.5*this.W-this.cox)/cm;this.qv=focus.quiet?1:e<.001?0:this.qv||0;ay=((.232+.15*this.qv)*this.H-this.coy)/cm;dy=0;
+  if(ph){z=1+(c.Z-1)*.5*e;ax=(.5*this.W-this.cox)/cm;this.qv=focus.quiet?1:e<.001?0:this.qv||0;ay=((.232+.07*this.qv)*this.H-this.coy)/cm;dy=0;
    // Keep the creature in the open water between the time pill and the sheet docked below it, and zoom out if it would not fit. focus.room is measured by the pillar view whenever its layout changes.
    const R=focus.room;if(R&&focus.key&&!focus.quiet){const tc=(R.top+R.bottom)/2,th=R.bottom-R.top,rk=this.rk||(this.rk={c:tc,h:th});if(still){rk.c=tc;rk.h=th;}else{rk.c+=(tc-rk.c)*.18;rk.h+=(th-rk.h)*.18;if(Math.abs(tc-rk.c)+Math.abs(th-rk.h)>.5)this.dirty=true;else{rk.c=tc;rk.h=th;}}
     ay=(rk.c-this.coy)/cm;const fit=rk.h/(2*.075*this.L.cs*cm);z=Math.max(.85,Math.min(z,fit));}else this.rk=null;} // the pool holds still behind the sheet: it never scrolls with it

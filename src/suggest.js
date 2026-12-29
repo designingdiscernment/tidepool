@@ -18,9 +18,16 @@ export function valid(g) {
 /** Trim a suggestion from anywhere to the shape the scene uses. */
 export function tidy(g) {
   return { anchor: { pillar: g.anchor.pillar, text: bare(g.anchor.text), smallest: bare(g.anchor.smallest), why: String(g.anchor.why || '').trim() },
-    pulls: g.pulls.slice(0, 2).map(p => ({ pillar: p.pillar, text: bare(p.text) })),
+    pulls: g.pulls.slice(0, 2).map(p => ({ pillar: p.pillar, text: bare(p.text), ...(p.off ? { off: true } : {}) })),
     moved: (Array.isArray(g.moved) ? g.moved : []).filter(m => m && KEYS.includes(m.pillar) && m.line).slice(0, 3).map(m => ({ pillar: m.pillar, line: String(m.line).trim() })),
     headline: String(g.headline || '').trim() };
+}
+
+/** A starting line for one pillar: its next step, something from its activities, or its compass. */
+export function freshFor(store, date, k) {
+  const acts = store.activities(), a = acts.find(x => x.feeds[0] === k) || acts.find(x => x.feeds.includes(k)) || {}, P = store.panel(k, date);
+  const text = todo(bare(P.next)) || todo(a.name) || bare(P.compass) || 'One small thing';
+  return { text, smallest: bare(a.small) || text };
 }
 
 /** last: last week's priorities from store.lastAnchors(date). answers: her look-back answers, in the same order
@@ -33,20 +40,20 @@ export function suggestWeek(store, date, last = [], answers = []) {
   // (a pillar she just let go of waits at the back: letting go is respected, not undone by the next suggestion)
   const letGo = new Set(last.filter((L, i) => answers[i] && answers[i].next === 'let').map(L => L.p));
   const need = KEYS.slice().sort((a, b) => letGo.has(a) - letGo.has(b) || RANK[V[a].own] - RANK[V[b].own] || (V[a].last || '').localeCompare(V[b].last || ''));
-  const slipped = i => { const A = answers[i]; return last[i] && A && (A.result === 'partly' || A.result === 'not' || A.result === 'later') && (A.next === 'carry' || A.next === 'shrink') ? A.next : null; };
-  const piece = (L, how) => how === 'shrink' && L.hasSmall ? bare(L.small) : bare(L.text);
-  const fresh = k => todo(bare(P(k).next)) || todo(act(k).name) || bare(P(k).compass) || 'One small thing';
+  const slipped = i => { const A = answers[i]; return last[i] && A && (A.result === 'partly' || A.result === 'not' || A.result === 'later') && (A.next === 'carry' || A.next === 'shrink' || (A.next === 'change' && A.to)) ? A.next : null; };
+  const piece = (L, how, A) => how === 'change' ? bare(A.to) : how === 'shrink' && L.hasSmall ? bare(L.small) : bare(L.text);
+  const fresh = k => freshFor(store, date, k).text;
   const used = new Set(); let anchor;
   const how0 = slipped(0);
   if (how0) {
-    const L = last[0]; anchor = { pillar: L.p, text: piece(L, how0), smallest: bare(how0 === 'shrink' ? act(L.p).small || L.small : L.small), why: answers[0].result === 'later' ? (how0 === 'shrink' ? 'You set it down on purpose. This is a smaller piece of it.' : 'You set it down on purpose, and chose to bring it back.') : how0 === 'shrink' ? 'It slipped, so this is a smaller piece of it.' : 'It slipped, and you chose to carry it. Same thing, one more week.' };
+    const L = last[0]; anchor = { pillar: L.p, text: piece(L, how0, answers[0]), smallest: how0 === 'change' ? '' : bare(how0 === 'shrink' ? act(L.p).small || L.small : L.small), why: how0 === 'change' ? 'Reworded for this week.' : answers[0].result === 'later' ? (how0 === 'shrink' ? 'You set it down on purpose. This is a smaller piece of it.' : 'You set it down on purpose, and chose to bring it back.') : how0 === 'shrink' ? 'It slipped, so this is a smaller piece of it.' : 'It slipped, and you chose to carry it. Same thing, one more week.' };
   } else {
     const k = need[0], dry = V[k].own === 'dormant' || V[k].own === 'resting';
     anchor = { pillar: k, text: fresh(k), smallest: bare(act(k).small) || fresh(k), why: !V[k].last ? 'A place to start. Change it to whatever would make the week count.' : dry ? `${CRE[k]} has gone longest without water.` : `${CRE[k]} had the least of you lately.` };
   }
   used.add(anchor.pillar);
   const pulls = [];
-  for (const i of [1, 2]) { const how = slipped(i), L = last[i]; if (how && !used.has(L.p) && pulls.length < 2) { pulls.push({ pillar: L.p, text: piece(L, how) }); used.add(L.p); } }
+  for (const i of [1, 2]) { const how = slipped(i), L = last[i]; if (how && !used.has(L.p) && pulls.length < 2) { pulls.push({ pillar: L.p, text: piece(L, how, answers[i]) }); used.add(L.p); } }
   for (const k of need) { if (pulls.length >= 2) break; if (used.has(k)) continue; pulls.push({ pillar: k, text: pulls.length ? bare(act(k).small) || fresh(k) : fresh(k) }); used.add(k); }   // at most one heavy thing
   // what else moved this week, in her own lines, from pillars outside the three
   const end = iso(date), from = iso(new Date(date.getFullYear(), date.getMonth(), date.getDate() - 7)), moved = [];

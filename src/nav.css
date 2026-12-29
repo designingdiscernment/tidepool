@@ -95,7 +95,7 @@ html.loading #chrome .pill,html.loading #chrome .fab{opacity:var(--ld-nav,0)}
 
 /* the headline, now that the date line above it is in the pill */
 .desk .rockhead{box-sizing:border-box;padding-top:28px}
-.phone .rockhead{top:calc(68px - var(--fy,0px))}
+.phone .rockhead{top:calc(80px - var(--fy,0px))}
 /* Small day and Meet the six left the data menu: the strip holds them */
 #chrome .dmenu .dm-small,#chrome .dmenu .dm-meet,#chrome .dmenu .dm-still{display:none!important}
 

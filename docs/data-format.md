@@ -61,7 +61,7 @@ The week itself can hold:
 - `dropped`: the moment the week was dropped into the pool on Sunday (`2027-01-10T10:00`). The card shows the week from then on
 - `headline`: how she says the anchor to herself. It is the title zone's first line all week. Without one, the anchor's text is used
 - `sunday`: that Sunday's answers, kept so the scene can be left and picked up, and so later suggestions can read them:
-  - `last`: one item per priority of the week before, in rank order: `p`, `text`, `result` (`done`, `partly` or `not`), and after a slip `why` (`avoided`, `big`, `other` or `gone`), `words` (her own) and `next` (`carry`, `shrink` or `let`)
+  - `last`: one item per priority of the week before, in rank order: `p`, `text`, `result` (`done`, `partly` or `not`), and after a slip `why` (`avoided`, `big`, `other` or `gone`), `words` (her own) and `next` (`carry`, `change`, `shrink` or `let`; `change` comes with `to`, its new wording for this week)
   - `moved`: the "also moved" lines she kept: `p` and `line`
   - `took`: `asis` or `edited`, and `from`: `rules` or `ai`
   - `step`: where she was, while the scene is unfinished

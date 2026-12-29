@@ -4,6 +4,17 @@ The Sunday ritual is played on the pool itself. One question at a time. The came
 
 The working prototype is in `docs/reference/sunday/` (`sunday.js`, `sunday.css`, and `prototype-changes.diff` against commit 6318577). Treat it as the behavior spec, not as code to paste: it hardcodes a sample week and talks to an AI connection that only exists inside Claude artifacts.
 
+## One question per step (December 28)
+
+This section wins where the rest of this file differs. It follows Beth's first real Sunday on her iPhone, where the last page would not scroll and asked for too much at once.
+
+- **After the look back at each priority:** "What about this week?" Keep it, Change it (new words, same creature), Make it smaller, or Choose something new. Nothing is lost: last week keeps its own words.
+- **This week, one step each:** how much there is to give; what kind of week it is (a roomy note); the anchor and whose it is; its smallest version; No. 2; No. 3 (left out on a light week, and either can be left out by hand); then the finished week as a list. Tapping a line opens its step and comes back to the list. The headline and "leaving out on purpose" are lines in that list.
+- **"Also moved"** is still saved with the week. It is no longer shown or edited here.
+- **Phones:** the question sits in the sheet, not on the pool, so it never competes with the menu button and stays put above the keyboard. The pool's headline speaks only when the sheet is away.
+- **The sheet is home's sheet:** same glass, corners, type and rows. No outlines on answers, no hairline under the top row.
+- **The drop:** no paper tags. A float shows its words on a small piece of glass when tapped. The last step lists the week.
+
 ## The model: anchor plus 2
 
 - Each week has three ranked priorities. No. 1 is **the anchor**. No. 2 and No. 3 are pulled along.

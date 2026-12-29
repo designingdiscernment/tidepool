@@ -6,7 +6,7 @@
 // be left at any step and picked up. The pool is only borrowed: api.scene moves the camera and overrides looks
 // and the headline, and gives them all back when the scene closes.
 import { mark, pair } from './marks.js';
-import { suggestWeek, valid, tidy } from './suggest.js';
+import { suggestWeek, freshFor, valid, tidy } from './suggest.js';
 import { fieldHTML, wireFields, stopSpeaking } from './speak.js';
 import { rituals } from './time.js';
 import { ANCHOR_SVG, FLOAT_SVG, ANCHOR_ICON } from './sunday-art.js';
@@ -69,6 +69,19 @@ function place() {
   let y = 0; for (let e = h; e; e = e.offsetParent) y += e.offsetTop;
   scroller.style.setProperty('--sdy', (y + h.offsetHeight + 22) + 'px');
 }
+// Phones: while the keyboard is up, the scroller is exactly the part of the screen that is still visible, so the button
+// stays above the keys and everything can be scrolled to. Without this, iOS slides the whole page and the end of a step is lost.
+function fit() {
+  const v = window.visualViewport; if (!v || !scroller) return; const kb = on && phone() && innerHeight - v.height * v.scale > 120;
+  document.body.classList.toggle('sd-kb', kb);
+  scroller.style.top = kb ? v.offsetTop + 'px' : ''; scroller.style.bottom = kb ? 'auto' : ''; scroller.style.height = kb ? v.height + 'px' : '';
+  if (kb) reveal(); else if (on && phone() && (scrollX || scrollY)) scrollTo(0, 0);   // iOS can leave the page slid up after the keyboard goes
+}
+/** Keep the end of the field she is typing in above the button row, however many lines it takes. */
+function reveal() {
+  const t = document.activeElement; if (!phone() || !t || t.tagName !== 'TEXTAREA' || !sheet.contains(t)) return;
+  requestAnimationFrame(() => { const f = t.closest('.sd-field').getBoundingClientRect(), b = sheet.querySelector('.sd-foot'), s = scroller.getBoundingClientRect(), low = s.bottom - (b ? b.offsetHeight : 0) - 14; if (f.bottom > low) scroller.scrollTop += f.bottom - low; });
+}
 // The sheet rides in its own scroller over the pool. When it is taller than the room it has, scrolling lifts it up
 // over the pool until it fills the screen, and scrolling back brings the pool into view again. On wide screens the
 // title rides up with it (the same --sy the pillar panel uses).
@@ -80,24 +93,36 @@ function head(a, b) {
 /** What the creature just did: in the headline, and as a caption on phones where the headline is hidden. */
 function say(a, b) { head(a, b); toast.textContent = a + ' ' + b; toast.classList.remove('on'); void toast.offsetWidth; toast.classList.add('on'); clearTimeout(toast._h); toast._h = setTimeout(() => toast.classList.remove('on'), 4200); }
 
+/** The small marks: last week's three while looking back, then the stops of this week. Never both at once. */
 function where(at) {
-  const it = [...LAST.map((l, i) => ({ k: l.p, label: `No. ${l.rank}`, i })), { k: null, label: 'This week', i: LAST.length }];
-  return `<ol class="sd-where" aria-label="Where you are">${it.map(x => `<li class="${x.i < at ? 'done' : x.i === at ? 'now' : ''}" ${x.k ? `data-p="${x.k}"` : ''} ${x.i === at ? 'aria-current="step"' : ''}>${x.k ? '<i></i>' : ANCHOR_ICON.replace('width="13" height="17"', 'width="12" height="15"')}<span>${x.label}</span></li>`).join('')}</ol>`;
+  const back = /^l\d/.test(at), stops = back ? LAST.map((l, i) => ({ id: 'l' + i, k: l.p, label: `Last week, No. ${l.rank}` }))
+    : [{ id: 'cap', label: 'Room this week' }, { id: 'a', k: guess && guess.anchor.pillar, label: 'The anchor' }, ...pulls().map((p, i) => ({ id: 'p' + i, k: p.pillar, label: `No. ${i + 2}` })), { id: 'list', label: 'Your week' }];
+  const n = stops.findIndex(x => x.id === at);
+  return `<ol class="sd-where" aria-label="Where you are">${stops.map((x, i) => `<li class="${i < n ? 'done' : i === n ? 'now' : ''}" ${x.k ? `data-p="${x.k}"` : ''} ${i === n ? 'aria-current="step"' : ''}><i></i><span>${x.label}</span></li>`).join('')}</ol>`;
 }
-/** One step: a question (the headline), a line of context, the answers. name is where to pick up from. */
-function step({ name, ctx, at, q, sub, note = '', body = '', wire }) {
+const CLOSE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+const BACKI = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg>';
+/** One step, one question. name is where to pick up from; p gives the step its creature; back is the step before.
+    acts: the buttons at the foot, [{ id, t, cls, icon, go }], the main one last. */
+function step({ name, ctx, p = null, at, q, sub = '', note = '', body = '', back, acts = [], wire }) {
   if (name) save({ step: name });
   head(q, sub);
-  sheet.innerHTML = `<div class="sd-card sd-headtile"><div class="sd-top"><p class="sd-ctx">${esc(ctx)}</p>${at == null ? '' : where(at)}<button type="button" class="sd-x" aria-label="Leave for now. It keeps your place." title="Leave for now"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <h2 class="sd-q" id="sd-q">${esc(q)}</h2><p class="sd-qs">${esc(sub)}</p>${note ? `<p class="sd-note0">${esc(note)}</p>` : ''}</div>${body}`;
-  sheet.onchange = null; toast.classList.remove('on'); sheet.classList.remove('sd-down'); rise(0); sheet.querySelector('.sd-x').onclick = () => closeSunday();
+  if (p) sheet.dataset.p = p; else delete sheet.dataset.p;
+  sheet.innerHTML = `<div class="sd-top">${back ? `<button type="button" class="sd-back" aria-label="Back" title="Back">${BACKI}</button>` : ''}<p class="sd-ctx">${p ? mark(p) : ''}<span>${esc(ctx)}</span></p>${at == null ? '' : where(at)}<button type="button" class="sd-x" aria-label="Leave for now. It keeps your place." title="Leave for now">${CLOSE}</button></div>
+    <div class="sd-ask"><h2 class="sd-q" id="sd-q">${esc(q)}</h2>${sub ? `<p class="sd-qs">${esc(sub)}</p>` : ''}${note ? `<p class="sd-note0">${esc(note)}</p>` : ''}</div>${body}
+    ${acts.length ? `<div class="sd-foot">${acts.map(a => `<button type="button" class="sd-btn ${a.cls || 'main'}" id="${a.id}">${a.icon || ''}<span>${a.t}</span></button>`).join('')}</div>` : ''}`;
+  sheet.onchange = null; toast.classList.remove('on'); sheet.classList.remove('sd-down'); document.body.classList.add('sd-up'); rise(0); sheet.querySelector('.sd-x').onclick = () => closeSunday();
+  if (back) sheet.querySelector('.sd-back').onclick = () => { stopSpeaking(); back(); };
+  acts.forEach(a => sheet.querySelector('#' + a.id).onclick = a.go);
   wire && wire();
-  const h = sheet.querySelector('#sd-q'); h.tabIndex = -1; h.focus({ preventScroll: true });
+  const h = sheet.querySelector('#sd-q'); h.tabIndex = -1; h.focus({ preventScroll: true }); fit();
 }
-function hide() { stopSpeaking(); sheet.classList.add('sd-down'); rise(0); }
+function hide() { stopSpeaking(); if (sheet.contains(document.activeElement)) document.activeElement.blur(); sheet.classList.add('sd-down'); document.body.classList.remove('sd-up'); rise(0); }
 const opt = (v, t, s, k, sel) => `<button type="button" class="sd-opt" role="radio" aria-checked="${!!sel}" data-v="${v}" ${k ? `data-p="${k}"` : ''}><span><b>${t}</b>${s ? `<small>${esc(s)}</small>` : ''}</span><i class="sd-ck"></i></button>`;
 function choose(cb) { const all = sheet.querySelectorAll('.sd-opt'); all.forEach(b => b.onclick = () => { all.forEach(x => x.setAttribute('aria-checked', String(x === b))); cb(b.dataset.v, b); }); }
 const $ = s => sheet.querySelector(s);
+/** A button that reads Skip while there is nothing to keep, and Next once there is. */
+function skips(btn, has) { const b = $(btn).querySelector('span'), f = () => { b.textContent = has() ? 'Next' : 'Skip'; }; sheet.querySelectorAll('textarea').forEach(t => t.addEventListener('input', f)); f(); return f; }
 
 // ---------- what she has said so far, kept on the week ----------
 function save(patch) { st().setSunday(D(), patch); }
@@ -113,14 +138,14 @@ export async function openSunday(replay) {
   const id = ++run;
   dayOn = D().toDateString();
   if (!on) { on = true; sc().begin(); document.body.classList.add('sd-on'); raf = requestAnimationFrame(follow); }
-  hide(); clearPool(); pending = null; guess = null; document.body.classList.remove('sd-floats');
+  hide(); clearPool(); pending = null; guess = null; guess0 = ''; fromList = false; document.body.classList.remove('sd-floats');
   LAST = st().lastAnchors(D()).filter(l => l.p).slice(0, 3);
   const W = st().week(D()), kept = W.sunday || {};
   if (replay) { R = { last: [] }; save({ step: 'open', last: [], draft: null, rest: [], capacity: '', capNote: '' }); }
   else R = { last: Array.isArray(kept.last) ? kept.last.slice(0, LAST.length) : [] };
   LAST.forEach((l, i) => { const a = R.last[i]; if (a && a.result && a.p === l.p) sc().setLook(l.p, shown(a.result)); });
   R.rest = !replay && Array.isArray(kept.rest) ? kept.rest.filter(k => KEYS.includes(k)) : [];
-  if (!replay && okDraft(kept.draft)) { guess = tidy(kept.draft); from = kept.from || 'rules'; }
+  if (!replay && okDraft(kept.draft)) { guess = tidy(kept.draft); from = kept.from || 'rules'; room(); }
   look(null); await sleep(400); if (!live(id)) return;
   go(replay ? 'open' : kept.step || 'open');
 }
@@ -129,15 +154,17 @@ function go(name) {
   if (what === 'look' && LAST[i]) return lookBack(i);
   if (what === 'drift' && LAST[i]) return lookBack(i, 'drift');
   if (what === 'then' && LAST[i]) return lookBack(i, 'then');
+  if (what === 'change' && LAST[i]) return lookBack(i, 'change');
   if (what === 'cap') return capacity();
-  if (what === 'week') return toWeek();
+  if (what === 'note') return noteStep();
+  if (what === 'week') return toWeek(n);
   opener();
 }
 function opener() {
   const sun = D().getDay() === 0;
-  step({ name: 'open', ctx: sun ? 'Drop the anchor · Sunday' : 'Drop the anchor', at: LAST.length ? -1 : null, q: sun ? 'Sunday.' : DAYS[D().getDay()] + '.', sub: 'Time to drop the anchor.',
+  step({ name: 'open', ctx: sun ? 'Drop the anchor · Sunday' : 'Drop the anchor', at: null, q: sun ? 'Sunday.' : DAYS[D().getDay()] + '.', sub: 'Time to drop the anchor.',
     note: LAST.length ? `First, a quick look back: your anchor${LAST.length > 1 ? ` and the ${LAST.length === 2 ? 'one' : 'two'} you pulled along` : ''}. Then this week.` : st().everAnchored() ? 'Last week had no anchor, so this starts with the week ahead.' : 'Your first one. Pick one thing that would make the week count, and two smaller ones to go with it.',
-    body: '<div class="sd-foot"><button type="button" class="sd-btn main" id="sd-go">Start</button></div>', wire: () => $('#sd-go').onclick = () => LAST.length ? lookBack(0) : capacity() });
+    acts: [{ id: 'sd-go', t: 'Start', go: () => LAST.length ? lookBack(0) : capacity() }] });
 }
 /** One line about a priority, from the pool: where it stood, or how its creature is. */
 function context(L) {
@@ -153,17 +180,16 @@ async function lookBack(i, part) {
   hide(); look(L.p); await sleep(1000); if (!live(id)) return;
   if (part === 'drift') return drift(i);
   if (part === 'then') return then(i);
+  if (part === 'change') return change(i);
   const was = R.last[i] && R.last[i].result, pre = was || (L.done ? 'done' : null);
-  step({ name: 'look:' + i, ctx: `Last week · ${pair(L.p)}`, at: i, q: dot(L.text), sub: `No. ${L.rank}${L.rank === 1 ? ', your anchor' : ''}. Did it happen?`, note: context(L),
-    body: `<div class="sd-opts" role="radiogroup" aria-labelledby="sd-q">${opt('done', 'Done', 'It happened', L.p, pre === 'done')}${opt('partly', 'Partly', 'Some of it', L.p, pre === 'partly' || pre === 'not')}${opt('later', 'Set down on purpose', 'I chose to wait on it', L.p, pre === 'later')}${opt('gone', 'No longer relevant', 'The reason changed', L.p, pre === 'gone')}</div>
-      ${pre ? '<div class="sd-foot"><button type="button" class="sd-btn main" id="sd-next">Next</button></div>' : ''}`,
-    wire: () => { choose(v => react(i, v)); const n = $('#sd-next'); if (n) n.onclick = () => react(i, pre); } });
+  step({ name: 'look:' + i, ctx: pair(L.p), p: L.p, at: 'l' + i, q: dot(L.text), sub: `Last week’s ${L.rank === 1 ? 'anchor' : 'No. ' + L.rank}. Did it happen?`, note: L.done || L.where ? context(L) : '',
+    body: `<div class="sd-opts" role="radiogroup" aria-labelledby="sd-q">${opt('done', 'Done', 'It happened', L.p, pre === 'done')}${opt('partly', 'Partly', 'Some of it', L.p, pre === 'partly' || pre === 'not')}${opt('later', 'Set down on purpose', 'I chose to wait on it', L.p, pre === 'later')}${opt('gone', 'No longer relevant', 'The reason changed', L.p, pre === 'gone')}</div>`,
+    acts: pre ? [{ id: 'sd-next', t: 'Next', go: () => react(i, pre) }] : [], wire: () => choose(v => react(i, v)) });
 }
 async function react(i, v) {
   const L = LAST[i], id = run, A = ans(i), start = sc().real(L.p), dry = start === 'dormant' || start === 'resting';
-  A.result = v; if (v === 'done') { delete A.why; delete A.words; delete A.next; } if (v === 'gone') { delete A.why; delete A.words; A.next = 'let'; } if (v === 'later') { delete A.why; delete A.words; }
+  A.result = v; if (v === 'done') { delete A.why; delete A.words; delete A.next; delete A.to; } if (v === 'gone') { delete A.why; delete A.words; A.next = 'let'; } if (v === 'later') { delete A.why; delete A.words; }
   keep();
-  if ((v === 'done' || v === 'gone') && i === LAST.length - 1) ask();   // the last answer: start working out the week now, while the creature answers
   await sleep(250); hide(); await sleep(300); if (!live(id)) return;
   if (v === 'done') {
     st().doneLast(D(), L.i);
@@ -172,46 +198,50 @@ async function react(i, v) {
   } else if (v === 'later' || v === 'gone') say(v === 'later' ? 'Set down on purpose.' : 'Let go.', `The ${low(L.p)} is fine. Nothing owed.`);   // a choice, not a slip: the pool does not react
   else { sc().setLook(L.p, shown(v)); say('Some of it.', `The water has pulled back from the ${low(L.p)}.`); }
   await sleep(v === 'later' || v === 'gone' ? 1600 : 2900); if (!live(id)) return;
-  if (v === 'done' || v === 'gone') return i + 1 < LAST.length ? lookBack(i + 1) : capacity();
+  if (v === 'done' || v === 'gone') return onward(i);
   v === 'later' ? then(i) : drift(i);
 }
 function drift(i) {
-  const L = LAST[i], A = ans(i);
-  step({ name: 'drift:' + i, ctx: `Check the line · ${pair(L.p)}`, at: i, q: 'What got in the way?', sub: 'No wrong answer. It helps next week fit.',
+  const L = LAST[i], A = ans(i), words = () => { const w = $('#sd-why').value.trim(); if (w) A.words = w; else delete A.words; keep(); };
+  step({ name: 'drift:' + i, ctx: pair(L.p), p: L.p, at: 'l' + i, q: 'What got in the way?', sub: 'No wrong answer. It helps this week fit.', back: () => lookBack(i),
     body: `<div class="sd-opts" role="radiogroup" aria-labelledby="sd-q">${opt('avoided', 'I avoided it', 'It felt hard to start', L.p, A.why === 'avoided')}${opt('big', 'The plan was too big', "It didn't fit the week", L.p, A.why === 'big')}${opt('other', 'Something else came first', 'For a good reason, or not', L.p, A.why === 'other')}${opt('gone', 'It stopped mattering', 'The reason changed', L.p, A.why === 'gone')}</div>
-      <div class="sd-card"><p class="sd-lab">Or say it your way</p>${fieldHTML('sd-why', 'What happened, in your words', A.words || '')}</div>
-      <div class="sd-foot"><button type="button" class="sd-btn ghost" id="sd-skip">Skip</button><button type="button" class="sd-btn main" id="sd-next">Next</button></div>`,
-    wire: () => {
-      choose(v => { A.why = v; keep(); }); wireFields(sheet);
-      const words = () => { const w = $('#sd-why').value.trim(); if (w) A.words = w; else delete A.words; keep(); };
-      $('#sd-why').addEventListener('change', words);
-      $('#sd-next').onclick = () => { stopSpeaking(); words(); then(i); };
-      $('#sd-skip').onclick = () => then(i);
-    } });
+      <div class="sd-say1"><p class="sd-lab">Or say it your way</p>${fieldHTML('sd-why', 'What happened, in your words', A.words || '')}</div>`,
+    acts: [{ id: 'sd-next', t: 'Next', go: () => { stopSpeaking(); words(); then(i); } }],
+    wire: () => { wireFields(sheet); const f = skips('#sd-next', () => A.why || $('#sd-why').value.trim()); choose(v => { A.why = v; keep(); f(); }); $('#sd-why').addEventListener('change', words); } });
 }
+/** What becomes of it. Nothing here loses anything: last week keeps its own words, and this week can have new ones. */
 function then(i) {
   const L = LAST[i], A = ans(i), id = run;
-  step({ name: 'then:' + i, ctx: `Check the line · ${pair(L.p)}`, at: i, q: 'What should happen to it?', sub: dot(L.text),
-    body: `<div class="sd-opts" role="radiogroup" aria-labelledby="sd-q">${opt('carry', 'Carry it over', 'Same thing, this week', L.p, A.next === 'carry')}${opt('shrink', 'Shrink it', L.hasSmall ? `Just: ${L.small.replace(/[.!]+$/, '').toLowerCase()}` : 'A smaller piece of it', L.p, A.next === 'shrink')}${opt('let', 'Let it go', 'Close it, no guilt', L.p, A.next === 'let')}</div>`,
-    wire: () => choose(async v => { A.next = v; keep(); const end = i === LAST.length - 1; if (end) { pending = null; ask(); } await sleep(300); if (!live(id)) return; end ? capacity() : lookBack(i + 1); }) });
+  step({ name: 'then:' + i, ctx: pair(L.p), p: L.p, at: 'l' + i, q: 'What about this week?', sub: dot(L.text), back: () => A.result === 'later' ? lookBack(i) : drift(i),
+    body: `<div class="sd-opts" role="radiogroup" aria-labelledby="sd-q">${opt('carry', 'Keep it', 'The same move, one more week', L.p, A.next === 'carry')}${opt('change', 'Change it', 'Put it in new words for this week', L.p, A.next === 'change')}${opt('shrink', 'Make it smaller', L.hasSmall ? `Just: ${L.small.replace(/[.!]+$/, '').toLowerCase()}` : 'A smaller piece of it', L.p, A.next === 'shrink')}${opt('let', 'Choose something new', 'This one stays in last week’s story', L.p, A.next === 'let')}</div>`,
+    acts: A.next ? [{ id: 'sd-next', t: 'Next', go: () => A.next === 'change' ? change(i) : onward(i) }] : [],
+    wire: () => choose(async v => { A.next = v; if (v !== 'change') delete A.to; keep(); await sleep(300); if (!live(id)) return; v === 'change' ? change(i) : onward(i); }) });
 }
+function change(i) {
+  const L = LAST[i], A = ans(i), take = () => { A.to = $('#sd-to').value.trim(); if (!A.to || A.to === L.text) { delete A.to; A.next = 'carry'; } else A.next = 'change'; keep(); };
+  step({ name: 'change:' + i, ctx: pair(L.p), p: L.p, at: 'l' + i, q: 'How should it read this week?', sub: ASK[L.p], back: () => then(i),
+    body: fieldHTML('sd-to', 'This week’s version', A.to || L.text),
+    acts: [{ id: 'sd-next', t: 'Next', go: () => { stopSpeaking(); take(); onward(i); } }], wire: () => { wireFields(sheet); $('#sd-to').addEventListener('change', take); } });
+}
+/** On from one of last week's three: the next one, or this week. An answer here changes what is offered, so any earlier offer is dropped. */
+function onward(i) { guess = null; guess0 = ''; pending = null; save({ draft: null }); if (i + 1 < LAST.length) return lookBack(i + 1); ask(); capacity(); }
 
 /** How much there is to give. It shapes the suggestion: a light week is offered two, not three. */
 async function capacity() {
-  const id = run; hide(); look(null); await sleep(RM() ? 0 : 700); if (!live(id)) return;
+  const id = run; hide(); look(null); await sleep(700); if (!live(id)) return;
   const W = st().week(D()).sunday || {};
-  step({ name: 'cap', ctx: 'This week', at: LAST.length, q: 'How much is there to give this week?', sub: 'An honest guess. It can change by Wednesday.',
-    body: `<div class="sd-opts" role="radiogroup" aria-labelledby="sd-q">${opt('more', CAP.more, 'Room for all three', null, W.capacity === 'more')}${opt('usual', CAP.usual, 'The usual three', null, W.capacity === 'usual')}${opt('low', CAP.low, 'An anchor and one more', null, W.capacity === 'low')}</div>
-      <div class="sd-card"><p class="sd-lab">A note, if it helps</p>${fieldHTML('sd-cap', 'What is taking the room this week', W.capNote || '')}</div>
-      <div class="sd-foot"><button type="button" class="sd-btn ghost" id="sd-skip">Skip</button><button type="button" class="sd-btn main" id="sd-next">Next</button></div>`,
-    wire: () => {
-      let was = W.capacity || '';
-      choose(v => { save({ capacity: v }); if (v !== was && guess) { guess = null; guess0 = ''; save({ draft: null }); } was = v; }); wireFields(sheet);
-      const note = () => save({ capNote: $('#sd-cap').value.trim() });
-      $('#sd-cap').addEventListener('change', note);
-      $('#sd-next').onclick = () => { stopSpeaking(); note(); toWeek(); };
-      $('#sd-skip').onclick = () => toWeek();
-    } });
+  step({ name: 'cap', ctx: 'This week', at: 'cap', q: 'How much is there to give?', sub: 'An honest guess. It can change by Wednesday.',
+    body: `<div class="sd-opts" role="radiogroup" aria-labelledby="sd-q">${opt('more', CAP.more, 'Room for all three', null, W.capacity === 'more')}${opt('usual', CAP.usual, 'The usual three', null, W.capacity === 'usual')}${opt('low', CAP.low, 'An anchor and one more', null, W.capacity === 'low')}</div>`,
+    acts: [{ id: 'sd-next', t: W.capacity ? 'Next' : 'Skip', cls: W.capacity ? 'main' : 'ghost', go: noteStep }],
+    wire: () => choose(async v => { save({ capacity: v }); if (guess) { room(v); save({ draft: guess }); } await sleep(300); if (live(id)) noteStep(); }) });
+}
+/** Her own words about the week ahead, with room to say them. They show with the week in the Week view. */
+function noteStep() {
+  const W = st().week(D()).sunday || {}, take = () => save({ capNote: $('#sd-cap').value.trim() });
+  step({ name: 'note', ctx: 'This week', at: 'cap', q: 'What kind of week is it?', sub: 'Say why, if it helps. You’ll see it beside your week.', back: capacity,
+    body: fieldHTML('sd-cap', 'What is taking the room, or making some', W.capNote || '', 'tall'),
+    acts: [{ id: 'sd-next', t: 'Next', go: () => { stopSpeaking(); take(); toWeek(); } }],
+    wire: () => { wireFields(sheet); skips('#sd-next', () => $('#sd-cap').value.trim()); $('#sd-cap').addEventListener('change', take); } });
 }
 
 function sparkle(k) {
@@ -241,69 +271,99 @@ function ask(again) {
   })();
   return pending;
 }
-async function toWeek() {
-  const id = run; hide(); look(null); await sleep(900); if (!live(id)) return;
-  if (guess) return offer();
-  const p = ask(); let done = false; p.then(() => done = true); await sleep(50); if (!live(id)) return;
-  if (!done) step({ name: 'week', ctx: 'This week', at: LAST.length, q: 'Reading the pool.', sub: 'Last week, and the Sundays before it.', body: '<div class="sd-card"><div class="sd-think" aria-hidden="true"><i></i><i></i><i></i></div></div>' });
-  const r = await p; if (!live(id)) return;
-  guess = r.g; from = r.from; if ((st().week(D()).sunday || {}).capacity === 'low') guess.pulls = guess.pulls.slice(0, 1);
-  guess0 = JSON.stringify(guess); save({ draft: guess, from }); offer(r.fell);
+async function toWeek(at) {
+  const id = run; if (document.body.classList.contains('sd-zoom')) { hide(); look(null); await sleep(900); if (!live(id)) return; }
+  if (!guess) {
+    const p = ask(); let done = false; p.then(() => done = true); await sleep(50); if (!live(id)) return;
+    if (!done) step({ name: 'week', ctx: 'This week', at: 'a', q: 'Reading the pool.', sub: 'Last week, and the Sundays before it.', body: '<div class="sd-think" aria-hidden="true"><i></i><i></i><i></i></div>' });
+    const r = await p; if (!live(id)) return;
+    guess = r.g; from = r.from; room((st().week(D()).sunday || {}).capacity); guess0 = JSON.stringify(guess); save({ draft: guess, from });
+  }
+  if (!guess0) guess0 = JSON.stringify(guess);
+  ({ small: smallest, rest: resting, head: headline, list }[at] || (at === 'p0' || at === 'p1' ? () => pick(+at[1]) : () => pick('a')))();
 }
-/** The pillar's own weekly rhythm, as a reminder beside the question. The rhythm goes on whether or not it is one of the three. */
-function rhythmLine(k) { const w = st().plan(k, D()).weekly[0]; return w ? `<span class="sd-rhy">Its rhythm: ${esc(w.t.toLowerCase())}${w.n ? ', ' + (NUMW[w.n] || w.n + ' times') + ' a week' : ''}.</span>` : ''; }
-/** A row she can rewrite in place: the creature mark swaps the pillar, the text is a growing field. */
-const row = (cls, k, label, id, val, ph, more = '') => `<div class="sd-row ${cls}" data-p="${k}"><div class="sd-rh"><span class="sd-no">${label}</span><button type="button" class="sd-pk" data-for="${id}" aria-label="${esc(NAMES[k])}. Change creature" aria-expanded="false">${mark(k)}<span class="sd-nm">${pair(k)}</span><svg class="sd-car" width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5l3 3 3-3"/></svg></button></div>
-  <p class="sd-sub sd-ask">${esc(ASK[k])}${rhythmLine(k)}</p>${fieldHTML(id, ph, val, cls === 'sd-one' ? 'big' : '')}${more}</div>`;
-function offer(fell) {
-  const g = guess, a = g.anchor; if (!guess0) guess0 = JSON.stringify(g);
-  const moved = g.moved.map((m, i) => `<li data-p="${m.pillar}">${mark(m.pillar)}${fieldHTML('sd-m' + i, 'What moved', m.line)}</li>`).join('');
-  const cap = (st().week(D()).sunday || {}).capacity, held = [a.pillar, ...g.pulls.map(p => p.pillar)]; R.rest = (R.rest || []).filter(k => !held.includes(k));
-  step({ name: 'week', ctx: `This week · ${from === 'ai' ? 'Claude read the pool' : 'a starting point'}`, at: LAST.length, q: "Here's what I'd anchor.", sub: 'Take it, or rewrite any line.', note: (cap === 'low' ? 'A light week, so two instead of three. ' : '') + (a.why || ''),
-    body: `<div class="sd-card"><p class="sd-lab">Your ${['one', 'two', 'three'][g.pulls.length] || 'three'} for the week</p>
-    <div class="sd-rank">${row('sd-one', a.pillar, 'No. 1, the anchor', 'sd-a', a.text, 'The one move', `<p class="sd-sub">Smallest version, for a small day</p>${fieldHTML('sd-as', 'Smallest version', a.smallest || '')}`)}
-      ${g.pulls.map((p, i) => row('sd-two', p.pillar, `No. ${i + 2}`, 'sd-p' + i, p.text, 'Another priority')).join('')}
-      <div class="sd-chips" hidden role="group" aria-label="Choose a creature">${KEYS.map(k => `<button type="button" class="sd-chip" data-k="${k}" data-p="${k}">${mark(k)}${pair(k)}</button>`).join('')}</div></div></div>
-    <div class="sd-card"><p class="sd-lab">The headline all week, in your words</p>${fieldHTML('sd-head', 'How you’d say it to yourself', g.headline || '')}</div>
-    <div class="sd-card"><p class="sd-lab" id="sd-restl">What are you leaving out on purpose?</p><p class="sd-sub">Resting or just kept going. Nothing is asked of these this week.</p>
-      <div class="sd-chips sd-rest" role="group" aria-labelledby="sd-restl">${KEYS.filter(k => !held.includes(k)).map(k => `<button type="button" class="sd-chip" data-rest="${k}" data-p="${k}" aria-pressed="${R.rest.includes(k)}">${mark(k)}${pair(k)}</button>`).join('')}</div></div>
-    ${moved ? `<div class="sd-card"><p class="sd-lab">Also moved this week</p><ul class="sd-moved">${moved}</ul></div>` : ''}
-    ${fell ? '<div class="sd-card"><p class="sd-note">Claude didn’t answer in time, so this is a starting point from the pool itself.</p></div>' : ''}
-    <div class="sd-foot"><button type="button" class="sd-btn ghost" id="sd-again" ${from === 'ai' ? '' : 'hidden'}>Suggest another</button><button type="button" class="sd-btn main" id="sd-drop">${ANCHOR_ICON}Drop the anchor</button></div>`,
+/** Size the offer to the week: one more on a light week, two otherwise. What she already wrote stays as she wrote it. */
+function room(cap) {
+  const g = guess, held = () => [g.anchor.pillar, ...g.pulls.map(p => p.pillar)];
+  while (g.pulls.length < 2) { const k = [...suggestWeek(st(), D(), LAST, R.last).pulls.map(p => p.pillar), ...KEYS].find(x => !held().includes(x)); g.pulls.push({ pillar: k, text: freshFor(st(), D(), k).text, off: true }); }
+  if (cap === 'low') g.pulls[1].off = true; else if (cap) delete g.pulls[1].off;
+}
+const pulls = () => guess ? guess.pulls.filter((p, i) => i === 0 || !p.off || roomy()) : [{}, {}];
+const roomy = () => (st().week(D()).sunday || {}).capacity !== 'low';
+const keepWeek = () => save({ draft: guess, from });
+/** The pillar's own weekly rhythm, as a reminder. It goes on whether or not it is one of the three. */
+function rhythmLine(k) { const w = st().plan(k, D()).weekly[0]; return w ? `Its rhythm goes on either way: ${w.t.toLowerCase()}${w.n ? ', ' + (NUMW[w.n] || w.n + ' times') + ' a week' : ''}.` : ''; }
+let fromList = false;   // she came from the finished list to change one line, so Next and Back go there
+/** One priority: whose it is, and what it is. n is 'a' for the anchor, or 0 and 1 for the two pulled along. */
+function pick(n) {
+  const g = guess, lead = n === 'a', x = lead ? g.anchor : g.pulls[n], k = x.pillar, last = !lead && (n === 1 || !roomy()), rh = rhythmLine(k);
+  const take = () => { const was = x.text; x.text = $('#sd-a').value.trim() || was; if (lead && g.headline === dot(was)) g.headline = dot(x.text); keepWeek(); };   // the line at the top follows the anchor until she writes her own
+  const next = () => { fromList && !lead ? list() : lead ? smallest() : last ? list() : pick(n + 1); };
+  step({ name: 'week:' + (lead ? 'a' : 'p' + n), ctx: lead ? 'This week’s anchor' : `This week, No. ${n + 2}`, at: lead ? 'a' : 'p' + n,
+    q: lead ? 'What\'s the one big move?' : n ? 'And a third?' : 'What else is worth moving?', sub: lead ? whyLine(g) : !roomy() ? 'A light week, so this is the last one.' : n ? 'The last one. Leave it out if two is plenty.' : 'Something smaller, pulled along by the anchor.',
+    back: () => { take(); fromList ? list() : lead ? noteStep() : n ? pick(n - 1) : smallest(); },
+    body: `<div class="sd-six" role="radiogroup" aria-label="Which part of the pool">${KEYS.map(c => `<button type="button" role="radio" data-k="${c}" data-p="${c}" aria-checked="${c === k}" aria-label="${pair(c)}" title="${pair(c)}">${mark(c)}</button>`).join('')}</div>
+      <div data-p="${k}"><p class="sd-who">${pair(k)}</p><p class="sd-lab">${esc(ASK[k])}</p>${fieldHTML('sd-a', lead ? 'The one move' : 'One more thing', x.text)}${rh ? `<p class="sd-note">${esc(rh)}</p>` : ''}</div>`,
+    acts: [...(lead ? from === 'ai' ? [{ id: 'sd-again', t: 'Suggest another', cls: 'ghost', go: () => { guess = null; guess0 = ''; save({ draft: null }); ask(true); toWeek(); } }] : [] : [{ id: 'sd-off', t: 'Leave it out', cls: 'ghost', go: () => { stopSpeaking(); take(); x.off = true; keepWeek(); next(); } }]),
+      { id: 'sd-next', t: 'Next', go: () => { stopSpeaking(); take(); delete x.off; keepWeek(); next(); } }],
     wire: () => {
-      const val = (id, d) => { const t = $('#' + id); return t ? t.value.trim() || d : d; };
-      const read = () => { a.text = val('sd-a', a.text); a.smallest = val('sd-as', ''); g.pulls.forEach((p, i) => p.text = val('sd-p' + i, p.text)); g.moved = g.moved.map((m, i) => ({ ...m, line: val('sd-m' + i, '') })).filter(m => m.line); g.headline = val('sd-head', ''); save({ draft: g, from }); };
-      wireFields(sheet); sheet.onchange = () => { if (on) read(); };
-      const chips = $('.sd-chips'); let open = null;
-      const pillarOf = id => id === 'sd-a' ? a.pillar : g.pulls[+id.slice(4)].pillar;
-      const setP = (id, k) => { if (id === 'sd-a') a.pillar = k; else g.pulls[+id.slice(4)].pillar = k; };
-      sheet.querySelectorAll('.sd-pk').forEach(b => b.onclick = () => {
-        const id = b.dataset.for; if (open === id) { chips.hidden = true; open = null; b.setAttribute('aria-expanded', 'false'); return; }
-        open = id; b.closest('.sd-one,.sd-two').after(chips); chips.hidden = false; sheet.querySelectorAll('.sd-pk').forEach(x => x.setAttribute('aria-expanded', String(x === b)));
-        chips.querySelectorAll('.sd-chip').forEach(c => c.setAttribute('aria-pressed', String(c.dataset.k === pillarOf(id))));
+      wireFields(sheet); $('#sd-a').addEventListener('change', () => on && take());
+      sheet.querySelectorAll('.sd-six button').forEach(b => b.onclick = () => {
+        const c = b.dataset.k; if (c === k) return; take();
+        const all = [g.anchor, ...g.pulls], o = all.find(y => y !== x && y.pillar === c), mine = x.text;
+        if (o) { [x.pillar, x.text, o.pillar, o.text] = [c, o.text, k, mine]; }   // already one of the three: the two trade places, words and all
+        else { x.pillar = c; if (mine === freshFor(st(), D(), k).text || offered(mine)) x.text = freshFor(st(), D(), c).text; }   // a line she wrote stays; an offered one is swapped for one that fits
+        if (lead || o === g.anchor) { const f = freshFor(st(), D(), g.anchor.pillar); g.anchor.smallest = f.text === g.anchor.text ? f.smallest : ''; g.anchor.why = ''; g.headline = dot(g.anchor.text); }
+        keepWeek(); pick(n); const f = sheet.querySelector(`.sd-six [data-k="${c}"]`); f && f.focus({ preventScroll: true });
       });
-      sheet.querySelectorAll('.sd-rest .sd-chip').forEach(c => c.onclick = () => { const k = c.dataset.rest, n = R.rest.indexOf(k); if (n < 0) R.rest.push(k); else R.rest.splice(n, 1); c.setAttribute('aria-pressed', String(n < 0)); save({ rest: R.rest }); });
-      chips.querySelectorAll('.sd-chip').forEach(c => c.onclick = () => {
-        if (!open) return; const k = c.dataset.k, was = pillarOf(open), other = ['sd-a', ...g.pulls.map((_, n) => 'sd-p' + n)].find(x => x !== open && pillarOf(x) === k);
-        read(); setP(open, k); if (other) setP(other, was);   // a creature holds one priority: swap if it already has one
-        save({ draft: g, from }); offer(fell);
-      });
-      $('#sd-again').onclick = () => { guess = null; guess0 = ''; save({ draft: null }); ask(true); toWeek(); };
-      $('#sd-drop').onclick = () => { stopSpeaking(); read(); if (!g.headline) g.headline = dot(a.text); drop(); };
     } });
+}
+const whyLine = g => g.anchor.why || 'The thing that would make the week count.';
+const offered = t => { try { const g = JSON.parse(guess0); return [g.anchor, ...g.pulls].some(p => p.text === t); } catch (_) { return false; } };
+function smallest() {
+  const a = guess.anchor, take = () => { a.smallest = $('#sd-as').value.trim(); keepWeek(); };
+  step({ name: 'week:small', ctx: 'This week’s anchor', at: 'a', q: 'What\'s the smallest version?', sub: 'For a day with little to give. It still counts.', back: () => { take(); pick('a'); },
+    body: `<div data-p="${a.pillar}"><p class="sd-who">${pair(a.pillar)}</p><p class="sd-lab">${esc(dot(a.text))}</p>${fieldHTML('sd-as', 'Just the first five minutes of it', a.smallest || '')}</div>`,
+    acts: [{ id: 'sd-next', t: 'Next', go: () => { stopSpeaking(); take(); fromList ? list() : pick(0); } }],
+    wire: () => { wireFields(sheet); skips('#sd-next', () => $('#sd-as').value.trim()); $('#sd-as').addEventListener('change', () => on && take()); } });
+}
+const rowsHTML = (g, tap) => [g.anchor, ...g.pulls].map((p, i) => p.off ? '' : `<li data-p="${p.pillar}">${tap ? `<button type="button" class="td-go" data-go="${i ? 'p' + (i - 1) : 'a'}">` : '<span class="td-go">'}<span class="td-no" aria-hidden="true">${i ? 1 + g.pulls.slice(0, i).filter(q => !q.off).length : 1}</span><span class="td-tx"><b>${esc(p.text)}</b><small>${pair(p.pillar)}${i ? '' : ', the anchor'}</small></span>${tap ? CHEV + '</button>' : '</span>'}</li>`).join('');
+const CHEV = '<svg class="sd-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 5.5L16 12l-6.5 6.5"/></svg>';
+/** The whole week on one page, to read once and drop. Every line opens its own step. */
+function list() {
+  fromList = false; const g = guess, held = [g.anchor, ...g.pulls].filter(p => !p.off).map(p => p.pillar), spare = g.pulls.findIndex(p => p.off); R.rest = (R.rest || []).filter(k => !held.includes(k));
+  const line = (go, t, s, no = '') => `<li><button type="button" class="td-go" data-go="${go}">${no}<span class="td-tx"><b>${t}</b><small>${esc(s)}</small></span>${CHEV}</button></li>`;
+  step({ name: 'week:list', ctx: 'This week', at: 'list', q: 'Here\'s your week.', sub: 'Tap a line to change it.', back: () => { const n = g.pulls.length - 1; g.pulls[n].off && n ? pick(0) : pick(n); },
+    body: `<ol class="td-pri">${rowsHTML(g, true)}${spare >= 0 ? line('p' + spare, 'Add one more', 'Only if there’s room', '<span class="td-no" aria-hidden="true">+</span>') : ''}</ol>
+      <ul class="td-pri sd-extra">${line('head', 'The line at the top all week', g.headline || dot(g.anchor.text))}${line('rest', 'Leaving out on purpose', R.rest.length ? R.rest.map(k => pair(k).split(' · ')[0]).join(', ') : 'Nothing yet')}</ul>`,
+    acts: [{ id: 'sd-drop', t: 'Drop the anchor', icon: ANCHOR_ICON, go: () => { if (!g.headline) g.headline = dot(g.anchor.text); drop(); } }],
+    wire: () => sheet.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { fromList = true; toWeek(b.dataset.go); }) });
+}
+function headline() {
+  const g = guess, take = () => { g.headline = $('#sd-head').value.trim(); keepWeek(); };
+  step({ name: 'week:head', ctx: 'This week', at: 'list', q: 'How would you say it to yourself?', sub: 'It stays at the top of the pool all week.', back: () => { take(); list(); },
+    body: fieldHTML('sd-head', dot(g.anchor.text), g.headline || ''), acts: [{ id: 'sd-next', t: 'Done', go: () => { stopSpeaking(); take(); list(); } }],
+    wire: () => { wireFields(sheet); $('#sd-head').addEventListener('change', () => on && take()); } });
+}
+function resting() {
+  const held = [guess.anchor, ...guess.pulls].filter(p => !p.off).map(p => p.pillar); R.rest = R.rest || [];
+  step({ name: 'week:rest', ctx: 'This week', at: 'list', q: 'What are you leaving out on purpose?', sub: 'Nothing is asked of these this week.', back: list,
+    body: `<div class="sd-opts" role="group" aria-labelledby="sd-q">${KEYS.filter(k => !held.includes(k)).map(k => `<button type="button" class="sd-opt" role="checkbox" data-rest="${k}" data-p="${k}" aria-checked="${R.rest.includes(k)}"><span class="sd-lead">${mark(k)}<b>${pair(k)}</b></span><i class="sd-ck"></i></button>`).join('')}</div>`,
+    acts: [{ id: 'sd-next', t: 'Done', go: list }],
+    wire: () => sheet.querySelectorAll('[data-rest]').forEach(c => c.onclick = () => { const k = c.dataset.rest, n = R.rest.indexOf(k); if (n < 0) R.rest.push(k); else R.rest.splice(n, 1); c.setAttribute('aria-checked', String(n < 0)); save({ rest: R.rest }); }) });
 }
 
 // ---------- the drop ----------
 async function drop() {
-  const g = guess, k = g.anchor.pillar, id = run; hide();
+  const all = guess, g = { ...all, pulls: all.pulls.filter(p => !p.off) }, k = g.anchor.pillar, id = run, held = [k, ...g.pulls.map(p => p.pillar)]; hide();
   const ok = st().dropWeek(D(), { priorities: [{ p: k, text: g.anchor.text, small: g.anchor.smallest }, ...g.pulls.map(p => ({ p: p.pillar, text: p.text }))], headline: g.headline,
-    sunday: { last: R.last, rest: R.rest || [], moved: g.moved.map(m => ({ p: m.pillar, line: m.line })), took: JSON.stringify(g) === guess0 ? 'asis' : 'edited', from, step: null, draft: null } });
-  if (!ok) return offer();
+    sunday: { last: R.last, rest: R.rest || [], moved: g.moved.filter(m => !held.includes(m.pillar)).map(m => ({ p: m.pillar, line: m.line })), took: JSON.stringify(all) === guess0 ? 'asis' : 'edited', from, step: null, draft: null } });
+  if (!ok) return list();
   st().finish(D(), 'anchor');
   // the tide comes in first: last week is washed off and the pool is full, then the anchor goes down into it
   const day = D(); look(null); if (!RM()) { head('In comes the tide.', 'Last week washes out.'); await sleep(450); if (!live(id)) return sc().fill(day); }
   await sc().wave(); if (!live(id)) return;
-  document.body.classList.add('sd-floats'); head(g.headline, `Down it goes, beside the ${low(k)}.`);
+  document.body.classList.add('sd-floats'); head('Down it goes.', `Beside the ${low(k)}.`);
   look(k); await sleep(1200); if (!live(id)) return;
   const rest = restPoint(k), still = RM();
   const box = document.createElement('div'); box.className = 'sd-anchor sd-pin' + (rest.wet ? ' wet' : ''); box.innerHTML = `<div class="sd-body">${ANCHOR_SVG}</div><i class="sd-shadow"></i>`;
@@ -317,9 +377,9 @@ async function drop() {
   await sleep(T); if (!live(id)) return;
   ripples(rest.p, rest.wet ? 3 : 1); sc().setLook(k, 'thriving'); sc().revive(k);
   // the line up to the float, and the paper tag tied to it
-  const cs = V().L.cs, fl = document.createElement('button'); fl.type = 'button'; fl.className = 'sd-float sd-pin open'; fl.dataset.p = k;
-  fl.innerHTML = FLOAT_SVG(22, 0) + `<span class="sd-tag"><small><b>No. 1</b> · the anchor · ${pair(k)}</small><span class="t"></span><span class="s"></span></span>`;
-  fl.querySelector('.t').textContent = g.anchor.text; fl.querySelector('.s').textContent = g.anchor.smallest ? 'Smallest: ' + g.anchor.smallest.replace(/[.!]+$/, '').toLowerCase() : '';
+  const cs = V().L.cs, fl = document.createElement('button'); fl.type = 'button'; fl.className = 'sd-float sd-pin'; fl.dataset.p = k; fl.setAttribute('aria-expanded', 'false');
+  fl.innerHTML = FLOAT_SVG(22, 0) + `<span class="sd-tag">${mark(k)}<span class="t"></span></span>`;
+  fl.querySelector('.t').textContent = g.anchor.text;
   const fp = [rest.p[0] + .045 * cs, rest.p[1] - .05 * cs];
   const rope = document.createElementNS('http://www.w3.org/2000/svg', 'path'); rope.setAttribute('class', 'sd-rope'); svg.appendChild(rope);
   layer.appendChild(fl); pin(fl, fp, -25, -25); ropes.push({ el: rope, a: rest.p, b: fp });
@@ -328,20 +388,18 @@ async function drop() {
   g.pulls.forEach((p, i) => {
     const v = V(), f = v.fpos(p.pillar), q = [f[0] + (i ? -.06 : .06) * v.L.cs, f[1] - .055 * v.L.cs];
     const e = document.createElement('button'); e.type = 'button'; e.className = 'sd-float small sd-pin'; e.dataset.p = p.pillar; e.setAttribute('aria-expanded', 'false');
-    e.innerHTML = FLOAT_SVG(i ? 11 : 13, i + 1) + `<span class="sd-tag small"><small><b>No. ${i + 2}</b> · ${pair(p.pillar)}</small><span class="t"></span></span>`;
+    e.innerHTML = FLOAT_SVG(i ? 11 : 13, i + 1) + `<span class="sd-tag small">${mark(p.pillar)}<span class="t"></span></span>`;
     e.querySelector('.t').textContent = p.text; layer.appendChild(e); pin(e, q, i ? -13 : -15, i ? -13 : -15);
   });
-  look(null); const nn = g.pulls.length; head(g.headline, `Dropped by the ${low(k)}.${nn ? ` ${nn === 1 ? 'One more float' : 'Two more floats'} along for the ride.` : ''}`);
-  await sleep(2200); if (!live(id)) return;
-  step({ ctx: 'Dropped · ' + DAYS[D().getDay()], at: null, q: g.headline, sub: `${['One anchor', 'Two anchors', 'Three anchors'][nn]}. The rest of the pool stays open.`, note: 'Wednesday, check the line. Tap a float in the pool to read it.',
-    body: '<div class="sd-foot"><button type="button" class="sd-btn ghost" id="sd-again2">Replay Sunday</button><button type="button" class="sd-btn main" id="sd-done">Done</button></div>',
-    wire: () => { $('#sd-done').onclick = () => closeSunday(); $('#sd-again2').onclick = () => openSunday(true); } });
+  look(null); await sleep(1100); if (!live(id)) return;
+  step({ ctx: DAYS[D().getDay()], at: null, q: 'The week has its anchor.', sub: 'Wednesday, check the line.', body: `<ol class="td-pri">${rowsHTML(g)}</ol>`,
+    acts: [{ id: 'sd-again2', t: 'Replay Sunday', cls: 'ghost', go: () => openSunday(true) }, { id: 'sd-done', t: 'Done', go: () => closeSunday() }] });
 }
 
 /** Leave the scene. What she answered stays on the week; the pool gets its camera, looks and headline back. */
 export function closeSunday() {
   if (!on) return; on = false; run++; stopSpeaking(); hide(); clearPool(); cancelAnimationFrame(raf);
-  toast.classList.remove('on'); document.body.classList.remove('sd-on', 'sd-zoom', 'sd-floats'); rise(0);
+  toast.classList.remove('on'); document.body.classList.remove('sd-on', 'sd-zoom', 'sd-floats', 'sd-up'); fit(); rise(0);
   const h = document.querySelector('.rockhead h2'); h && h.classList.remove('sd-in');
   sc().end();
   const b = document.querySelector('#chrome .fab'); b && b.focus({ preventScroll: true });
@@ -359,7 +417,11 @@ export function initSunday(a) {
   const watch = () => { const h = document.querySelector('.rockhead h2'); if (h && h !== watch.h && window.ResizeObserver) { watch.o && watch.o.disconnect(); watch.h = h; (watch.o = new ResizeObserver(() => on && place())).observe(h); } };
   addEventListener('resize', () => { if (!on) return; place(); requestAnimationFrame(() => { watch(); place(); }); });
   initSunday.watch = watch;
+  if (window.visualViewport) { visualViewport.addEventListener('resize', fit); visualViewport.addEventListener('scroll', fit); }
+  sheet.addEventListener('input', reveal); sheet.addEventListener('focusin', reveal);
   toast = document.createElement('p'); toast.id = 'sd-toast'; toast.setAttribute('role', 'status'); document.body.appendChild(toast);
+  // on phones the scroller takes every touch, so a swipe that starts beside the sheet scrolls it too; a tap on a float behind it is passed on
+  scroller.addEventListener('click', e => { if (e.target === scroller) for (const f of layer.querySelectorAll('.sd-float')) { const r = f.getBoundingClientRect(); if (e.clientX > r.left - 8 && e.clientX < r.right + 8 && e.clientY > r.top - 8 && e.clientY < r.bottom + 8) { f.click(); break; } } });
   layer.addEventListener('click', e => { const f = e.target.closest('.sd-float'); if (f) { f.classList.toggle('open'); f.setAttribute('aria-expanded', String(f.classList.contains('open'))); } });
   addEventListener('keydown', e => { if (on && e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); e.stopImmediatePropagation(); closeSunday(); } }, true);
   a.clock.on((c, tick) => { if (on && !(tick && (dayOn === c.date.toDateString() || rituals(c.date).anchor))) closeSunday(); });   // the moment changed under it (the dial, or back to now)

@@ -15,88 +15,99 @@
 .sd-float{pointer-events:auto;cursor:pointer;width:50px;height:50px}
 .sd-float.small{width:28px;height:28px}
 .sd-float>svg{display:block;filter:drop-shadow(0 3px 4px rgba(0,0,0,.25))}
-.sd-tag{position:absolute;left:46px;top:-8px;width:max-content;max-width:210px;padding:8px 11px 9px;
-  background:#efe6d2;color:#2a2620;border-radius:3px 6px 4px 7px;box-shadow:0 6px 16px -8px rgba(0,0,0,.6);
-  font:400 14px/1.35 var(--font-sans);transform:rotate(-1.4deg);transition:opacity .25s,translate .25s}
-.sd-tag::before{content:"";position:absolute;left:-16px;top:16px;width:18px;border-top:1px dashed #c8b48a}
-.sd-tag small{display:block;font-size:13px;color:#6b604e;margin-bottom:2px}
-.sd-tag small b{color:var(--c);filter:brightness(.62)}
-.sd-tag .t{display:block;font:400 17px/1.25 var(--font-serif,'Young Serif',serif)}
-.sd-tag .s{display:block;margin-top:3px;color:#5d5444;font-size:14px}
-.sd-tag.small{left:26px;top:-10px;padding:6px 9px 7px}
-.sd-tag.small .t{font-size:14px}
-.sd-float.small:not(.open) .sd-tag{opacity:0;translate:-6px 0;pointer-events:none}
-body[data-layout=phone] .sd-tag{max-width:160px}
+/* a float's words: a small piece of the same glass as the cards, only when it is tapped */
+.sd-tag{position:absolute;left:46px;top:2px;display:flex;align-items:center;gap:8px;width:max-content;max-width:210px;padding:10px 14px 10px 10px;border-radius:16px 18px 15px 17px;
+  background:var(--sg-frost);-webkit-backdrop-filter:var(--sg-frost-blur);backdrop-filter:var(--sg-frost-blur);box-shadow:var(--sg-frost-edge);color:var(--ink);font:500 15px/1.3 var(--font-sans);transition:opacity .25s,translate .25s}
+.sd-tag .pmark{flex:none;margin:0;width:20px;height:20px}
+.sd-tag.small{left:28px;top:-8px}
+.sd-float:not(.open) .sd-tag{opacity:0;translate:-6px 0;pointer-events:none}
+body[data-layout=phone] .sd-tag{max-width:170px}
 
 /* the sheet: in the panel column on wide screens, under the creature on phones */
 #sd-scroll{position:fixed;z-index:40;top:0;bottom:0;left:calc(var(--colx,44px) - 12px);width:calc(var(--pw,500px) + 24px);box-sizing:border-box;padding-bottom:24px;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;pointer-events:none}
 #sd-scroll::-webkit-scrollbar{display:none}
 #sd-scroll::before{content:"";flex:0 0 var(--sdy,calc(var(--coly,334px) + 22px))}
-body[data-layout=phone] #sd-scroll{left:0;right:0;width:auto;top:calc(64px + env(safe-area-inset-top));padding:0 10px calc(10px + env(safe-area-inset-bottom))}
-body[data-layout=phone] #sd-scroll::before{flex:1 0 calc(42dvh - 64px)}
-body.sd-zoom[data-layout=phone] #sd-scroll::before{flex-basis:max(42dvh - 64px,var(--sdy,212px) + 132px)}
-#sd-sheet{position:relative;flex:none;pointer-events:auto;overflow:clip;box-sizing:border-box;display:flex;flex-direction:column;gap:var(--space-2);
-  padding:var(--space-3) var(--space-3) 0;color:var(--ink);font:400 16px/1.45 var(--font-sans);border-radius:var(--radius-panel);
-  background:linear-gradient(var(--tp-wash-angle),var(--sun-wash),rgba(0,0,0,0) 44%),linear-gradient(180deg,var(--glass-top),var(--glass-bottom) 55%);
-  -webkit-backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-saturate));backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  box-shadow:inset 0 0 0 1px var(--glass-hairline);
+/* phones: the sheet is home's sheet. The scroller takes every touch while a step is up, so a swipe works wherever it starts. */
+body[data-layout=phone] #sd-scroll{left:0;right:0;width:auto;top:calc(64px + env(safe-area-inset-top));padding:0 8px max(8px,env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+body.sd-up[data-layout=phone] #sd-scroll{pointer-events:auto;touch-action:pan-y}
+body[data-layout=phone] #sd-scroll::before{flex:1 0 calc(34dvh - 64px)}
+body.sd-zoom[data-layout=phone] #sd-scroll::before{flex-basis:calc(36dvh - 64px)}
+body.sd-kb[data-layout=phone] #sd-scroll{z-index:60;padding-bottom:8px}
+body.sd-kb[data-layout=phone] #sd-scroll::before{flex:1 0 8px}
+#sd-sheet{position:relative;flex:none;pointer-events:auto;overflow:clip;box-sizing:border-box;display:flex;flex-direction:column;gap:var(--space-4);
+  padding:var(--space-4) var(--space-4) 0;color:var(--ink);font:400 16px/1.45 var(--font-sans);border-radius:24px 30px 22px 28px;
+  background:var(--sg-frost);-webkit-backdrop-filter:var(--sg-frost-blur);backdrop-filter:var(--sg-frost-blur);box-shadow:var(--sg-frost-edge);
   transition:opacity .38s ease,translate .5s cubic-bezier(.2,.8,.2,1),visibility 0s}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){#sd-sheet{background:var(--glass-solid)}}
 #sd-sheet.sd-down{opacity:0;translate:0 26px;visibility:hidden;pointer-events:none;transition:opacity .25s ease,translate .3s ease,visibility 0s linear .3s}
-#sd-sheet>:last-child:not(.sd-foot){margin-bottom:var(--space-3)}
+#sd-sheet>:last-child:not(.sd-foot){margin-bottom:var(--space-4)}
 #sd-sheet [hidden]{display:none!important}
 #sd-sheet button{font:inherit;color:inherit;cursor:pointer}
 #sd-sheet :focus-visible,.sd-float:focus-visible{outline:2px solid var(--seafoam);outline-offset:2px}
 #sd-sheet h2:focus{outline:none}
-/* the headline asks, at every width; the sheet's own copy of the question is for screen readers */
+/* wide screens: the pool's headline asks, right above the sheet, and the sheet's own copy is for screen readers.
+   phones: the sheet asks, so the question stays with its answers when the sheet rises or the keyboard is up. */
 #sd-sheet .sd-q,#sd-sheet .sd-qs,.sd-where li span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+body[data-layout=phone] #sd-sheet :is(.sd-q,.sd-qs){position:static;width:auto;height:auto;overflow:visible;clip:auto;white-space:normal}
+.sd-q{margin:0;font:400 24px/1.18 var(--font-serif);color:var(--ink);text-wrap:balance}
+.sd-qs{margin:6px 0 0;font:400 16px/1.42 var(--font-sans);color:var(--ink-soft);text-wrap:pretty}
+.sd-note0{margin:6px 0 0;font:400 16px/1.42 var(--font-sans);color:var(--ink-soft);text-wrap:pretty}
+body[data-layout=desk] .sd-ask:not(:has(.sd-note0)){display:contents}
+body[data-layout=desk] .sd-note0{margin:0}
+body.sd-up[data-layout=phone] .rockhead{opacity:0;visibility:hidden}
 #sd-toast{display:none}
 
-/* tiles: one job each */
-.sd-card,.sd-opt{border-radius:var(--radius-tile);background:linear-gradient(rgba(6,20,18,.5),rgba(6,20,18,.5)),var(--glass-tile)}
-.sd-card{padding:14px var(--space-4)}
-.sd-top{display:flex;align-items:center;gap:var(--space-3);min-height:36px}
-.sd-ctx{flex:1;min-width:0;margin:0;font:500 14px/1.3 var(--font-sans);color:var(--ink-soft)}
-.sd-note0{margin:10px 0 2px;font:400 16px/1.45 var(--font-sans);color:var(--ink);text-wrap:pretty}
-.sd-x{flex:none;display:grid;place-items:center;width:36px;height:36px;margin-right:-4px;border:0;border-radius:var(--radius-control);background:rgba(207,233,221,.08);color:var(--ink-soft)}
-.sd-x:hover{background:rgba(207,233,221,.16)}
+/* the top line: whose turn it is, how far along, and the way out */
+.sd-top{display:flex;align-items:center;gap:var(--space-3);min-height:44px;margin:-4px -4px -8px 0}
+.sd-ctx{flex:1;min-width:0;display:flex;align-items:center;gap:6px;margin:0;font:500 14px/1.3 var(--font-sans);color:var(--ink-soft)}
+.sd-ctx .pmark{flex:none;margin:0;width:20px;height:20px}
+.sd-x{flex:none;display:grid;place-items:center;width:44px;height:44px;border:0}
+.sd-where{display:flex;align-items:center;gap:7px;list-style:none;margin:0;padding:0}
+.sd-where li{display:flex;position:relative;color:var(--ink-faint)}
+.sd-where li i{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.45}
+.sd-where li.done i{background:var(--c,var(--ink-soft));opacity:.75}
+.sd-where li.now i{width:18px;border-radius:4px;background:var(--c,var(--ink));opacity:1}
 
-/* where you are: one dot per look back, then the anchor */
-.sd-where{display:flex;align-items:center;gap:9px;list-style:none;margin:0;padding:0}
-.sd-where li{display:flex;align-items:center;color:var(--ink-faint)}
-.sd-where li i{width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.5}
-.sd-where li svg{opacity:.5}
-.sd-where li.done i{background:var(--c);opacity:.6}
-.sd-where li.now{color:var(--ink)}
-.sd-where li.now i{width:10px;height:10px;background:var(--c);opacity:1}
-.sd-where li.now svg{opacity:1}
-
-/* answers: each a tile; the chosen one takes the creature's color, as the pillar switcher does */
+/* answers: one row each, no outline; the one ring is the thing to tap */
 .sd-opts{display:grid;gap:var(--space-2)}
-.sd-opt{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);width:100%;min-height:60px;padding:11px var(--space-4);border:0;text-align:left}
-.sd-opt:hover{background:linear-gradient(rgba(207,233,221,.07),rgba(207,233,221,.07)),linear-gradient(rgba(6,20,18,.5),rgba(6,20,18,.5)),var(--glass-tile)}
+.sd-opt{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);width:100%;min-height:62px;padding:10px 12px 10px var(--space-4);border:0;text-align:left}
 .sd-opt b{display:block;font:500 17px/1.3 var(--font-sans)}
 .sd-opt small{display:block;margin-top:2px;font:400 14px/1.35 var(--font-sans);color:var(--ink-soft)}
-.sd-ck{flex:none;width:24px;height:24px;border-radius:50%;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c,#cfe9dd) 70%,#fff)}
-.sd-opt[aria-checked=true]{background:linear-gradient(color-mix(in srgb,var(--c) 24%,transparent),color-mix(in srgb,var(--c) 24%,transparent)),linear-gradient(rgba(6,20,18,.5),rgba(6,20,18,.5)),var(--glass-tile);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c) 55%,transparent)}
 .sd-opt[aria-checked=true] small{color:var(--ink)}
-.sd-opt[aria-checked=true] .sd-ck{background:var(--c) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 12.5l3.4 3.4L17 8.6' fill='none' stroke='%230b1513' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/24px no-repeat;box-shadow:none}
+.sd-ck{flex:none}
+.sd-lead{display:flex;align-items:center;gap:10px}
+.sd-lead .pmark{flex:none;margin:0;width:26px;height:26px}
 
-/* labels sit close to what they name */
-.sd-lab{margin:0 0 var(--space-2);font:500 14px/1.3 var(--font-sans);color:var(--ink-soft)}
-.sd-sub{margin:var(--space-3) 0 6px;font:500 14px/1.3 var(--font-sans);color:var(--ink-soft)}
-.sd-note{margin:0;font:400 14px/1.42 var(--font-sans);color:var(--ink-soft)}
+/* one label style, one note style */
+.sd-lab{margin:0 0 10px;font:400 16px/1.42 var(--font-sans);color:var(--ink-soft);text-wrap:pretty}
+.sd-note{margin:10px 0 0;font:400 14px/1.42 var(--font-sans);color:var(--ink-soft)}
+.sd-who{margin:0 0 2px;font:500 16px/1.42 var(--font-sans);color:var(--ink)}
+.sd-say1{padding-top:4px}
 
-/* wells: anything she types */
+/* whose move it is: the six marks from home */
+.sd-six{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.sd-six button{display:grid;place-items:center;height:52px;padding:0;border:0;border-radius:var(--sg-r);background:none;opacity:.62;transition:var(--t-ease)}
+.sd-six .pmark{margin:0;width:28px;height:28px}
+.sd-six button:hover{background:var(--t-hover);opacity:1}
+.sd-six button[aria-checked=true]{opacity:1;background:var(--sg-grain),color-mix(in srgb,var(--c) 30%,transparent)}
+#sd-sheet .td-pri{margin:0 -6px}
+#sd-sheet .td-pri li{border-radius:0}
+#sd-sheet .sd-extra{border-top:1px solid var(--glass-hairline);padding-top:6px}
+#sd-sheet .sd-extra b{font-weight:400;font-size:14px;color:var(--ink-soft)}
+#sd-sheet .sd-extra small{font-size:16px;color:var(--ink);white-space:normal}
+#sd-sheet .sd-extra .td-tx{flex:1}#sd-sheet .td-pri .td-tx{flex:1}
+.sd-chev{flex:none;color:var(--ink-faint)}
+
 .sd-field{position:relative;display:flex;flex-wrap:wrap;align-items:flex-end;gap:4px;padding:4px;border-radius:16px;background:var(--glass-well);box-shadow:inset 0 1px 3px rgba(0,0,0,.35);cursor:text;transition:background .2s,box-shadow .2s}
 .sd-field textarea{flex:1;min-width:0;min-height:44px;max-height:9.5em;padding:10.5px 4px 10.5px 12px;box-sizing:border-box;border:0;background:none;color:var(--ink);font:400 17px/1.35 var(--font-sans);outline:none;resize:none;overflow-y:auto;field-sizing:content}
+#sd-sheet .sd-field textarea{max-height:none;overflow:hidden}
+.sd-field.tall textarea{min-height:124px}
 .sd-field textarea::placeholder{color:var(--ink-faint);opacity:1}
 /* one active state, drawn by the field itself: the well deepens and its own rim lights. The browser's ring never shows on the text inside it.
    A button inside the field (mic, Add) shows its own ring for keyboard use, and then the field's rim steps back. */
 .sd-field:has(textarea:focus){background:rgba(3,13,12,.62);box-shadow:inset 0 0 0 2px var(--seafoam)}
 .sd-field.on,.sd-field.on:has(textarea:focus){background:rgba(3,13,12,.62);box-shadow:inset 0 0 0 2px #e3805f}
 .sd-field textarea:focus,.sd-field textarea:focus-visible,#sd-sheet .sd-field textarea:focus-visible{outline:2px solid transparent;outline-offset:-2px}
-.sd-field.big textarea{font:400 22px/1.22 var(--font-serif)}
 .sd-mic{flex:none;display:grid;place-items:center;width:44px;height:44px;margin:0;padding:0;border:0;border-radius:12px;background:none;color:var(--ink-soft);cursor:pointer}
 .sd-mic svg{display:block}
 .sd-field button:focus-visible{outline-offset:-2px!important}
@@ -122,43 +133,19 @@ body .comp.ready .sd-send:hover{filter:brightness(1.07)}
 .comp.sent .sd-say{color:var(--ink)}
 .comp:has(textarea:focus).sent{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c,var(--seafoam)) 75%,#fff)}
 
-/* this week's three: rows in one tile, split by a hairline; the creature chip swaps the pillar */
-.sd-rank{display:grid}
-.sd-row{padding:14px 0}
-.sd-row:first-child{padding-top:2px}
-.sd-row:last-child{padding-bottom:2px}
-.sd-row+.sd-row,.sd-chips+.sd-row{border-top:1px solid var(--glass-hairline)}
-.sd-rh{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);margin-bottom:var(--space-2)}
-.sd-no{font:500 14px/1.3 var(--font-sans);color:var(--ink-soft)}
-.sd-one .sd-no{color:var(--ink)}
-.sd-pk{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:4px 10px 4px 8px;border:0;border-radius:var(--radius-chip);font:500 14px/1.3 var(--font-sans);
-  background:color-mix(in srgb,var(--c) 22%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 40%,transparent)}
-.sd-pk:hover,.sd-pk[aria-expanded=true]{background:color-mix(in srgb,var(--c) 32%,transparent)}
-.sd-pk[aria-expanded=true] .sd-car{rotate:180deg}
-.sd-car{color:var(--ink-soft)}
-.sd-pk .pmark,.sd-chip .pmark,.sd-moved .pmark{flex:none;margin:0;width:18px;height:18px}
-.sd-chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 0 14px}
-.sd-chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:6px 13px 6px 10px;border:0;border-radius:var(--radius-chip);background:var(--glass-well);font:500 14px/1.2 var(--font-sans)}
-#sd-sheet .sd-chip[aria-pressed=true]{background:var(--c);color:var(--on-creature);box-shadow:none}
-.sd-chip[aria-pressed=true] .pmark{filter:brightness(0)}
-.sd-moved{list-style:none;margin:0;padding:0;display:grid;gap:var(--space-2)}
-.sd-moved li{display:flex;align-items:flex-start;gap:var(--space-2)}
-.sd-moved li .pmark{margin-top:17px}
-.sd-moved .sd-field{flex:1;min-width:0}
-.sd-moved .sd-field textarea{font-size:16px}
 .sd-think{display:flex;gap:7px;padding:6px 0}
 .sd-think i{width:9px;height:9px;border-radius:50%;background:var(--ink-soft);animation:sd-b 1.2s ease-in-out infinite}
 .sd-think i:nth-child(2){animation-delay:.2s}.sd-think i:nth-child(3){animation-delay:.4s}
 @keyframes sd-b{0%,100%{opacity:.25;translate:0 0}50%{opacity:1;translate:0 -4px}}
 
-/* the button row stays in view: one filled button, one quiet one */
-.sd-foot{position:sticky;z-index:2;bottom:0;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--space-2);margin:var(--space-1) calc(-1*var(--space-3)) 0;padding:var(--space-3);
-  background:rgb(11,27,25);border-top:1px solid var(--glass-hairline);box-shadow:0 26px 0 rgb(11,27,25)}
-.sd-btn{display:inline-flex;align-items:center;gap:var(--space-2);min-height:44px;padding:0 18px;border:0;border-radius:var(--radius-control);font:600 16px/1 var(--font-sans)}
-#sd-sheet .sd-btn.main{background:var(--ink);color:var(--on-creature)}
-.sd-btn.main:hover{background:var(--seafoam)}
-.sd-btn.ghost{background:rgba(207,233,221,.08);font-weight:500}
-.sd-btn.ghost:hover{background:rgba(207,233,221,.16)}
+/* the button row stays in view; what scrolls under it fades out, with no second line */
+.sd-foot{position:sticky;z-index:2;bottom:0;display:flex;align-items:center;justify-content:flex-end;gap:var(--space-2);margin:-8px calc(-1*var(--space-4)) 0;padding:20px var(--space-4) var(--space-4);
+  --f:color-mix(in srgb,var(--seaglass-2) 8%,rgb(11,29,27));background:linear-gradient(transparent,var(--f) 18px);box-shadow:0 70px 0 var(--f)}
+.sd-btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);min-height:48px;padding:0 20px;border:0;font:600 16px/1 var(--font-sans);white-space:nowrap}
+.sd-btn.ghost{font-weight:500;padding:0 16px}
+.sd-back{display:grid;place-items:center;flex:none;width:44px;height:44px;margin:0 -8px 0 -14px;padding:0;border:0;border-radius:var(--sg-r);background:none;transition:var(--t-ease)}
+#sd-sheet .sd-back{color:var(--ink-soft)}
+#sd-sheet .sd-back:hover{background:var(--t-hover);color:var(--ink)}
 
 /* the pool while the scene runs */
 body.sd-floats .ui .tag,body.sd-zoom .ui .tag{opacity:0;visibility:hidden;transition:opacity .3s ease,visibility 0s linear .3s}
@@ -166,17 +153,11 @@ body.sd-on .nav .checkb{display:none}
 body.sd-on .ui .anchor{opacity:0;visibility:hidden}
 .sd-float{border:0;padding:0;background:none;text-align:left;color:inherit;font:inherit}
 .sd-float:focus-visible{border-radius:50%}
-.sd-float.flip .sd-tag{left:auto;right:46px;transform:rotate(1.2deg)}
-.sd-float.flip .sd-tag::before{left:auto;right:-16px}
-.sd-float.small.flip .sd-tag{right:26px}
-.sd-float.small.flip:not(.open) .sd-tag{translate:6px 0}
+.sd-float.flip .sd-tag{left:auto;right:46px}
+.sd-float.small.flip .sd-tag{right:28px}
+.sd-float.flip:not(.open) .sd-tag{translate:6px 0}
 .rockhead h2.sd-in>span{animation:sd-rise .55s cubic-bezier(.2,.8,.2,1) both}
 .rockhead h2.sd-in>.h-b{animation-delay:.08s}
 @keyframes sd-rise{from{opacity:0;translate:0 8px}to{opacity:1;translate:0 0}}
 .is-still .sd-think i{animation:none;opacity:.7}
 @media (prefers-reduced-motion:reduce){#sd-sheet{transition:none}.sd-think i{animation:none;opacity:.7}.rockhead h2.sd-in>span{animation:none}}
-
-/* December 27: the pillar's question and rhythm above each priority, and the leaving-out chips */
-.sd-ask{margin:2px 0 6px}
-.sd-rhy{display:block;margin-top:2px}
-.sd-rest{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}

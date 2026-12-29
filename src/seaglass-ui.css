@@ -26,9 +26,9 @@
 }
 
 /* ---- 1. one piece of glass ---- */
-body .panel .p-glass,body .rstrip,body .anchor,body #sd-sheet{background:linear-gradient(var(--tp-wash-angle),var(--sun-wash),rgba(0,0,0,0) 44%),var(--sg-deep),linear-gradient(180deg,var(--glass-top),var(--glass-bottom) 55%)}
-body .panel .tp-tile,body .rstrip .tp-tile,body #sd-sheet .sd-card,body .anchor .a-item,body .anchor .a-item.is-done,body .anchor .alast{background:none;box-shadow:none}
-body .panel .tp-tile,body .rstrip .tp-tile,body #sd-sheet .sd-card{padding-left:var(--space-2);padding-right:var(--space-2)}
+body .panel .p-glass,body .rstrip,body .anchor{background:linear-gradient(var(--tp-wash-angle),var(--sun-wash),rgba(0,0,0,0) 44%),var(--sg-deep),linear-gradient(180deg,var(--glass-top),var(--glass-bottom) 55%)}
+body .panel .tp-tile,body .rstrip .tp-tile,body .anchor .a-item,body .anchor .a-item.is-done,body .anchor .alast{background:none;box-shadow:none}
+body .panel .tp-tile,body .rstrip .tp-tile{padding-left:var(--space-2);padding-right:var(--space-2)}
 body .panel .p-top{padding-bottom:var(--space-2)}
 body .panel .p-content>.tp-tile{padding-top:var(--space-3)}
 body .panel .p-content>.tp-tile+.tp-tile{border-top:1px solid var(--glass-hairline);border-radius:0}
@@ -43,7 +43,7 @@ body .anchor .lab{margin-left:6px}
 /* the anchor quoted inside a panel or ritual: a line in the creature's color, not a box */
 body .p-anchor,body .r-paper{background:none;box-shadow:none;border-radius:0;padding:2px 0}
 /* the header rows of rituals and the Sunday sheet sit on the glass with a hairline under them */
-body .rstrip .r-head,body #sd-sheet .sd-headtile{border-bottom:1px solid var(--glass-hairline);border-radius:0;padding-bottom:var(--space-2)}
+body .rstrip .r-head{border-bottom:1px solid var(--glass-hairline);border-radius:0;padding-bottom:var(--space-2)}
 
 /* ---- 2a. the main action: an opaque piece of sea glass ---- */
 body :is(.b-fill,.panel .p-save,.r-row .r-yes,.rstrip .r-acts .r-done,#sd-sheet .sd-btn.main,.anchor .a-acts .a-set,.anchor .a-acts .a-rit.main,.dm-pool .dm-go,.dm-row .dm-yes){
@@ -59,7 +59,7 @@ body :is(.b-quiet,.panel .p-cancel,.r-row button:not(.r-yes),.r-sofar button,.rs
 body :is(.b-quiet,.panel .p-cancel,.r-row button:not(.r-yes),.r-sofar button,.rstrip .r-acts .r-back,#sd-sheet .sd-btn.ghost,.anchor .a-acts .a-add,.anchor .a-acts .a-rit.quiet,.panel .p-edit,.p-content .p-tend,.rstrip .r-x,#sd-sheet .sd-x,.panel .tp-close):hover{background:var(--sg-wet-hover)}
 
 /* ---- 2c. answers (rows) and pills: wet glass; chosen takes the creature's color ---- */
-body #sd-sheet .sd-opt,body .r-chips.r-col button{background:var(--sg-wet);box-shadow:var(--sg-wet-edge);border-radius:var(--sg-r-row)}
+body #sd-sheet .sd-opt,body .r-chips.r-col button{background:var(--sg-wet);box-shadow:none;border-radius:var(--sg-r-row)}
 body #sd-sheet .sd-opt:hover,body .r-chips.r-col button:hover{background:var(--sg-wet-hover)}
 body #sd-sheet .sd-opt[aria-checked=true],body .r-chips.r-col button[aria-pressed=true],body .r-chips.r-col button[aria-pressed=true]:hover{
   background:var(--sg-grain),radial-gradient(90% 130% at 8% -10%,rgba(255,255,255,.16),rgba(255,255,255,0) 60%),color-mix(in srgb,var(--c,var(--seafoam)) 30%,transparent);
@@ -70,6 +70,8 @@ body .p-or button:not([aria-pressed=true]):hover,body .r-chips:not(.r-col) butto
 body .p-or button[aria-pressed=true],body .r-chips:not(.r-col) button[aria-pressed=true],body #sd-sheet .sd-chip[aria-pressed=true]{--sg-b:color-mix(in srgb,var(--c,var(--seaglass-2)) 58%,#fff);--sg-e:color-mix(in srgb,var(--c,var(--seaglass-edge-2)) 80%,#10221f);
   background:var(--sg-piece),var(--sg-b);box-shadow:var(--sg-piece-edge);color:var(--seaglass-ink)}
 body .r-who:not(.r-col) button[aria-pressed=true] i{color:var(--seaglass-ink-soft)}
+
+body #sd-sheet .sd-opt[aria-checked=true]{box-shadow:none}
 
 /* ---- 2d. the one tap: a pebble of the creature's glass. Clear until done, then solid with a tick. ---- */
 body .tp-check,body .anchor .a-ck i,body #sd-sheet .sd-ck{--sg-b:color-mix(in srgb,var(--c,var(--seaglass-2)) 58%,#fff);--sg-e:color-mix(in srgb,var(--c,var(--seaglass-edge-2)) 80%,#10221f);
